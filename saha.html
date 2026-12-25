@@ -312,6 +312,10 @@
   }
 
   /* Otomatik tarih alanı */
+  .bugun-no { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #e7f3ec; border: 1.5px solid #1d6f42; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .bugun-no small { display: block; font-size: 11px; font-weight: 700; color: #155231; } .bugun-no b { font-size: 22px; color: #0d5c46; white-space: nowrap; }
+  .no-dug { display: flex; flex-direction: column; gap: 6px; } .no-dug button { min-height: 42px; padding: 8px 12px; font: 700 13.5px inherit; font-family: inherit; border-radius: 6px; border: 1.5px solid #d97706; background: #fffbeb; color: #92400e; } .no-dug .geri { min-height: 34px; border-color: #cbd5e1; background: #fff; color: #475569; }
+  .no-sec { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .no-chip { min-height: 42px; padding: 8px 12px; font-size: 14px; font-weight: 700; font-family: inherit; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; white-space: nowrap; } .no-chip.on { background: #0d5c46; border-color: #0d5c46; color: #fff; } .no-chip.ekle { border-style: dashed; border-color: #d97706; color: #92400e; background: #fffbeb; }
   .td-kutu { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
   .td-kutu.elle { background: #fffbeb; border-color: #e6c677; }
   .td-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1468,6 +1472,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
       mb: Number(r.misirBalyasiKg) || 0,
       ky: (r.karisimYok || r.durum === "Karışım yapılmadı") ? 1 : 0,
       nt: r.not || "",
+      ...(r.no ? { q: Number(String(r.no).slice(-2)) } : {}),
       it: (r.items || []).filter(x => Number(x.kg || 0) > 0 || Number(x.tonPerBatch || 0) > 0)
         .map(x => [x.name, Number(x.tonPerBatch) || 0, Number(x.kg) || 0])
     };
@@ -1495,6 +1500,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
       misirBalyasiKg: Number(o.mb) || 0,
       karisimYok: !!o.ky || o.du === "Karışım yapılmadı",
       not: o.nt || "",
+      ...(o.q ? { no: `K${(o.d || "").slice(2)}-${String(o.q).padStart(2, "0")}` } : {}),
       items
     };
   }
@@ -1956,11 +1962,52 @@ function loadRecipeHist() {
     return arr;
   } catch { return [DEFAULT_RECIPE]; }
 }
+/* ========== KARIŞIM NO ==========
+   O günün 1. reçetesi -01. "Reçete değişti"ye basılınca -02 açılır. Numune poşetine yazılır, lab aynı no ile girer. */
+const SIRA_KEY = "kinik_bes_orhan_recete_sira_v1";
+const karNo = (gun, sira) => `K${gun.slice(2)}-${String(sira).padStart(2, "0")}`;
+let formSira = 0; // 0: kendiliğinden seçilir
+function siraOku() { try { return JSON.parse(localStorage.getItem(SIRA_KEY) || "{}") || {}; } catch { return {}; } }
+function siraYaz(gun, n) {
+  const s = siraOku(); s[gun] = n;
+  const son = Object.keys(s).sort().slice(-40); localStorage.setItem(SIRA_KEY, JSON.stringify(Object.fromEntries(son.map(k => [k, s[k]]))));
+}
+function gunKayit(gun) { return loadProd().filter(x => x.tarih === gun && x.no); }
+function receteSay(gun) { return Math.max(1, Number(siraOku()[gun]) || 1, ...gunKayit(gun).map(x => Number(x.no.slice(-2)) || 1)); }
+function receteDegisti(gun) {
+  const n = receteSay(gun); if (n >= 9) return;
+  if (!confirm(`${fmtDateTR(gun)}: reçete değişti mi?\n\nYeni karışım no: ${karNo(gun, n + 1)}\nBundan sonraki numune poşetlerine bu no yazılacak.`)) return;
+  siraYaz(gun, n + 1);
+  if (editingId === null && gun === document.getElementById("p_tar")?.value) formSira = n + 1;
+  noCiz(); showToast(`Yeni karışım no: ${karNo(gun, n + 1)}`);
+}
+function receteGeri(gun) {
+  const n = receteSay(gun); if (n < 2 || gunKayit(gun).some(x => Number(x.no.slice(-2)) === n)) return;
+  siraYaz(gun, n - 1); if (formSira === n) formSira = 0; noCiz(); showToast("Geri alındı.");
+}
+function formNo() {
+  const gun = document.getElementById("p_tar")?.value || todayISO();
+  if (formSira > receteSay(gun)) formSira = 0;
+  if (formSira) return karNo(gun, formSira);
+  const girilen = new Set(gunKayit(gun).map(x => x.no)), n = receteSay(gun);
+  for (let i = 1; i <= n; i++) if (!girilen.has(karNo(gun, i))) return karNo(gun, i);
+  return karNo(gun, n);
+}
+function noCiz() {
+  const b = document.getElementById("bugunNo"), bugun = todayISO();
+  if (b) {
+    const n = receteSay(bugun), geri = n > 1 && !gunKayit(bugun).some(x => Number(x.no.slice(-2)) === n);
+    b.innerHTML = `<div><small>BUGÜN KARIŞTIRILANIN NO’SU · poşete yazın</small><b>${karNo(bugun, n)}</b></div><div class="no-dug"><button type="button" onclick="receteDegisti('${bugun}')">Reçete değişti</button>${geri ? `<button type="button" class="geri" onclick="receteGeri('${bugun}')">Geri al</button>` : ""}</div>`;
+  }
+  const f = document.getElementById("noSec"); if (!f) return;
+  const gun = document.getElementById("p_tar")?.value || bugun, n = receteSay(gun), sec = formNo(), girilen = new Set(gunKayit(gun).map(x => x.no));
+  f.innerHTML = Array.from({ length: n }, (_, i) => { const no = karNo(gun, i + 1); return `<button type="button" class="no-chip${no === sec ? " on" : ""}" onclick="formSira=${i + 1}; noCiz()">${no}${girilen.has(no) ? " ✓" : ""}</button>`; }).join("") + (gun === bugun ? "" : `<button type="button" class="no-chip ekle" onclick="receteDegisti('${gun}')">+ O gün reçete değişti</button>`);
+}
 function loadProd() {
   try {
     const raw = localStorage.getItem(PROD_KEY) || "[]";
     const arr = JSON.parse(raw).filter(r => r && r.id !== ORNEK_ID);
-    arr.forEach(r => { r.items = stdItems(r.items); });
+    arr.forEach(r => { r.items = stdItems(r.items); if (!r.no && !r.karisimYok && r.tarih) r.no = karNo(r.tarih, 1); });
     const now = JSON.stringify(arr);
     if (now !== raw) localStorage.setItem(PROD_KEY, now);
     return arr;
@@ -1995,7 +2042,7 @@ function setTab(t, btn) {
 
 function renderMain() {
   recEditing = false;
-  if (editingId === null) { editingRecipe = null; editingRapor = null; }
+  if (editingId === null) { editingRecipe = null; editingRapor = null; formSira = 0; }
   const panel = document.getElementById("mainPanel");
   const recipe = loadRecipe();
   if (currentTab === "uretim") {
@@ -2016,6 +2063,7 @@ function renderMain() {
       <input type="hidden" id="p_karisimYok" value="0">
       <input type="hidden" id="p_recSummary" value="${escHtml(ratioShort)}">
 
+      <div class="bugun-no" id="bugunNo"></div>
       <div class="wiz" id="wizWrap">
         <!-- ADIM 1 -->
         <div class="wiz-step open" id="ws1">
@@ -2026,6 +2074,7 @@ function renderMain() {
           <div class="wiz-body">
             <label>Tarih <span id="p_tarHint" style="font-weight:700; color:#155231; margin-left:4px;"></span></label>
             ${tarihAlani("p_tar", 1, [1, 2])}
+            <div id="noBox"><label>Karışım No <span style="font-weight:500; color:var(--muted);">(✓ girilmiş)</span></label><div id="noSec" class="no-sec"></div></div>
             <button type="button" id="karisimYokBtn" onclick="toggleKarisimYok()" style="width:100%; padding:9px 12px; margin-bottom:10px; font-size:13px; font-weight:700; border:1.5px solid #d97706; background:#fffbeb; color:#92400e; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
               <span>O gün karışım yapılmadı</span><span id="karisimYokChk"></span>
             </button>
@@ -2409,6 +2458,7 @@ function buildDraftRecordFromForm() {
     raporTarihi: rapor.tarih,
     raporSaati: rapor.saat,
     karisimYok: false,
+    no: formNo(),
     durum: document.getElementById("p_durum")?.value || "Şu an yakılan",
     stokAlan: getSelectedStokText(),
     recipeConfirmed: document.getElementById("p_recConf")?.value === "1",
@@ -2441,6 +2491,7 @@ function toggleKarisimYok(forceVal) {
   if (chk) chk.textContent = next ? "✓ Seçili" : "";
   if (kyPanel) kyPanel.style.display = next ? "block" : "none";
   if (recBox) recBox.style.display = next ? "none" : "";
+  const nb = document.getElementById("noBox"); if (nb) nb.style.display = next ? "none" : "";
   if (ws2) ws2.style.display = next ? "none" : "";
   if (ws3) ws3.style.display = next ? "none" : "";
   const wv1 = document.getElementById("wv1");
@@ -2453,9 +2504,10 @@ function syncWizSummaries() {
   const dShort = fmtDayShortTR(tar);
   const nextShort = fmtNextDayShortTR(tar);
   const isYestSel = tar === shiftDateISO(todayISO(), -1);
-  // Bu gün için kayıt varsa söyle
-  const kayit = editingId === null && loadProd().find(x => x.tarih === tar), tarHint = document.getElementById("p_tarHint");
-  if (tarHint) tarHint.textContent = kayit ? "✓ Bu günün kaydı girilmiş (2. Kayıtlar)" : "";
+  noCiz();
+  // Bu günün bütün reçeteleri girildiyse söyle; eksik reçete varsa no'sunu yaz
+  const gk = loadProd().filter(x => x.tarih === tar), eksik = gk.some(x => x.no) ? Array.from({ length: receteSay(tar) }, (_, i) => karNo(tar, i + 1)).filter(no => !gk.some(x => x.no === no)) : [], tarHint = document.getElementById("p_tarHint");
+  if (tarHint) { tarHint.textContent = editingId !== null || !gk.length ? "" : eksik.length ? `Bekleyen: ${eksik.join(", ")}` : "✓ Bu günün kaydı girilmiş (2. Kayıtlar)"; }
   const sBanner = document.getElementById("shiftDateBanner");
   if (sBanner) {
     sBanner.textContent = `${fmtDateTR(tar)} tarihinde${isYestSel ? " (Dün)" : ""} · 00.00 → 24.00`;
@@ -2584,13 +2636,16 @@ function saveProd() {
   const wasEdit = editingId !== null;
   const draft = buildDraftRecordFromForm();
   let list = loadProd();
-  const clash = list.find(x => x.tarih === draft.tarih && x.id !== editingId);
-  if (clash && !confirm(`${fmtDateTR(clash.tarih)} için zaten kayıt var (${clash.toplamParti} parti · ${fmtTR(clash.toplamKg, 0)} kg).\nÜzerine yazılsın mı? Eski kayıt silinir.`)) return;
-  const rec = { id: wasEdit ? editingId : (clash ? clash.id : Date.now()), ...draft };
-  // Bir güne tek kayıt: düzenlenen kayıt ve aynı tarihli kayıt yenisiyle değişir
-  list = list.filter(x => x.id !== rec.id && x.tarih !== rec.tarih);
+  // Aynı karışım no'ya tek kayıt; aynı günün farklı reçeteleri yan yana durur. "Karışım yapılmadı" günün tek kaydıdır
+  const cakisan = list.filter(x => x.tarih === draft.tarih && x.id !== editingId && (draft.karisimYok || x.karisimYok || x.no === draft.no));
+  if (cakisan.length && !confirm(`${fmtDateTR(draft.tarih)} için zaten kayıt var: ${cakisan.map(c => c.karisimYok ? "karışım yapılmadı" : `${c.no}, ${c.toplamParti} parti · ${fmtTR(c.toplamKg, 0)} kg`).join("; ")}.\nÜzerine yazılsın mı? Eski kayıt silinir.${draft.karisimYok ? "" : "\n\nReçete değiştiyse İptal'e basın, 1. adımda “O gün reçete değişti”yi seçin."}`)) return;
+  const imza = r => (r.items || []).filter(x => Number(x.tonPerBatch) > 0).map(x => x.name + x.tonPerBatch).sort().join("|");
+  const ayni = !draft.karisimYok && list.find(x => x.tarih === draft.tarih && x.id !== editingId && !cakisan.includes(x) && imza(x) === imza(draft));
+  if (ayni && !confirm(`${draft.no} reçetesi ${ayni.no} ile aynı görünüyor.\nReçeteyi değiştirmeyi unuttuysanız İptal'e basın. Yine de kaydedilsin mi?`)) return;
+  const rec = { id: wasEdit ? editingId : (cakisan[0] ? cakisan[0].id : Math.max(Date.now(), ...list.map(x => Number(x.id) + 1 || 0))), ...draft };
+  list = list.filter(x => x.id !== rec.id && !cakisan.includes(x));
   list.push(rec);
-  list.sort((a, b) => b.tarih.localeCompare(a.tarih));
+  list.sort((a, b) => b.tarih.localeCompare(a.tarih) || (b.no || "").localeCompare(a.no || ""));
   try { localStorage.setItem(PROD_KEY, JSON.stringify(list)); if (!loadProd().some(x => x.id === rec.id)) throw 0; }
   catch { closeShareOverlay(); alert("KAYIT YAPILAMADI. Uygulamayı ana ekrandaki ikondan ya da Chrome / Safari ile açıp tekrar deneyin."); return; }
 
@@ -2618,6 +2673,7 @@ function editProd(id) {
   if (editingRecipe) document.getElementById("recTitle").textContent = `${fmtDateTR(r.tarih)} Reçetesi (${fmtTR(batch, 0)} t)`;
   document.getElementById("p_rapTar").textContent = fmtDateTR(editingRapor.tarih);
   document.getElementById("p_tar").value = r.tarih;
+  formSira = r.no ? Number(r.no.slice(-2)) : 0;
   setSelectedStokText(r.stokAlan || "");
   setDurumVal(r.karisimYok ? "Şu an yakılan" : (r.durum || "Şu an yakılan"));
   if (document.getElementById("p_recConf")) document.getElementById("p_recConf").value = r.karisimYok ? "0" : "1";
@@ -2629,7 +2685,7 @@ function editProd(id) {
   if (r.misirBalyasiKg && document.getElementById("optDetails")) document.getElementById("optDetails").open = true;
   if (r.karisimYok) { goStep(1); toggleKarisimYok(true); document.getElementById("p_kyNot").value = r.not || ""; document.getElementById("p_not").value = ""; } else goStep(3);
   const eb = document.getElementById("editBanner");
-  eb.textContent = `Düzenleme Modu: ${fmtDateTR(r.tarih)} (${r.toplamParti} parti · ${fmtTR(r.toplamKg, 0)} kg)`;
+  eb.textContent = `Düzenleme Modu: ${r.no || fmtDateTR(r.tarih)} (${r.toplamParti} parti · ${fmtTR(r.toplamKg, 0)} kg)`;
   eb.style.display = "block";
   if (document.getElementById("previewProdBtn")) document.getElementById("previewProdBtn").textContent = "Raporu Önizle";
   document.getElementById("resetProdBtn").textContent = "İptal";
@@ -2638,7 +2694,8 @@ function editProd(id) {
 }
 
 function deleteProd(id) {
-  if (!confirm("Bu günün imalat kaydı silinsin mi?")) return;
+  const sil = loadProd().find(x => x.id === id);
+  if (!confirm(`${sil && sil.no ? sil.no : "Bu günün"} imalat kaydı silinsin mi?`)) return;
   const list = loadProd().filter(x => x.id !== id);
   localStorage.setItem(PROD_KEY, JSON.stringify(list));
   renderLog();
@@ -2669,7 +2726,7 @@ function renderLog() {
     const subHtml = subParts.length ? `<div class="log-sub">${escHtml(subParts.join(" · "))}</div>` : "";
     return `
     <tr>
-      <td><b>${fmtDateTR(r.tarih)}</b>${subHtml}</td>
+      <td><b>${fmtDateTR(r.tarih)}</b>${r.no ? `<div style="font-size:12px; font-weight:800; color:#155231; white-space:nowrap;">${r.no}</div>` : ""}${subHtml}</td>
       <td class="num" style="vertical-align:middle;">${r.gece} / ${r.gunduz} / ${r.pasa}</td>
       <td class="num" style="vertical-align:middle;"><b>${fmtTR(r.toplamKg, 0)} kg</b><div class="log-sub">${r.toplamParti} parti</div></td>
       <td style="vertical-align:middle;">
@@ -2825,9 +2882,9 @@ function renderProdCardCanvas(r) {
   // Left: Pir Enerji Kınık BES + quiet subtitle
   ctx.textAlign = "left";
   ctx.fillStyle = "#ffffff"; ctx.font = `800 28px ${FONT}`;
-  ctx.fillText("Pir Enerji Kınık BES", padX + 98, 76);
-  ctx.fillStyle = "#bbf7d0"; ctx.font = `500 17px ${FONT}`;
-  ctx.fillText("Günlük Karışım Raporu", padX + 98, 105);
+  ctx.fillText("Pir Enerji Kınık BES", padX + 98, 72);
+  ctx.fillStyle = "#ffffff"; ctx.font = `800 25px ${FONT}`;
+  ctx.fillText(r.no ? `No: ${r.no}` : "Günlük Karışım Raporu", padX + 98, 110);
 
   // Right: Highlighted Karıştırılma Tarihi & Rapor Tarihi side-by-side
   const dBoxW = 166, dBoxH = 82, dBoxY = 40;
@@ -3114,7 +3171,7 @@ function appendQrStrip(srcCanvas, meta, labelText) {
 function prepareCardPng(rec) {
   const meta = { app: "pir-saha", version: 1, record: rec };
   const png = buildTaggedPng(appendQrStrip(renderProdCardCanvas(rec), meta, `Pir Saha · ${fmtDateTR(rec.tarih)} · ${rec.toplamParti} Parti`), meta);
-  currentPngName = `KinikBES_Imalat_${rec.tarih}.png`;
+  currentPngName = `KinikBES_Imalat_${rec.tarih}${rec.no && !rec.no.endsWith("-01") ? "_Recete" + rec.no.slice(-2) : ""}.png`;
   currentPngBlob = png.blob;
   return png.dataUrl;
 }
@@ -3215,7 +3272,8 @@ async function restoreFromPhoto(f) {
       rec.id = Number(rec.id) || Date.now();
       rec.items = stdItems(rec.items);
       const list = loadProd();
-      const idx = list.findIndex(x => x.tarih === rec.tarih);
+      if (!rec.no && !rec.karisimYok) rec.no = karNo(rec.tarih, 1);
+      const idx = list.findIndex(x => x.tarih === rec.tarih && (x.no || "") === (rec.no || ""));
       if (idx >= 0) list[idx] = rec; else list.unshift(rec);
       list.sort((a, b) => (b.tarih || "").localeCompare(a.tarih || ""));
       localStorage.setItem(PROD_KEY, JSON.stringify(list));
