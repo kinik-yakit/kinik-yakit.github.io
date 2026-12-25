@@ -1456,7 +1456,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     const val = v => (v != null && v !== "" && v !== "-") ? v : "";
     const gelen = r.tur === "Gelen Malzeme";
     const o = {
-      t: r.tur === "Karışım" ? "K" : "G",
+      t: r.tur === "Karışım" ? "K" : r.tur === "Deneme" ? "D" : "G",
       d: r.anaTar || ""
     };
     if (val(r.saat)) o.s = r.saat;
@@ -1469,24 +1469,28 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     if (r.nem != null && r.nem !== "") o.n = Number(r.nem);
     if (r.alt != null && r.alt !== "") o.a = Number(r.alt);
     if (r.not) o.nt = r.not;
+    if (r.no) o.q = Number(String(r.no).slice(-2)); // K26-12-25-01: tür ve tarih zaten pakette, yalnız sıra taşınır
+    if (r.bilesen && r.bilesen.length) o.b = r.bilesen.map(b => [b.m, b.t || "", b.p ?? ""]);
     return o;
   }
   function expandLabRec(o) {
-    const gelen = o.t !== "K";
+    const deneme = o.t === "D", gelen = o.t !== "K" && !deneme;
     const rec = {
       id: Date.now() + Math.floor(Math.random() * 10000),
-      tur: gelen ? "Gelen Malzeme" : "Karışım",
+      tur: gelen ? "Gelen Malzeme" : deneme ? "Deneme" : "Karışım",
       anaTar: o.d || "",
       saat: o.s || "-",
       numtar: o.kt || o.d || "",
       fisAlan: (gelen ? o.f : o.sa) || "-",
       tedarikci: o.td || "-",
-      malzeme: o.m || (gelen ? "-" : "Hazırlanmış Karışım"),
+      malzeme: o.m || (gelen ? "-" : deneme ? "Karışım Denemesi" : "Hazırlanmış Karışım"),
       alan: o.al || "-",
       nem: o.n ?? null,
       alt: o.a ?? null,
       not: o.nt || ""
     };
+    if (o.q && !gelen) rec.no = `${deneme ? "D" : "K"}${rec.numtar.slice(2)}-${String(o.q).padStart(2, "0")}`;
+    if (o.b) rec.bilesen = o.b.map(b => ({ m: b[0], t: b[1] || "", p: b[2] === "" ? null : Number(b[2]) }));
     return rec;
   }
   function compactSahaRec(r) {
@@ -1504,6 +1508,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
       mb: Number(r.misirBalyasiKg) || 0,
       ky: (r.karisimYok || r.durum === "Karışım yapılmadı") ? 1 : 0,
       nt: r.not || "",
+      ...(r.no ? { q: Number(String(r.no).slice(-2)) } : {}),
       it: (r.items || []).filter(x => Number(x.kg || 0) > 0 || Number(x.tonPerBatch || 0) > 0)
         .map(x => [x.name, Number(x.tonPerBatch) || 0, Number(x.kg) || 0])
     };
@@ -1531,6 +1536,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
       misirBalyasiKg: Number(o.mb) || 0,
       karisimYok: !!o.ky || o.du === "Karışım yapılmadı",
       not: o.nt || "",
+      ...(o.q ? { no: `K${(o.d || "").slice(2)}-${String(o.q).padStart(2, "0")}` } : {}),
       items
     };
   }
@@ -1587,7 +1593,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
           const frac = rest.slice(p1 + 1, p2).split("/");
           const idx = parseInt(frac[0], 10);
           dayTotal = parseInt(frac[1], 10) || 1;
-          dayParts[idx] = JSON.parse(rest.slice(p2 + 1)).filter(o => o.t === "G" || o.t === "K").map(expandLabRec);
+          dayParts[idx] = JSON.parse(rest.slice(p2 + 1)).filter(o => o.t === "G" || o.t === "K" || o.t === "D").map(expandLabRec);
         }
       } catch (e) { console.warn("PirQR ayrıştırma hatası:", e); }
     }
@@ -1828,9 +1834,10 @@ function defaultState() {
   return {
     kantarRaw: [], kantarOverrides: {}, customRules: { materials: {}, suppliers: {} },
     calendarManual: {},
-    saha: JSON.parse(JSON.stringify(SEED_SAHA)),
+    saha: sahaNoTamamla(JSON.parse(JSON.stringify(SEED_SAHA))),
     labGelen: JSON.parse(JSON.stringify(SEED_LAB_GELEN)),
-    labKarisim: JSON.parse(JSON.stringify(SEED_LAB_KARISIM)),
+    labKarisim: karNoTamamla(JSON.parse(JSON.stringify(SEED_LAB_KARISIM))),
+    labDeneme: [], // karışım denemeleri: ortalamaya ve yakıta girmez
     recipeRegistry: JSON.parse(JSON.stringify(DEFAULT_RECIPE_REGISTRY)),
     dismissedLabMismatch: {},
     sourcePreview: {},
@@ -1846,6 +1853,64 @@ function sadeLab(r) {
   if (k.malzeme) k.malzeme = resmiAd(k.malzeme);
   return k;
 }
+/* K26-12-25-02: 25.12.2026'nın 2. reçetesi. Pir Saha verir, poşete yazılır, lab aynı no ile girer; saha tonajı ve analiz bu no ile birleşir. */
+const karGun = k => k.numuneTar || k.analizTar || "";
+const ilkNo = gun => `K${gun.slice(2)}-01`; // no'suz eski kayıt o günün tek reçetesi sayılır
+function karNoTamamla(liste) { liste.forEach(x => { if (!x.no && karGun(x)) x.no = ilkNo(karGun(x)); }); return liste; }
+function sahaNoTamamla(liste) { liste.forEach(s => { if (s.karisimYok || s.durum === "Karışım yapılmadı") s.no = ""; else if (!s.no && s.tarih) { let n = 1, no; do no = `K${s.tarih.slice(2)}-${String(n++).padStart(2, "0")}`; while (liste.some(x => x.no === no)); s.no = no; } }); return liste; }
+const sahaAnahtar = s => s.tarih + "|" + (s.no || "");
+const sahaSirala = (a, b) => (b.tarih || "").localeCompare(a.tarih || "") || (a.no || "").localeCompare(b.no || "");
+function sahaEkle(liste, rec) { // aynı no yenilenir; "karışım yapılmadı" ile gerçek kayıt aynı günde birlikte durmaz
+  sahaNoTamamla([rec]); const vardi = liste.some(x => sahaAnahtar(x) === sahaAnahtar(rec));
+  return { vardi, liste: [...liste.filter(x => x.tarih !== rec.tarih || (rec.no && x.no && x.no !== rec.no)), rec].sort(sahaSirala) };
+}
+// Aynı günün reçeteleri tek gün toplamı olarak
+function gunBirlestir(L) {
+  if (!L || L.length < 2) return (L && L[0]) || null;
+  const y = { ...L[0] }, tek = f => [...new Set(L.map(f).filter(Boolean))];
+  Object.keys(y).concat(...L.map(Object.keys)).forEach(k => { if (typeof L.find(x => x[k] != null)?.[k] === "number") y[k] = L.reduce((a, x) => a + (Number(x[k]) || 0), 0); });
+  y.alan = tek(x => x.alan).join(" + "); y.not = tek(x => x.not && `${(x.no || "").slice(-2)}: ${x.not}`).join(" · "); y.durum = tek(x => x.durum).join(" / ");
+  const es = {}; L.forEach(x => (x.eslesmeyen || []).forEach(e => { es[e.ad] = (es[e.ad] || 0) + e.kg; })); if (Object.keys(es).length) y.eslesmeyen = Object.entries(es).map(([ad, kg]) => ({ ad, kg })); else delete y.eslesmeyen;
+  return y;
+}
+const SAHA_AD = [["Pirina", "yasPirina"], ["Talaş", "kumes"], ["Kırılmış Malzeme (Yeni Saha)", "yeniSaha"], ["Kırılmış Malzeme (Kapalı Stok)", "kapaliStok"], ["Zeytin Yaprağı", "zeytinYapragi"], ["Pamuk Tozu", "pamukTozu"], ["Kekik", "kekik"], ["Gün Kurusu Pirina", "gunKurusu"], ["Odun Talaşı", "odunTalasi"], ["Mısır Sapı", "misirSapi"]];
+function receteYaz(s) {
+  const L = [...SAHA_AD.map(([ad, f]) => [ad, Number(s[f]) || 0]), ...(s.eslesmeyen || []).map(e => [e.ad, Number(e.kg)])].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), tp = L.reduce((a, x) => a + x[1], 0);
+  return L.map(([ad, kg]) => `${ad} %${fmtTR(kg / tp * 100, 0)}`).join(" · ");
+}
+const noSaha = no => (STATE.saha || []).find(s => s.no && s.no === no) || null;
+// O günde sahası girilmiş ama no'su tutmayan analizler ve analizi olmayan reçeteler
+function noUyari(gun) {
+  const S = (STATE.saha || []).filter(s => s.tarih === gun && s.no), K = (STATE.labKarisim || []).filter(k => karGun(k) === gun); if (!S.length || !K.length) return [];
+  return [...new Set(K.map(k => k.no))].filter(n => !S.some(s => s.no === n)).map(n => `Lab'daki <b>${n}</b> sahada yok`).concat(S.length > 1 ? S.filter(s => !K.some(k => k.no === s.no)).map(s => `<b>${s.no}</b> reçetesinin analizi yok`) : []);
+}
+const ortAl = (L, f) => { const v = L.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + Number(b), 0) / v.length : null; };
+// Aynı reçetenin numuneleri önce kendi içinde ortalanır; çok numuneli reçete fazla ağırlık almaz
+const noGrup = L => Object.values(L.reduce((o, x) => { (o[x.no || x.id] = o[x.no || x.id] || []).push(x); return o; }, {}));
+// Tek günün birden çok reçetesinde ortalama, reçetelerin saha tonajıyla ağırlıklanır (hepsinin sahası varsa)
+function karOrtal(L, f) {
+  const G = noGrup(L), W = G.map(g => { const s = noSaha(g[0].no); return s ? Number(s.toplamKg) || 0 : 0; });
+  if (G.length > 1 && new Set(L.map(karGun)).size === 1 && W.every(w => w > 0)) { const V = G.map(g => ortAl(g, f)); if (V.every(v => v != null)) return V.reduce((a, v, i) => a + v * W[i], 0) / W.reduce((a, w) => a + w, 0); }
+  return ortAl(G, g => ortAl(g, f));
+}
+const numuneSay = L => { const n = noGrup(L).length; return L.length > n && n > 1 ? `${n} reçete, ${L.length} numune` : `${L.length} numune`; };
+const icerikYaz = d => (d.bilesen || []).map(b => `${b.m}${b.t ? ` (${b.t})` : ""}${b.p != null ? ` %${fmtTR(b.p, b.p % 1 ? 1 : 0)}` : ""}`).join(" + ");
+// Denemede beklenen değer: malzemelerin lab ölçümleri × yüzdeleri. Tedarikçi yazıldıysa onun son ölçümü, yoksa malzemenin son 30 gün ortalaması
+function denemeBeklenen(d) {
+  const B = d.bilesen || []; if (!B.length || B.some(b => b.p == null)) return { neden: "yüzde yazılmadı" };
+  let aid = 0, nem = 0; const eksik = [], tp = B.reduce((a, b) => a + Number(b.p), 0);
+  B.forEach(b => {
+    const L = (STATE.labGelen || []).filter(l => canon(l.malzeme) === canon(b.m) && l.aid != null && l.nem != null && l.analizTar <= d.analizTar);
+    const T = b.t ? L.filter(l => canon(l.tedarikci) === canon(b.t)).sort((x, y) => y.analizTar.localeCompare(x.analizTar)).slice(0, 1) : L.filter(l => l.analizTar >= shiftDateISO(d.analizTar, -30));
+    if (!T.length) { eksik.push(b.t ? `${b.m} (${b.t})` : b.m); return; }
+    aid += ortAl(T, l => l.aid) * b.p / tp; nem += ortAl(T, l => l.nem) * b.p / tp;
+  });
+  return eksik.length ? { neden: `lab değeri yok: ${eksik.join(", ")}` } : { aid, nem };
+}
+function denemeOzet(d) {
+  const b = denemeBeklenen(d); if (b.aid == null) return `Beklenen hesaplanamadı (${b.neden})`;
+  const f = Math.round(d.aid) - Math.round(b.aid); return `Beklenen ${isilYaz(b.aid)} kcal/kg · ölçülen ${isilYaz(d.aid)} · fark ${f > 0 ? "+" : ""}${f}`;
+}
 function resmiAnahtar(o) { const y = {}; Object.entries(o || {}).forEach(([k, v]) => { const a = resmiAd(k); y[a] = (Number(y[a]) || 0) + (Number(v) || 0); }); return y; }
 const isoMu = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
 function sadelestir(s) {
@@ -1855,7 +1920,7 @@ function sadelestir(s) {
   (s.stokHareket || []).forEach(h => { h.malzeme = resmiAd(h.malzeme); });
   Object.values((s.customRules || {}).materials || {}).forEach(o => { if (o && o.std) o.std = resmiAd(o.std); });
   s.labGelen = (s.labGelen || []).map(sadeLab);
-  s.labKarisim = (s.labKarisim || []).map(sadeLab);
+  s.saha = sahaNoTamamla(s.saha || []); s.labKarisim = karNoTamamla((s.labKarisim || []).map(sadeLab)); s.labDeneme = s.labDeneme || [];
   ["labUcNokta", "prices", "priceLog", "shipmentPlan", "simRecipe"].forEach(k => delete s[k]);
   if (s.sourcePreview && s.sourcePreview.ahmet) { s.sourcePreview.kantar = s.sourcePreview.ahmet; delete s.sourcePreview.ahmet; }
   return s;
@@ -1960,7 +2025,7 @@ async function ciktiAl() {
 /* Geri yükleme dosyası: içinde bulunulan ay + (verisi varsa) önceki ay */
 function yedekAl() {
   const bu = todayISO().slice(0, 7), on = shiftDateISO(bu + "-01", -1).slice(0, 7);
-  const var_ = a => (STATE.kantarRaw || []).some(r => (r.tarih || "").startsWith(a)) || (STATE.saha || []).some(r => (r.tarih || "").startsWith(a)) || [...(STATE.labGelen || []), ...(STATE.labKarisim || [])].some(r => (r.analizTar || "").startsWith(a));
+  const var_ = a => (STATE.kantarRaw || []).some(r => (r.tarih || "").startsWith(a)) || (STATE.saha || []).some(r => (r.tarih || "").startsWith(a)) || [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].some(r => (r.analizTar || "").startsWith(a));
   const L = [on, bu].filter(var_); if (!L.length) { showToast("Panelde veri yok."); return; }
   const m = repMode, k = repKey;
   L.forEach((a, i) => setTimeout(() => { repMode = "monthly"; repKey = a; try { exportFullReportExcel(true); } finally { repMode = m; repKey = k; } }, i * 600));
@@ -1985,10 +2050,12 @@ function exportCiktiExcel() {
   const L = [], say = v => v == null || v === "" || isNaN(v) ? null : Math.round(Number(v) * 100) / 100, no = v => /^\d+$/.test(String(v || "")) ? Number(v) : (v || "");
   if (gor(rd, "lab")) {
     const U = rd.mode !== "daily", ek = l => !U ? [] : [l.kantarMatch ? no(l.kantarMatch.kayitNo) : "", eslesmeYaz(l) + (l.kantarMatch && l.kantarMatch.tahmini ? ` (${l.kantarMatch.tahmini})` : "")];
-    const G = rd.labReportRows.map(l => ({ h: [l.analizTar, "Gelen Malzeme", l.numuneTar || "", no(l.fisNo), l.tedarikci || "", l.malzeme || "", "", say(l.nem), say(l.aid), l.not || "", ...ek(l)] }));
-    const K = rd.karPeriod.map(k => ({ dolgu: "FFFFF7EA", h: [k.analizTar, "Karışım", resolveBurnInfoForKarisim(k).karistirmaTar || k.numuneTar || "", "", "", "Karışım", k.alan || "", say(k.nem), say(k.aid), k.not || k.aciklama || "", ...(U ? ["", ""] : [])] }));
-    L.push({ name: "Lab", rapor: veriSayfasi([{ t: "Analiz Tarihi", w: 14, nf: "tar" }, { t: "Tür", w: 16, b: 1 }, { t: "Numune / Karıştırma Tarihi", w: 18, nf: "tar" }, { t: "Fiş No", w: 10, nf: "no" }, { t: "Tedarikçi", w: 20 }, { t: "Malzeme", w: 22, b: 1 }, { t: "Stok Alanı", w: 14 }, { t: "Toplam Nem (%)", w: 12, nf: "d1", y: "right" }, { t: "Orijinal Bazda Alt Isıl (kcal/kg)", w: 22, nf: "isi", y: "right", b: 1 }, { t: "Not", w: 34 }, ...(U ? [{ t: "Kantar Fişi", w: 13, nf: "no", b: 1 }, { t: "Eşleşme", w: 32 }] : [])],
-      G.concat(K).sort((a, b) => String(a.h[0]).localeCompare(String(b.h[0]))), "FF183049") });
+    const dx = (a, b) => rd.denPeriod.length ? [a, b] : [];
+    const G = rd.labReportRows.map(l => ({ h: [l.analizTar, "Gelen Malzeme", "", l.numuneTar || "", no(l.fisNo), l.tedarikci || "", l.malzeme || "", "", say(l.nem), say(l.aid), l.not || "", ...ek(l), ...dx("", "")] }));
+    const K = (U ? rd.karPeriod : [...new Set([...rd.karDun, ...rd.karPeriod])]).map(k => ({ dolgu: "FFFFF7EA", h: [k.analizTar, "Karışım", k.no || "", resolveBurnInfoForKarisim(k).karistirmaTar || k.numuneTar || "", "", "", "Karışım", k.alan || "", say(k.nem), say(k.aid), k.not || k.aciklama || "", ...(U ? ["", ""] : []), ...dx("", "")] }));
+    const D = rd.denPeriod.map(d => ({ dolgu: "FFF7F5FF", h: [d.analizTar, "Karışım Denemesi", d.no || "", karGun(d), "", "", "Deneme", "", say(d.nem), say(d.aid), d.not || "", ...(U ? ["", ""] : []), icerikYaz(d), (b => b == null ? null : Math.round(b))(denemeBeklenen(d).aid)] }));
+    L.push({ name: "Lab", rapor: veriSayfasi([{ t: "Analiz Tarihi", w: 14, nf: "tar" }, { t: "Tür", w: 18, b: 1 }, { t: "Karışım No", w: 15, b: 1 }, { t: "Numune / Karıştırma Tarihi", w: 18, nf: "tar" }, { t: "Fiş No", w: 10, nf: "no" }, { t: "Tedarikçi", w: 20 }, { t: "Malzeme", w: 22, b: 1 }, { t: "Stok Alanı", w: 14 }, { t: "Toplam Nem (%)", w: 12, nf: "d1", y: "right" }, { t: "Orijinal Bazda Alt Isıl (kcal/kg)", w: 22, nf: "isi", y: "right", b: 1 }, { t: "Not", w: 34 }, ...(U ? [{ t: "Kantar Fişi", w: 13, nf: "no", b: 1 }, { t: "Eşleşme", w: 32 }] : []), ...(rd.denPeriod.length ? [{ t: "Deneme İçeriği", w: 46 }, { t: "Beklenen Alt Isıl (kcal/kg)", w: 16, nf: "isi", y: "right" }] : [])],
+      G.concat(K, D).sort((a, b) => String(a.h[0]).localeCompare(String(b.h[0]))), "FF183049") });
   }
   const dis = gor(rd, rd.mode === "daily" ? "fis" : "malzeme"), ic = gor(rd, "icsaha");
   if (dis || ic) {
@@ -2001,8 +2068,8 @@ function exportCiktiExcel() {
     const A = [["Pirina", "yasPirina"], ["Talaş", "kumes"], ["Kırılmış Malzeme (Yeni Saha)", "yeniSaha"], ["Kırılmış Malzeme (Kapalı Stok)", "kapaliStok"], ["Pamuk Tozu", "pamukTozu"], ["Zeytin Yaprağı", "zeytinYapragi"], ["Kekik", "kekik"], ["Gün Kurusu Pirina", "gunKurusu"], ["Odun Talaşı", "odunTalasi"], ["Mısır Sapı", "misirSapi"]].filter(([, f]) => rd.sPeriod.some(s => Number(s[f]) > 0));
     const D = [...new Set(rd.sPeriod.flatMap(s => (s.eslesmeyen || []).map(e => e.ad)))];
     const bos = v => Number(v) > 0 ? Number(v) : null;
-    L.push({ name: "Saha", rapor: veriSayfasi([{ t: "Karışım Tarihi", w: 14, nf: "tar", b: 1 }, { t: "Toplam (kg)", w: 14, nf: "t", y: "right", b: 1 }, { t: "Parti", w: 8, nf: "t", y: "right" }, ...A.map(([ad]) => ({ t: ad + " (kg)", w: Math.max(13, Math.min(19, ad.length + 2)), nf: "t", y: "right" })), ...D.map(ad => ({ t: ad + " (kg)", w: 15, nf: "t", y: "right" })), { t: "Parti 00–08", w: 9, nf: "t", y: "right" }, { t: "Parti 08–16", w: 9, nf: "t", y: "right" }, { t: "Parti 16–24", w: 9, nf: "t", y: "right" }, { t: "Stok Alanı", w: 14 }, { t: "Not", w: 62 }],
-      rd.sPeriod.slice().sort((a, b) => a.tarih.localeCompare(b.tarih)).map(s => ({ h: [s.tarih, Number(s.toplamKg) || 0, Number(s.parti) || 0, ...A.map(([, f]) => bos(s[f])), ...D.map(ad => bos((s.eslesmeyen || []).filter(e => e.ad === ad).reduce((a, e) => a + Number(e.kg), 0))), bos(s.v3), bos(s.v1), bos(s.v2), s.alan || "", s.karisimYok ? ("Karışım yapılmadı" + (s.not ? " · " + s.not : "")) : (s.not || "")] })), "FFB45309") });
+    L.push({ name: "Saha", rapor: veriSayfasi([{ t: "Karışım Tarihi", w: 14, nf: "tar", b: 1 }, { t: "Karışım No", w: 15, b: 1 }, { t: "Toplam (kg)", w: 14, nf: "t", y: "right", b: 1 }, { t: "Parti", w: 8, nf: "t", y: "right" }, ...A.map(([ad]) => ({ t: ad + " (kg)", w: Math.max(13, Math.min(19, ad.length + 2)), nf: "t", y: "right" })), ...D.map(ad => ({ t: ad + " (kg)", w: 15, nf: "t", y: "right" })), { t: "Parti 00–08", w: 9, nf: "t", y: "right" }, { t: "Parti 08–16", w: 9, nf: "t", y: "right" }, { t: "Parti 16–24", w: 9, nf: "t", y: "right" }, { t: "Stok Alanı", w: 14 }, { t: "Not", w: 62 }],
+      rd.sPeriod.slice().sort((a, b) => a.tarih.localeCompare(b.tarih) || (a.no || "").localeCompare(b.no || "")).map(s => ({ h: [s.tarih, s.no || "", Number(s.toplamKg) || 0, Number(s.parti) || 0, ...A.map(([, f]) => bos(s[f])), ...D.map(ad => bos((s.eslesmeyen || []).filter(e => e.ad === ad).reduce((a, e) => a + Number(e.kg), 0))), bos(s.v3), bos(s.v1), bos(s.v2), s.alan || "", s.karisimYok ? ("Karışım yapılmadı" + (s.not ? " · " + s.not : "")) : (s.not || "")] })), "FFB45309") });
   }
   L.push({ name: "Rapor", rapor: raporSayfasi(rd, rd.mode !== "daily" ? computePeriodBurnedBreakdown(rd) : null) });
   const tag = rd.mode === "weekly" ? getISOWeek(rd.sel) : rd.sel, ad = `KinikBES_${rd.mode === "daily" ? "Gunluk" : (rd.mode === "weekly" ? "Haftalik" : "Aylik")}_Rapor_${tag}.xlsx`;
@@ -2042,17 +2109,59 @@ function odunTablosu(rd) {
   return { m: null, rows: R, top: [R.reduce((a, r) => a + r[1], 0), R.reduce((a, r) => a + r[2], 0), D.izKirilan, null], alt: `Sayım bekleniyor (son sayım ${fmtDateTR(D.izBas)}). Kırılan toplam kantardan; malzemelere sayımla ayrılır.` };
 }
 const odunBaslik = o => ["Malzeme", o.m ? "Önceki Sayım (kg)" : "Son Sayım (kg)", "Gelen (kg)", "Kırılan (kg)", "Sayım (kg)"];
+const denSay = rd => rd.denPeriod.length ? ` + ${rd.denPeriod.length} deneme` : "";
+// Özet satırları: dünkü karışım (tonajın sahibi) ve varsa bugün karıştırılıp analiz edilen
+function karOzet(rd) {
+  const say = L => `${L.length} numune`, d = rd.karDun, b = rd.karBugun;
+  return { dunIsi: d.length ? `${isilYaz(rd.avgKarAid)} kcal/kg (${fmtDateTR(rd.sahaDate)} · ${say(d)})` : `ölçüm yok (${fmtDateTR(rd.sahaDate)})`, dunNem: rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok",
+    bugun: b.length ? `${isilYaz(karOrtal(b, x => x.aid))} kcal/kg · %${fmtTR(karOrtal(b, x => x.nem), 1)} (${fmtDateTR(rd.sel)} · ${say(b)})` : "" };
+}
+const karMetin = L => `orijinal bazda alt ısıl *${isilYaz(karOrtal(L, x => x.aid))} kcal/kg* · toplam nem *%${fmtTR(karOrtal(L, x => x.nem), 1)}*${L.length > 1 ? ` (ortalama · ${numuneSay(L)})` : ""}`;
+function karSatirlari(rd, L) {
+  const g = d => d ? fmtDateTR(d) : "-";
+  const R = L.slice().sort((a, b) => (a.no || "").localeCompare(b.no || "") || (a.analizTar || "").localeCompare(b.analizTar || "")).map(k => {
+    const bi = resolveBurnInfoForKarisim(k);
+    return { kar: true, fis: k.no || "-", num: g(karGun(k)), ana: g(k.analizTar), ted: k.alan || "-", malz: "Karışım", nem: k.nem, isi: k.aid, km: (x => x ? { tarih: x.tarih, netKg: x.toplamKg } : null)(noSaha(k.no)), not: [rd.mode !== "daily" && noSaha(k.no) && `İmalat ${fmtTR(noSaha(k.no).toplamKg, 0)} kg`, k.not || k.aciklama, k.numAlan && "Alan: " + k.numAlan, bi.yakilanTar && "Yakılan " + g(bi.yakilanTar), rd.mode === "daily" && k.analizTar < rd.sel && `${g(k.analizTar)} raporunda da var`].filter(Boolean).join(" · ") || "-" };
+  });
+  if (L.length > 1) { const v = L.map(x => Number(x.aid)).filter(x => x); R.push({ kar: true, ort: true, fis: "ORT.", num: "", ana: "", ted: numuneSay(L), malz: "", nem: karOrtal(L, x => x.nem), isi: karOrtal(L, x => x.aid), km: null, not: `En düşük ${isilYaz(Math.min(...v))} · en yüksek ${isilYaz(Math.max(...v))}` }); }
+  return R;
+}
+const cokRecete = rd => rd.mode === "daily" && rd.sPeriod.length > 1;
+function receteSatirlari(rd) {
+  return rd.sPeriod.slice().sort((a, b) => (a.no || "").localeCompare(b.no || "")).map(s => { const K = rd.karDun.filter(k => k.no === s.no); return { no: s.no, alan: s.alan || "-", parti: s.parti, kg: s.toplamKg, icerik: receteYaz(s), nem: ortAl(K, x => x.nem), isi: ortAl(K, x => x.aid), n: K.length }; });
+}
+const receteBaslik = rd => `Karıştırılan Reçeteler · ${fmtDateTR(rd.sahaDate)} (${rd.sPeriod.length} reçete)`;
+function receteHtml(rd) {
+  if (!cokRecete(rd)) return "";
+  return `<div class="a4-sec" data-b="saha">${receteBaslik(rd)}</div><table data-b="saha"><thead><tr><th>Karışım No</th><th>Stok Alanı</th><th class="num">Parti</th><th class="num">Toplam (kg)</th><th>Reçete</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th></tr></thead><tbody>${receteSatirlari(rd).map(x => `<tr><td style="white-space:nowrap;"><b>${x.no}</b></td><td>${escHtml(x.alan)}</td><td class="num">${x.parti}</td><td class="num"><b>${fmtTR(x.kg, 0)}</b></td><td style="font-size:10.5px;">${escHtml(x.icerik)}</td><td class="num">${x.nem != null ? "%" + fmtTR(x.nem, 1) : "-"}</td><td class="num"><b>${x.n ? isilYaz(x.isi) : "ölçüm yok"}</b></td></tr>`).join("")}</tbody></table>`;
+}
+function denSatirlari(rd) {
+  if (!rd.denPeriod.length) return [];
+  const g = d => d ? fmtDateTR(d) : "-";
+  return [{ bant: `KARIŞIM DENEMESİ · ${rd.denPeriod.length} analiz (ortalamaya girmez)`, den: true }, ...rd.denPeriod.slice().sort((a, b) => (a.no || "").localeCompare(b.no || "")).flatMap(d => [
+    { den: true, fis: d.no || "-", num: g(karGun(d)), ana: g(d.analizTar), ted: "-", malz: "Deneme", nem: d.nem, isi: d.aid, km: null, not: [d.not, d.numAlan && "Alan: " + d.numAlan].filter(Boolean).join(" · ") || "-" },
+    { bant: `${icerikYaz(d)}  →  ${denemeOzet(d)}`, den: true, ek: true }])];
+}
+const donemKarisim = rd => [...karSatirlari(rd, rd.karPeriod), ...denSatirlari(rd)];
+const bantStil = l => l.den ? (l.ek ? "background:#f7f5ff; color:#4c1d95; font-weight:600;" : "background:#ddd6fe; color:#5b21b6; border-top:2px solid #7c3aed; font-weight:800; letter-spacing:.3px;") : l.kar ? "background:#fde3bf; color:#8a4b08; border-top:2px solid #d97706; font-weight:800; letter-spacing:.3px;" : l.uyari ? "background:#fffbeb; color:#92400e; font-weight:700;" : "background:#d5e1ef; color:#163050; font-weight:800; letter-spacing:.3px;";
+const satirRenk = l => l.ort ? "#e8f5ee" : l.den ? "#f7f5ff" : l.kar ? "#fff7ea" : null;
+const bantPdf = (l, n) => ({ bg: l.den ? (l.ek ? "#f7f5ff" : "#ddd6fe") : l.kar ? "#fde3bf" : l.uyari ? "#fffbeb" : "#d5e1ef", borderTop: l.ek ? null : l.den ? "#7c3aed" : l.kar ? "#d97706" : null, spans: [n], cells: [{ text: l.bant, bold: !l.ek, wrap: !!l.ek, color: l.den ? "#5b21b6" : l.kar ? "#8a4b08" : l.uyari ? "#92400e" : "#163050" }] });
+// Haftalık / aylık: dönemin karışım numuneleri ve denemeleri
+const donemKarBaslik = rd => `Karışım Analizleri (${numuneSay(rd.karPeriod)}${denSay(rd)})`;
+function donemKarHtml(rd) {
+  const R = donemKarisim(rd); if (!R.length) return "";
+  return `<div class="a4-sec" data-b="lab">${donemKarBaslik(rd)}</div><table data-b="lab"><thead><tr><th>Karışım No</th><th>Karıştırma</th><th>Analiz</th><th>Stok Alanı</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Not</th></tr></thead><tbody>${R.map(l => l.bant ? `<tr><td colspan="7" style="${bantStil(l)}">${escHtml(l.bant)}</td></tr>` : `<tr style="background:${satirRenk(l)};${l.ort ? "color:#0d5c46;font-weight:700;" : ""}"><td style="white-space:nowrap;"><b>${escHtml(l.fis)}</b></td><td>${l.num}</td><td>${l.ana}</td><td>${escHtml(l.ted)}</td><td class="num">${l.nem != null ? "%" + fmtTR(l.nem, 1) : "-"}</td><td class="num"><b>${isilYaz(l.isi)}</b></td><td style="font-size:10px;">${escHtml(l.not)}</td></tr>`).join("")}</tbody></table>`;
+}
 function labBirlesik(rd) {
   const g = d => d ? fmtDateTR(d) : "-", L = rd.labReportRows, ort = f => { const v = L.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + Number(b), 0) / v.length : null; };
   const rows = L.map(l => ({ fis: l.fisNo || "-", num: g(l.numuneTar), ana: g(l.analizTar), ted: l.tedarikci || "-", malz: l.malzeme || "-", nem: l.nem, isi: l.aid, km: l.kantarMatch, not: l.not || "-" }));
   if (L.length) rows.unshift({ bant: `GELEN MALZEME · ${L.length} analiz` });
   if (L.length > 1) rows.push({ ort: true, fis: "ORT.", num: "", ana: "", ted: `${L.length} gelen malzeme`, malz: "", nem: ort(x => x.nem), isi: ort(x => x.aid), km: null, not: "" });
-  if (rd.karPeriod.length) rows.push({ bant: `KARIŞIM · ${rd.karPeriod.length} analiz`, kar: true });
-  rd.karPeriod.forEach(k => {
-    const bi = resolveBurnInfoForKarisim(k);
-    rows.push({ kar: true, fis: "-", num: g(bi.karistirmaTar || k.numuneTar), ana: g(k.analizTar), ted: k.alan || "-", malz: "Karışım", nem: k.nem, isi: k.aid, km: null, not: [k.not || k.aciklama, k.numAlan && "Alan: " + k.numAlan, bi.yakilanTar && "Yakılan " + g(bi.yakilanTar)].filter(Boolean).join(" · ") || "-" });
-  });
-  return { baslik: `${bno(rd, "lab")}Lab Raporu (${L.length} gelen + ${rd.karPeriod.length} karışım)`, rows, bos: "Lab: veri gelmedi" };
+  const dun = rd.karDun, bugun = rd.karBugun, diger = rd.karPeriod.filter(k => !dun.includes(k) && !bugun.includes(k));
+  if (!rd.labVar && dun.length) rows.push({ bant: `${fmtDateTR(rd.sel)} lab analizi: veri gelmedi`, uyari: true });
+  [[`DÜN KARIŞTIRILAN · ${g(rd.sahaDate)}`, dun], [`BUGÜN KARIŞTIRILAN · ${g(rd.sel)}`, bugun], ["DAHA ÖNCE KARIŞTIRILAN", diger]].forEach(([ad, K]) => { if (K.length) rows.push({ bant: `${ad} · ${K.length} analiz`, kar: true }, ...karSatirlari(rd, K)); });
+  rows.push(...denSatirlari(rd));
+  return { baslik: `${bno(rd, "lab")}Lab Raporu (${L.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)})`, rows, bos: "Lab: veri gelmedi" };
 }
 function isilYaz(n) { return (n == null || isNaN(n)) ? "-" : String(Math.round(n)); }
 function fmtTR(n, dec=0) { return (n==null||isNaN(n)) ? "-" : Number(n).toLocaleString("tr-TR",{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
@@ -2566,7 +2675,7 @@ function labEkle(liste, keyFn, rec) {
 /* Pir Lab kaydı: her analizde iki ölçüm (nem = toplam nem, alt = orijinal bazda alt ısıl). */
 function ingestPirLabRecord(r) {
   const bos = { addGelen: 0, addKar: 0, updCnt: 0 };
-  if (!r || !["Gelen Malzeme", "Karışım"].includes(r.tur)) return bos;
+  if (!r || !["Gelen Malzeme", "Karışım", "Deneme"].includes(r.tur)) return bos;
   const t = v => { const s = String(v ?? "").trim(); return s === "-" ? "" : s; };
   const num = v => { const n = parseFloatClean(v); return isNaN(n) || v === null ? null : n; };
   const analizTar = parseDateToISO(r.anaTar) || todayISO();
@@ -2582,7 +2691,15 @@ function ingestPirLabRecord(r) {
     const y = labEkle(STATE.labGelen, labGelenKey, { ...ort, fisNo: t(r.fisAlan), tedarikci: ted ? resolveSupplier(ted).std : "", malzeme: normalizeLabMaterial(r.malzeme) });
     return { addGelen: y, addKar: 0, updCnt: 1 - y };
   }
+  const no = /^[KD]\d\d-\d\d-\d\d-\d\d$/.test(r.no || "") ? r.no : "";
+  if (r.tur === "Deneme") {
+    if (!Array.isArray(STATE.labDeneme)) STATE.labDeneme = [];
+    const y = labEkle(STATE.labDeneme, x => [x.analizTar, x.no, x.nem, x.aid].join("|"), { ...ort, no, bilesen: (r.bilesen || []).map(b => ({ m: normalizeLabMaterial(b.m), t: b.t ? resolveSupplier(b.t).std : "", p: b.p == null || b.p === "" ? null : Number(b.p) })) });
+    return { addGelen: 0, addKar: y, updCnt: 1 - y };
+  }
+  if (no) ort.no = no;
   const y = labEkle(STATE.labKarisim, labKarKey, { ...ort, alan: t(r.fisAlan) || "Karışım", durum: t(r.durum) });
+  karNoTamamla(STATE.labKarisim);
   return { addGelen: 0, addKar: y, updCnt: 1 - y };
 }
 async function handleLabFile(f) { if (f) await handleLabPhotoFiles([f]); }
@@ -2704,9 +2821,10 @@ async function handleLabPhotoFiles(fileList) {
         if (meta.qrParts) { const [g, a] = meta.qrParts.split("/"); if (Number(g) < Number(a)) eksik = meta.qrParts; }
         const tam = !meta.qrParts || meta.qrParts.split("/")[0] === meta.qrParts.split("/")[1], gunT = parseDateToISO(meta.anaTar || (meta.records[0] || {}).anaTar);
         if (tam && gunT) {
-          const eskiN = [...STATE.labGelen, ...STATE.labKarisim].filter(x => x.analizTar === gunT).length;
+          STATE.labDeneme = STATE.labDeneme || [];
+          const eskiN = [...STATE.labGelen, ...STATE.labKarisim, ...STATE.labDeneme].filter(x => x.analizTar === gunT).length;
           if (eskiN <= meta.records.length || confirm(`${fmtDateTR(gunT)}: panelde ${eskiN} analiz var, fotoğrafta ${meta.records.length}.\n\nTamam: fotoğraftaki liste geçerli olsun.\nİptal: ikisi birleşsin.`)) {
-            STATE.labGelen = STATE.labGelen.filter(x => x.analizTar !== gunT); STATE.labKarisim = STATE.labKarisim.filter(x => x.analizTar !== gunT);
+            STATE.labGelen = STATE.labGelen.filter(x => x.analizTar !== gunT); STATE.labKarisim = STATE.labKarisim.filter(x => x.analizTar !== gunT); STATE.labDeneme = STATE.labDeneme.filter(x => x.analizTar !== gunT);
           }
         }
         meta.records.forEach(r => {
@@ -2775,7 +2893,7 @@ function ingestSahaSheets(sheetsMap) {
         iV1 = col("GUNDUZ"), iV2 = col("PASA"), iV3 = col("GECE"),
         iYS = col("YENI SAHA"), iKS = col("KAPALI STOK"), iOT = col("ODUN TALAS", "TALAS ODUN"), iGK = col("GUN KURUSU"), iKT = (() => { const e = col("KUMES"); return e >= 0 ? e : h.findIndex((x, i) => x.includes("TALAS") && i !== iOT); })(), iYP = col("YAS PIRINA", "YAS PRINA"),
         iPT = col("PAMUK"), iZY = col("ZEYTIN YAPRA"), iKK = col("KEKIK"), iMS = col("MISIR SAP"), iMB = col("MISIR BALYA");
-  const byD = new Map((STATE.saha || []).map(x => [x.tarih, x])); let cnt = 0;
+  const byD = new Map(); let cnt = 0;
   for (let r = 1; r < m.length; r++) {
     const row = m[r], tar = parseDateToISO(iTar >= 0 ? row[iTar] : "");
     if (!tar || !/^\d{4}-\d{2}-\d{2}$/.test(tar)) continue;
@@ -2807,7 +2925,7 @@ function ingestSahaSheets(sheetsMap) {
     byD.set(tar, rec);
     cnt++;
   }
-  STATE.saha = Array.from(byD.values()).sort((a, b) => b.tarih.localeCompare(a.tarih));
+  const yeniG = new Set(byD.keys()); STATE.saha = sahaNoTamamla([...(STATE.saha || []).filter(x => !yeniG.has(x.tarih)), ...byD.values()]).sort(sahaSirala);
   return cnt;
 }
 /* ========== PİR SAHA FOTOĞRAFTAN VERİ ALMA REGÜLATÖRÜ ========== */
@@ -2836,7 +2954,7 @@ function pirSahaRecordToStateRec(r) {
   const rec = {
     tarih: r.tarih, raporTarihi: r.raporTarihi || "", hafta: r.hafta || getISOWeek(r.tarih),
     karisimYok: !!r.karisimYok || r.durum === "Karışım yapılmadı",
-    durum: r.durum || "Şu an yakılan", logNo: "", alan: r.stokAlan || "",
+    durum: r.durum || "Şu an yakılan", logNo: "", no: r.no || "", alan: r.stokAlan || "",
     v1, v2, v3, parti,
     yeniSaha: pick("yeniSaha"), kapaliStok: pick("kapaliStok"), kumes: pick("kumes"),
     yasPirina: pick("yasPirina"), pamukTozu: pick("pamukTozu"), kekik: pick("kekik"),
@@ -2893,21 +3011,18 @@ function commitPendingSahaPhotos() {
   let added = 0, updated = 0;
   pendingSahaPhotos.forEach(rec => {
     if (rec.logNo === undefined || rec.logNo === null) rec.logNo = "";
-    const idx = (STATE.saha || []).findIndex(x => x.tarih === rec.tarih);
-    if (idx >= 0) { STATE.saha[idx] = rec; updated++; }
-    else { STATE.saha.unshift(rec); added++; }
+    const y = sahaEkle(STATE.saha || [], rec); STATE.saha = y.liste; y.vardi ? updated++ : added++;
   });
-  STATE.saha.sort((a, b) => (b.tarih || "").localeCompare(a.tarih || ""));
   const cnt = pendingSahaPhotos.length;
   const lastRec = pendingSahaPhotos[0];
   const prevThumb = (window._pendingSahaMeta && window._pendingSahaMeta.thumb) || "";
   const prevName = (window._pendingSahaMeta && window._pendingSahaMeta.name) || (lastRec ? `Imalat_${lastRec.tarih}.png` : "Saha fotoğrafı");
-  const prevSummary = lastRec ? `${fmtDateTR(lastRec.tarih)} · ${lastRec.parti} parti · ${fmtTR(lastRec.toplamKg/1000,0)} t` : `${cnt} gün`;
+  const prevSummary = lastRec ? `${lastRec.no || fmtDateTR(lastRec.tarih)} · ${lastRec.parti} parti · ${fmtTR(lastRec.toplamKg/1000,0)} t` : `${cnt} gün`;
   setSourcePreview("saha", { name: prevName, thumb: prevThumb, summary: prevSummary });
   window._pendingSahaMeta = null;
   closeSahaPhotoModal();
   saveState(); renderAll();
-  showToast(`Pir Saha fotoğraftan aktarıldı (${cnt} gün · ${added} yeni, ${updated} güncelleme).`);
+  showToast(`Pir Saha fotoğraftan aktarıldı (${cnt} kayıt · ${added} yeni, ${updated} güncelleme).`);
 }
 
 function openSahaManualFromPhoto(imgUrl) {
@@ -3054,9 +3169,9 @@ async function handleSahaPhotoFiles(fileList) {
       : "Orijinal PNG içindeki PirBackup verisi kayıpsız çözüldü. Onaylayıp panele aktarın.";
     window._sahaLastSource = "";
     const rows = autoRecs.map(r => {
-      const exists = (STATE.saha || []).some(x => x.tarih === r.tarih);
+      sahaNoTamamla([r]); const exists = (STATE.saha || []).some(x => sahaAnahtar(x) === sahaAnahtar(r));
       return `<tr>
-        <td><b>${fmtDateTR(r.tarih)}</b></td>
+        <td><b>${fmtDateTR(r.tarih)}</b>${r.no ? `<div style="font-size:11px; color:var(--muted); white-space:nowrap;">${r.no}</div>` : ""}</td>
         <td>${escHtml(r.durum || "-")}</td>
         <td>${escHtml(r.alan || "-")}</td>
         <td class="num">${r.v3} / ${r.v1} / ${r.v2}</td>
@@ -3249,7 +3364,7 @@ function stokGoster(r) { return r.anlik > 0 || stokEksi(r.anlik); }
 function stokTarihi(rd) { return fmtDateTR(stokDefteri(rd.stokGun || "").son); }
 function computeStockTable(asOf = "", defter = null) {
   const D = defter || stokDefteri(asOf);
-  const son7 = new Set(D.gunler.slice(-7)), sahaGun = Math.max(1, (STATE.saha || []).filter(s => son7.has(s.tarih)).length);
+  const son7 = new Set(D.gunler.slice(-7)), sahaGun = Math.max(1, new Set((STATE.saha || []).map(s => s.tarih).filter(d => son7.has(d))).size);
   const satir = m => {
     const g = D.gunluk.filter(x => x.kalem === m), s = g[g.length - 1];
     const topla = f => ton3(g.reduce((a, x) => a + x[f], 0));
@@ -3368,14 +3483,14 @@ function computeDaySnapshot(dateISO, kAll, latestCalDate = "") {
   const gelenToplamTon = extTon + icTon;
   const maxSaat = [...extRows, ...icRows].map(r => r.saat || "").filter(Boolean).sort().pop() || "";
 
-  const sahaExact = (STATE.saha || []).find(s => s.tarih === dateISO) || null;
+  const sahaExact = gunBirlestir((STATE.saha || []).filter(s => s.tarih === dateISO));
   const isPartialDay = !!(latestCalDate && dateISO === latestCalDate && !sahaExact && maxSaat && maxSaat <= "16:30:00");
   const karAll = (STATE.labKarisim || []).slice().sort((a,b) => (b.analizTar||"").localeCompare(a.analizTar||""));
-  const karDayList = karAll.filter(x => x.analizTar === dateISO && x.aid != null);
+  const karDayList = karAll.filter(x => karGun(x) === dateISO && x.aid != null);
   let karAid = null, karNem = null, karDate = "", karExact = false;
   if (karDayList.length) {
-    karAid = karDayList.reduce((s,x)=>s+Number(x.aid||0),0) / karDayList.length;
-    karNem = karDayList.reduce((s,x)=>s+Number(x.nem||0),0) / karDayList.length;
+    karAid = karOrtal(karDayList, x => x.aid);
+    karNem = karOrtal(karDayList, x => x.nem);
     karDate = dateISO; karExact = true;
   }
 
@@ -3966,7 +4081,7 @@ function renderGenel(body, kAll) {
           ? (STATE.labGelen || []).filter(l => l.analizTar === selB.key)
           : buildReportData(chartPeriodMode, selB.key).labReportRows;
         const calKar = chartPeriodMode === "daily"
-          ? (STATE.labKarisim || []).filter(k => k.analizTar === selB.key)
+          ? (STATE.labKarisim || []).filter(k => karGun(k) === selB.key)
           : buildReportData(chartPeriodMode, selB.key).karPeriod;
         const dRep = chartPeriodMode === "daily" ? null : buildReportData(chartPeriodMode, selB.key);
         const sumRows = (() => {
@@ -4036,11 +4151,12 @@ function renderGiris(body, kAll) {
   const defWkEnd = (window._wkTargetEnd && /^\d{4}-\d{2}-\d{2}$/.test(window._wkTargetEnd)) ? window._wkTargetEnd : getFriPeriodEnd(prevD);
   const defWkRange = getFriPeriodRange(defWkEnd);
   const defMo = (window._moTargetMonth && /^\d{4}-\d{2}$/.test(window._moTargetMonth)) ? window._moTargetMonth : prevD.slice(0, 7);
-  const labCnt = (STATE.labGelen || []).length + (STATE.labKarisim || []).length;
+  const labCnt = (STATE.labGelen || []).length + (STATE.labKarisim || []).length + (STATE.labDeneme || []).length;
   const arsEksik = arsivEksik(), fisEksik = fisBosluk(STATE.kantarRaw);
   body.innerHTML = `
     <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
       ${fisEksik.length ? `<div style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#991b1b;"><b>⚠ Kantar dosyası eksik görünüyor.</b> Olmayan fişler: ${escHtml(fisEksik.slice(0, 6).join(", "))}. Bu günlerin dosyasını Tunaylar'dan isteyin.</div>` : ""}
+      ${(() => { const U = [...new Set((STATE.saha || []).map(s => s.tarih))].sort().slice(-7).flatMap(noUyari); return U.length ? `<div style="background:#fff7ed; border:1.5px solid #fb923c; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#9a3412;"><b>⚠ Karışım no eşleşmiyor:</b> ${U.join(" · ")}. Poşetteki no’yu sorun, yanlış olanı telefonda Düz. ile düzeltip yeniden gönderin.</div>` : ""; })()}
       ${arsEksik.length ? `<div style="background:#fff7ed; border:1.5px solid #fb923c; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#9a3412;"><b>⚠ Excel arşivi bekliyor:</b> ${arsEksik.map(g => `<button class="btn btn-warn btn-sm" style="margin:2px 3px;" onclick="openReport('daily','${g}')">${fmtDateTR(g)}</button>`).join("")}<div style="margin-top:3px;">Raporu açıp <b>Çıktı Al</b>'a basın, dosyaları Drive'da Gunluk klasörüne koyun.</div></div>` : ""}
       <div style="background:linear-gradient(135deg,#f0fdf4 0%,#eaf6ef 100%); border:1.5px solid #86c9a5; border-radius:12px; padding:15px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div style="flex:1; min-width:260px;">
@@ -4051,7 +4167,7 @@ function renderGiris(body, kAll) {
           <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:7px; font-size:11px;">
             <span class="pill" style="background:#fff; color:#9a3412; border:1px solid #fed7aa;">1. Kantar: <b>${kAll.length} fiş</b></span>
             <span class="pill" style="background:#fff; color:#1e3a8a; border:1px solid #bfdbfe;">3. Lab (Zeki Bey): <b>${labCnt} analiz</b></span>
-            <span class="pill" style="background:#fff; color:#14532d; border:1px solid #bbf7d0;">2. Saha (Orhan Bey): <b>${STATE.saha.length} gün</b></span>
+            <span class="pill" style="background:#fff; color:#14532d; border:1px solid #bbf7d0;">2. Saha (Orhan Bey): <b>${new Set(STATE.saha.map(s => s.tarih)).size} gün</b></span>
           </div>
         </div>
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
@@ -4531,9 +4647,12 @@ function buildReportData(mode, key) {
     : ext.filter(r => matchDate(kDateOf(r)));
   const sPeriod = mode === "daily"
     ? STATE.saha.filter(r => r.tarih === sahaDate)
-    : STATE.saha.filter(r => matchDate(r.tarih)).slice().sort((a,b)=>(a.tarih||"").localeCompare(b.tarih||""));
+    : STATE.saha.filter(r => matchDate(r.tarih)).slice().sort((a,b)=>(a.tarih||"").localeCompare(b.tarih||"") || (a.no||"").localeCompare(b.no||""));
   const lPeriod = STATE.labGelen.filter(r => matchDate(r.analizTar));
   const karPeriod = STATE.labKarisim.filter(r => matchDate(r.analizTar));
+  // Günlükte tonaj dünün karışımına aittir: başlıktaki karışım değeri de dünkü karışımın ölçümüdür (hangi gün analiz edildiyse)
+  const karDun = mode === "daily" ? STATE.labKarisim.filter(r => karGun(r) === sahaDate && (r.analizTar || "") <= sel) : [], karBugun = mode === "daily" ? karPeriod.filter(r => karGun(r) === sel) : [];
+  const karOrt = mode === "daily" ? karDun : karPeriod, denPeriod = (STATE.labDeneme || []).filter(r => matchDate(r.analizTar));
   const extByFis = new Map(ext.map(r => [normFisNo(r.kayitNo), r]));
   const tah = mode === "daily" ? null : tahminiEslesmeler();
   const labReportRows = lPeriod.map(l => {
@@ -4546,8 +4665,7 @@ function buildReportData(mode, key) {
     };
   });
   const kKar = karPeriod.slice().sort((a,b)=>(b.analizTar||"").localeCompare(a.analizTar||""))[0] || null;
-  const avgKarAid = karPeriod.length ? karPeriod.reduce((s,x)=>s+Number(x.aid||0),0)/karPeriod.length : null;
-  const avgKarNem = karPeriod.length ? karPeriod.reduce((s,x)=>s+Number(x.nem||0),0)/karPeriod.length : null;
+  const avgKarAid = karOrtal(karOrt, x => x.aid), avgKarNem = karOrtal(karOrt, x => x.nem);
 
   // Her kantar sevkiyatını Fiş No ile birebir Lab sonucuna eşle (eşleşmezse son ölçüme düş)
   const kShipments = kPeriod.map(r => {
@@ -4576,15 +4694,15 @@ function buildReportData(mode, key) {
   if (mode === "weekly") for (let d = wkRange.start; d <= wkRange.end && d <= todayISO(); d = shiftDateISO(d, 1)) if (!tumGunler.includes(d)) tumGunler.push(d);
   tumGunler.sort();
   const dailyBreakdown = tumGunler.map(d => {
-    const dk = kPeriod.filter(r=>kDateOf(r)===d), ds = sPeriod.filter(r=>r.tarih===d), dkar = karPeriod.filter(r=>r.analizTar===d);
+    const dk = kPeriod.filter(r=>kDateOf(r)===d), ds = sPeriod.filter(r=>r.tarih===d), dkar = STATE.labKarisim.filter(r => karGun(r) === d); // karıştırıldığı günün tonajıyla yan yana
     return {
       tarih: d, kantarVar: dk.length > 0 || aracGelmedi(d), sahaVar: ds.length > 0,
       kantarTon: dk.reduce((s,r)=>s+r.netTon,0),
       tir: dk.length,
       sahaTon: ds.reduce((s,r)=>s+r.toplamKg/1000,0),
       parti: ds.reduce((s,r)=>s+(r.parti||0),0),
-      aid: dkar.length ? dkar.reduce((s,x)=>s+Number(x.aid||0),0)/dkar.length : null,
-      nem: dkar.length ? dkar.reduce((s,x)=>s+Number(x.nem||0),0)/dkar.length : null
+      aid: karOrtal(dkar, x => x.aid),
+      nem: karOrtal(dkar, x => x.nem)
     };
   });
 
@@ -4696,7 +4814,7 @@ function buildReportData(mode, key) {
   const stokBas = mode === "daily" ? sahaDate : (mode === "weekly" ? wkRange.start : `${sel}-01`);
   const stock = computeStockTable(stokGun);
   return {
-    stokGun, stokBas, kantarVar: kPeriod.length + icSahaPeriod.length > 0 || (mode === "daily" && aracGelmedi(sahaDate)), labVar: labReportRows.length + karPeriod.length > 0,
+    stokGun, stokBas, kantarVar: kPeriod.length + icSahaPeriod.length > 0 || (mode === "daily" && aracGelmedi(sahaDate)), labVar: labReportRows.length + karPeriod.length + denPeriod.length > 0, karDun, karBugun, denPeriod,
     mode, modeTitle, sel, sahaDate, label: label + (stock.oncesi ? ` · Stok: ${fmtDateTR(stock.baseDate)} bazı` : ""), windows, dates, weeks, months, kPeriod, kShipments, exactMatchCount, sPeriod, lPeriod, labReportRows, labEsles: { fis: labReportRows.filter(l => l.kantarMatch && !l.kantarMatch.tahmini).length, tahmini: labReportRows.filter(l => l.kantarMatch && l.kantarMatch.tahmini).length, yok: labReportRows.filter(l => !l.kantarMatch).length }, karPeriod, kKar, kSummary,
     icSahaPeriod, icSahaByPlate, totIcSahaKg, totIcSahaTon,
     matSummary, weeklyBreakdown,
@@ -4753,12 +4871,12 @@ function resolveBurnInfoForKarisim(k) {
     if (kAlanDigits.length && sDigits.length && kAlanDigits.some(d => sDigits.includes(d))) return 2;
     return 1;
   };
-  let s = null;
-  if (kMix) {
+  let s = noSaha(k.no);
+  if (!s && kMix) {
     const cands = sList.filter(x => x.tarih === kMix).sort((a, b) => scoreMatch(b) - scoreMatch(a));
     s = cands[0] || null;
   }
-  if (!s && k.analizTar) {
+  if (!s && !kMix && k.analizTar) {
     const prev = shiftDateISO(k.analizTar, -1);
     const cands = sList.filter(x => x.tarih === prev).sort((a, b) => scoreMatch(b) - scoreMatch(a));
     s = cands[0] || null;
@@ -4807,7 +4925,7 @@ function openReport(mode, key = "") {
   // Günlükte Pasta Grafiği (Dün 00–24 rd.sPeriod üzerinden!); Haftalık & Aylıkta Kütle Dengeli Yakılan Yakıt Tablosu
   const repBuckets = buildChartBuckets(mode, getProcessedKantar());
   const repB = repBuckets.find(b => b.key === rd.sel) || null;
-  const sRowDay = rd.mode === "daily" ? (rd.sPeriod[0] || null) : null;
+  const sRowDay = rd.mode === "daily" ? gunBirlestir(rd.sPeriod) : null;
   const dailyPieParts = (() => {
     if (!sRowDay || !(sRowDay.toplamKg > 0)) return [];
     const compMap = [
@@ -4843,9 +4961,9 @@ function openReport(mode, key = "") {
               <tr data-kutu="dis"><td style="width:46%; color:#64748b; font-weight:700;">Dış Yakıt (Firesiz Net)</td><td>${rd.kantarVar ? `<b style="color:var(--green);">${kgT(rd.totKantarTon)} kg</b><span style="float:right; color:#475569;">${rd.kPeriod.length} kamyon</span>` : '<b>veri gelmedi</b>'}</td></tr>
               <tr data-kutu="icsaha"><td style="color:#64748b; font-weight:700;">Uzay Çatıya Çekilen (İç)</td><td>${rd.kantarVar ? `<b>${kgT(rd.totIcSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.icSahaPeriod.length} sefer · kırılmış</span>` : '<b>veri gelmedi</b>'}</td></tr>
               <tr data-kutu="saha"><td style="color:#64748b; font-weight:700;">Saha İmalatı (Dün 00–24)</td><td>${!sRowDay ? '<b>veri gelmedi</b>' : (rd.totSahaTon > 0 ? `<b>${kgT(rd.totSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)}</span>` : '<b>Karışım yapılmadı</b>')}</td></tr>
-              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Karışım · Orijinal Bazda Alt Isıl</td><td><b style="color:var(--green);">${rd.avgKarAid!=null ? isilYaz(rd.avgKarAid)+' kcal/kg' : 'ölçüm yok'}</b></td></tr>
-              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Karışım · Toplam Nem</td><td><b>${rd.avgKarNem!=null ? '%'+fmtTR(rd.avgKarNem,1) : 'ölçüm yok'}</b></td></tr>
-              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${rd.exactMatchCount>0 ? `<span style="float:right; color:#475569;">${rd.exactMatchCount} birebir fiş</span>` : ''}` : '<b>veri gelmedi</b>'}</td></tr>
+              ${(() => { const o = karOzet(rd), S = (ad, s, renk) => { const [a, b] = ikiyeBol(s); return `<tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">${ad}</td><td><b${renk ? ' style="color:var(--green);"' : ""}>${a}</b>${b ? `<span style="float:right; color:#475569;">${b}</span>` : ""}</td></tr>`; };
+                return S("Dünkü Karışım · Orijinal Bazda Alt Isıl", o.dunIsi, 1) + S("Dünkü Karışım · Toplam Nem", o.dunNem) + (o.bugun ? S("Bugünkü Karışım", o.bugun, 1) : ""); })()}
+              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${denSay(rd)}${rd.exactMatchCount>0 ? `<span style="float:right; color:#475569;">${rd.exactMatchCount} birebir fiş</span>` : ''}` : '<b>veri gelmedi</b>'}</td></tr>
             </tbody>
           </table>
         </div>
@@ -4887,6 +5005,7 @@ function openReport(mode, key = "") {
   if (rd.mode === "daily") {
     bodySectionsHtml = `
       ${yakilanCardHtml}
+      ${receteHtml(rd)}
       <div class="a4-sec" data-b="gelen">1. Gelen Yakıt Özeti</div>
       <table>
         <thead><tr><th>Malzeme</th><th>Tedarikçi</th><th class="num">Tır</th><th class="num">Kg (Firesiz)</th><th>Fire / Not</th></tr></thead>
@@ -4950,10 +5069,10 @@ function openReport(mode, key = "") {
 
       ${(() => { const lb = labBirlesik(rd); return `<div class="a4-sec" data-b="lab">${escHtml(lb.baslik)}</div>
       <table>
-        <thead><tr><th>Fiş No</th><th>Numune</th><th>Analiz</th><th>Tedarikçi / Stok</th><th>Malzeme</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Kantar</th><th>Not</th></tr></thead>
+        <thead><tr><th>Fiş / Karışım No</th><th>Geliş / Karışt.</th><th>Analiz</th><th>Tedarikçi / Stok</th><th>Malzeme</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Kantar / İmalat</th><th>Not</th></tr></thead>
         <tbody>
-          ${lb.rows.map(l => l.bant ? `<tr><td colspan="9" style="font-weight:800; letter-spacing:.3px; ${l.kar ? 'background:#fde3bf; color:#8a4b08; border-top:2px solid #d97706;' : 'background:#d5e1ef; color:#163050;'}">${escHtml(l.bant)}</td></tr>` : `<tr style="${l.kar ? 'background:#fff7ea;' : (l.ort ? 'background:#e8f5ee;color:#0d5c46;font-weight:700;' : '')}">
-            <td><b>${escHtml(l.fis)}</b></td>
+          ${lb.rows.map(l => l.bant ? `<tr><td colspan="9" style="${bantStil(l)}">${escHtml(l.bant)}</td></tr>` : `<tr style="${satirRenk(l) ? `background:${satirRenk(l)};` : ''}${l.ort ? 'color:#0d5c46;font-weight:700;' : ''}">
+            <td style="white-space:nowrap;"><b>${escHtml(l.fis)}</b></td>
             <td style="white-space:nowrap;">${l.num}</td>
             <td style="white-space:nowrap;">${l.ana}</td>
             <td>${escHtml(l.ted)}</td>
@@ -5051,7 +5170,8 @@ ${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-
           </div>
         </div>
       </div>
-      ${eslesmeHtml(rd)}`;
+      ${eslesmeHtml(rd)}
+      ${donemKarHtml(rd)}`;
   } else {
     // AYLIK — hafta hafta trend + malzeme payı + ay sonu stok
     const wAvgAid = weightedAvg(rd.weeklyBreakdown, w=>w.aid, w=>w.sahaTon>0?w.sahaTon:w.days);
@@ -5115,6 +5235,7 @@ ${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-
       <div class="a4-sec" data-b="lab">4. Lab – Kantar Eşleşmesi</div>
       <div data-b="lab" style="font-size:11.5px; padding:6px 2px;">${eslesmeOzet(rd)}.</div>
       ${eslesmeHtml(rd)}
+      ${donemKarHtml(rd)}
       <details class="drill">
         <summary><span>▸ Günlük Akış Detayını Aç (${rd.dayCount} gün)</span><span style="font-size:11px;color:var(--muted);">Tam veri Excel'de</span></summary>
         <div class="drill-body">
@@ -5180,15 +5301,15 @@ function copyEmailReport() {
     `${rd.label} (${rd.modeTitle.toLowerCase()}) Kınık BES raporu:`, ``,
     ...(!g(dG) ? [] : [`${++no}) Gelen Yakıt Özeti: ${rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon · firesiz kantar neti)` : 'veri gelmedi'}`,
     ...rd.kSummary.map(g=>`   - ${g.malzeme} (${g.tedarikci}): ${kgT(g.ton)} kg (${g.cnt} kamyon)${g.fireSummary?` | Fire/Not: ${g.fireSummary}`:''}`), ``]),
-    ...(!g("lab") ? [] : [`${++no}) Lab Raporu (${rd.labReportRows.length} gelen malzeme + ${rd.karPeriod.length} karışım analizi):`,
+    ...(!g("lab") ? [] : [`${++no}) Lab Raporu (${rd.labReportRows.length} gelen malzeme + ${rd.karPeriod.length} karışım${denSay(rd)} analizi):`,
     ...(rd.labReportRows.length
       ? rd.labReportRows.map(l=>`   - ${l.fisNo?'Fiş #'+l.fisNo:'Fişsiz'} (${l.numuneTar?fmtDateTR(l.numuneTar):'-'}): ${l.tedarikci||'-'} – ${l.malzeme||'-'} → Toplam nem %${fmtTR(l.nem,1)}, orijinal bazda alt ısıl ${isilYaz(l.aid)} kcal/kg${l.kantarMatch?` [Kantar ${l.kantarMatch.tahmini ? `tahmini eşleşti: fiş ${l.kantarMatch.kayitNo}, ` : "eşleşti: "}${fmtTR(l.kantarMatch.netKg,0)} kg]`:''}`)
       : [rd.karPeriod.length ? '   - Gelen malzeme analizi yok' : '   - Lab: veri gelmedi']),
-    ...rd.karPeriod.map(k=>{
+    ...(rd.mode === "daily" ? [...new Set([...rd.karDun, ...rd.karPeriod])] : rd.karPeriod).map(k=>{
       const bi = resolveBurnInfoForKarisim(k);
       const bTxt = bi.yakilanTar ? `, Yakılan ${fmtDateTR(bi.yakilanTar)} (${bi.durum})` : (bi.durum ? `, ${bi.durum}` : '');
-      return `   - Karışım (${fmtDateTR(k.analizTar)}${bi.karistirmaTar?` · Karıştırma ${fmtDateTR(bi.karistirmaTar)}`:''}${bTxt} · ${k.alan||'Karışım'}${k.numAlan?` · Alan Kişi: ${k.numAlan}`:''}): Toplam nem %${fmtTR(k.nem,1)}, orijinal bazda alt ısıl ${isilYaz(k.aid)} kcal/kg`;
-    }), ``]),
+      return `   - Karışım ${k.no || ""} (Analiz ${fmtDateTR(k.analizTar)}${bi.karistirmaTar?` · Karıştırma ${fmtDateTR(bi.karistirmaTar)}`:''}${bTxt} · ${k.alan||'Karışım'}${k.numAlan?` · Alan Kişi: ${k.numAlan}`:''}): Toplam nem %${fmtTR(k.nem,1)}, orijinal bazda alt ısıl ${isilYaz(k.aid)} kcal/kg`;
+    }), ...rd.denPeriod.map(d => `   - Deneme ${d.no || ""}: ${icerikYaz(d)} → Toplam nem %${fmtTR(d.nem, 1)}, orijinal bazda alt ısıl ${isilYaz(d.aid)} kcal/kg. ${denemeOzet(d)}`), ``]),
     ...(!g(sG) ? [] : [`${++no}) Saha Karışım İmalatı (${rd.windows.saha}): ${rd.sPeriod.length ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "veri gelmedi"}`, ``]),
     ...(!g("stok") ? [] : [`${++no}) Mevcut Stoklar (${stokTarihi(rd)} kapanışı):`,
     ...(rd.mode === "daily" ? rd.stock.tRows.map(x => x.haftalik ? `   - ${x.malzeme}: son sayım ${kgT(x.deger)} kg (${fmtDateTR(x.tar)})${x.gelen ? `, sonradan gelen ${kgT(x.gelen)} kg` : ""} · ${HAFTALIK_YAZI}` : `   - ${x.malzeme}: ${kgT(x.anlik)} kg (son sayım ${kgT(x.deger)}, gelen ${kgT(x.gelen)}, karıştırılan ${kgT(x.kullanilan)})`) : rd.stock.wRows.map(r => `   - ${r.malzeme}: ${kgT(r.anlik)} kg`)), ``]),
@@ -5198,7 +5319,7 @@ function copyEmailReport() {
 }
 function copyWhatsappText() {
   const rd = filtreliRapor();
-  const txt = [`*KINIK BES · ${rd.label} ${rd.modeTitle} ÖZET*`, gor(rd, rd.mode === "daily" ? "dis" : "malzeme") && (`• Dış Yakıt (firesiz): ${rd.kantarVar ? `*${kgT(rd.totKantarTon)} kg* (${rd.kPeriod.length} tır)` : 'veri gelmedi'}`), gor(rd, rd.mode === "daily" ? "saha" : "karisim") && (`• Saha İmalat: ${!rd.sPeriod.length ? 'veri gelmedi' : (rd.totSahaTon > 0 ? `*${kgT(rd.totSahaTon)} kg* (${rd.totSahaParti} parti)` : 'Karışım yapılmadı')}`), gor(rd, "lab") && (rd.kKar?`• Karışım: orijinal bazda alt ısıl *${isilYaz(rd.kKar.aid)} kcal/kg* · toplam nem *%${fmtTR(rd.kKar.nem,1)}*`:`• Lab: ${rd.labVar ? `${rd.labReportRows.length} gelen analizi, karışım ölçümü yok` : 'veri gelmedi'}`)].filter(Boolean).join("\n");
+  const txt = [`*KINIK BES · ${rd.label} ${rd.modeTitle} ÖZET*`, gor(rd, rd.mode === "daily" ? "dis" : "malzeme") && (`• Dış Yakıt (firesiz): ${rd.kantarVar ? `*${kgT(rd.totKantarTon)} kg* (${rd.kPeriod.length} tır)` : 'veri gelmedi'}`), gor(rd, rd.mode === "daily" ? "saha" : "karisim") && (`• Saha İmalat: ${!rd.sPeriod.length ? 'veri gelmedi' : (rd.totSahaTon > 0 ? `*${kgT(rd.totSahaTon)} kg* (${rd.totSahaParti} parti)` : 'Karışım yapılmadı')}`), gor(rd, "lab") && rd.mode === "daily" && rd.karDun.length + rd.karBugun.length > 0 ? [rd.karDun.length && `• Dünkü karışım (${fmtDateTR(rd.sahaDate)}): ${karMetin(rd.karDun)}`, rd.karBugun.length && `• Bugünkü karışım (${fmtDateTR(rd.sel)}): ${karMetin(rd.karBugun)}`].filter(Boolean).join("\n") : gor(rd, "lab") && (rd.karPeriod.length?`• Karışım: ${karMetin(rd.karPeriod)}`:`• Lab: ${rd.labVar ? `${rd.labReportRows.length} gelen analizi, karışım ölçümü yok` : 'veri gelmedi'}`)].filter(Boolean).join("\n");
   navigator.clipboard.writeText(txt).then(()=>showToast("WhatsApp metni kopyalandı!"));
 }
 /* ========== EXCEL & JSON ========== */
@@ -5269,7 +5390,7 @@ function raporSayfasi(rd, burn) {
     if (!rows.length) { ekle([[bosMetin, 12, { k: 1, y: "center", renk: RENK.amber, b: 1 }]], 20); bosluk(); return null; }
     const ilk = satir.length + 1;
     rows.forEach((x, i) => {
-      if (x.bant) { ekle([[x.bant, 12, { k: 1, b: 1, dolgu: x.kar ? "FFFDE3BF" : "FFD5E1EF", renk: x.kar ? "FF8A4B08" : "FF163050" }]], 18); return; }
+      if (x.bant) { ekle([[x.bant, 12, { k: 1, b: x.ek ? 0 : 1, sar: x.ek ? 1 : 0, dolgu: x.den ? (x.ek ? "FFF7F5FF" : "FFDDD6FE") : x.kar ? "FFFDE3BF" : x.uyari ? "FFFFFBEB" : "FFD5E1EF", renk: x.den ? "FF5B21B6" : x.kar ? "FF8A4B08" : x.uyari ? "FF92400E" : "FF163050" }]], x.ek && x.bant.length > 115 ? 32 : 18); return; }
       const h = Array.isArray(x) ? x : x.h, dolgu = x.dolgu || (i % 2 ? "FFF8FAFC" : null);
       const satirSay = Math.max(1, ...h.map((v, j) => typeof v === "number" ? 1 : Math.ceil(String(v ?? "").length / (kolon[j].en * (kolon[j].en > 1 ? 12 : 10.5)))));
       ekle(h.map((v, j) => {
@@ -5293,7 +5414,7 @@ function raporSayfasi(rd, burn) {
   const yv = (v, d) => v == null || isNaN(v) ? null : Math.round(Number(v) * 10 ** d) / 10 ** d;
   const top = (a, f) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0);
   const ort = (a, f) => { const v = a.map(f).filter(x => x != null && !isNaN(x)); return v.length ? top(v, x => x) / v.length : null; };
-  const gunluk = rd.mode === "daily", sG = gunluk ? rd.sPeriod[0] : null, NEM = "Toplam Nem", ISI = "Orijinal Bazda Alt Isıl";
+  const gunluk = rd.mode === "daily", sG = gunluk ? gunBirlestir(rd.sPeriod) : null, NEM = "Toplam Nem", ISI = "Orijinal Bazda Alt Isıl";
 
   // Başlık
   ekle([[`PİR ENERJİ KINIK BES – ${rd.modeTitle} RAPOR`, 7, { b: 1, pt: 16, renk: RENK.yesil }], [`Dönem: ${rd.label}`, 5, { b: 1, y: "right", sar: 1 }]], 30);
@@ -5307,10 +5428,10 @@ function raporSayfasi(rd, burn) {
     ["Dış yakıt (firesiz)", rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : VG],
     ["Uzay çatıya çekilen (iç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer)` : VG],
     ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
-    ["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"],
-    ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"],
-    ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : VG]
-  ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim", "lab", "lab", "lab"][i]));
+    ...(gunluk ? [["Dünkü karışım alt ısıl (orij. baz)", karOzet(rd).dunIsi], ["Dünkü karışım toplam nem", karOzet(rd).dunNem], ...(karOzet(rd).bugun ? [["Bugünkü karışım", karOzet(rd).bugun]] : [])]
+      : [["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"], ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"]]),
+    ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : VG]
+  ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim"][i] || "lab"));
   if (gunluk) {
     const kar = !sG || !(sG.toplamKg > 0) ? [] : [["Pirina", sG.yasPirina], ["Talaş", sG.kumes], ["Kırılmış Malzeme (Yeni Saha)", sG.yeniSaha], ["Kırılmış Malzeme (Kapalı Stok)", sG.kapaliStok], ["Zeytin Yaprağı", sG.zeytinYapragi], ["Pamuk Tozu", sG.pamukTozu], ["Kekik", sG.kekik], ["Gün Kurusu Pirina", sG.gunKurusu], ["Odun Talaşı", sG.odunTalasi], ["Mısır Sapı", sG.misirSapi], ...(sG.eslesmeyen || []).map(e => [e.ad, e.kg])]
       .filter(([, kg]) => Number(kg) > 0).sort((a, b) => b[1] - a[1]);
@@ -5326,6 +5447,8 @@ function raporSayfasi(rd, burn) {
       ekle([...(gO ? (o ? [[o[0], 3 * kat, et], ...((([s, g]) => g ? [[s, 2 * kat, dg(s)], [g, kat, { k: 1, y: "right", pt: 9, renk: "FF475569", sar: 1 }]] : [[s, 3 * kat, dg(s)]])(ikiyeBol(o[1])))] : [["", 6 * kat, {}]]) : []), ...(gS ? sg : [])], gS && sagda[i] && sagda[i].length === 1 && String(sagda[i][0][0]).length > 62 * kat ? 28 : 18);
     }
     bosluk();
+    if (cokRecete(rd)) ciz("saha")(receteBaslik(rd).toLocaleUpperCase("tr-TR"), [{ t: "Karışım No", en: 2, b: 1 }, { t: "Stok Alanı", en: 1 }, { t: "Parti", en: 1, nf: "t", topla: 1 }, { t: "Toplam (kg)", en: 1, nf: "t", b: 1, topla: 1 }, { t: "Reçete", en: 5 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }].slice(0, fLab ? 7 : 5),
+      receteSatirlari(rd).map(x => ({ h: [x.no, x.alan, x.parti, x.kg, x.icerik, x.n ? yv(x.nem, 1) : "-", x.n ? yv(x.isi, 0) : "-"].slice(0, fLab ? 7 : 5) })), null);
     ciz("gelen")(`${bno(rd, "gelen")}GELEN YAKIT ÖZETİ`, [{ t: "Malzeme", en: 3, b: 1 }, { t: "Tedarikçi", en: 3 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Kg (firesiz)", en: 2, nf: "t2", b: 1, topla: 1 }, { t: "Fire", en: 3, fire: 1 }],
       rd.kSummary.map(g => ({ h: [g.malzeme, g.tedarikci, g.cnt, yv(g.ton, 2), g.fireSummary || "-"], dolgu: g.fires && g.fires.length ? "FFFFFBEB" : null })),
       ["TOPLAM", "", rd.kPeriod.length, yv(rd.totKantarTon, 2), rd.fireFis ? `${rd.fireFis} fişte fire var` : "-"], (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
@@ -5351,8 +5474,8 @@ function raporSayfasi(rd, burn) {
     rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, x.kg / 1000]), ["TOPLAM", "", "", rd.icSahaPeriod.length, rd.totIcSahaTon]);
   if (gunluk) {
     const lb = labBirlesik(rd);
-    ciz("lab")(lb.baslik.toLocaleUpperCase("tr-TR"), [{ t: "Fiş No", en: 1, b: 1 }, { t: "Numune", en: 1 }, { t: "Tedarikçi / Stok", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }, { t: "Kantar (kg)", en: 1, nf: "t" }, { t: "Not", en: 3 }],
-      lb.rows.map(l => l.bant ? l : ({ h: [/^\d+$/.test(l.fis) ? Number(l.fis) : l.fis, l.num, l.ted, l.malz, yv(l.nem, 1), yv(l.isi, 0), l.km ? Number(l.km.netKg) : (l.ort ? " " : "-"), l.ort ? " " : l.not], dolgu: l.kar ? "FFFFF7EA" : (l.ort ? "FFE8F5EE" : null) })), null, lb.bos);
+    ciz("lab")(lb.baslik.toLocaleUpperCase("tr-TR"), [{ t: "Fiş / Karışım No", en: 1, b: 1 }, { t: "Geliş / Karıştırma", en: 1 }, { t: "Tedarikçi / Stok", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }, { t: "Kantar / İmalat (kg)", en: 1, nf: "t" }, { t: "Not", en: 3 }],
+      lb.rows.map(l => l.bant ? l : ({ h: [/^\d+$/.test(l.fis) ? Number(l.fis) : l.fis, l.num, l.ted, l.malz, yv(l.nem, 1), yv(l.isi, 0), l.km ? Number(l.km.netKg) : (l.ort ? " " : "-"), l.ort ? " " : l.not], dolgu: satirRenk(l) ? "FF" + satirRenk(l).slice(1).toUpperCase() : null })), null, lb.bos);
   }
   if (!gunluk) { const o = odunTablosu(rd), bs = odunBaslik(o); ciz("odun")(`${bno(rd, "odun")}KIRILACAK ODUN`, bs.map((x, i) => i ? { t: x, en: 2, nf: "t1", b: i === 4 } : { t: x, en: 4, b: 1 }), o.rows, ["TOPLAM", ...o.top.map(v => v ?? "-")]); if (gor(rd, "odun")) { ekle([[o.alt, 12, { pt: 9, renk: RENK.gri, sar: 1 }]], 26); bosluk(); } }
   let yer = null;
@@ -5369,6 +5492,8 @@ function raporSayfasi(rd, burn) {
   if (!gunluk && ara.length) ciz("stok")("ARA STOK (toplama girmez)", [{ t: "Kalem", en: 5, b: 1 }, { t: "Stok (kg)", en: 3, nf: "t1", b: 1 }, { t: "", en: 4 }], ara.map(a => [a.malzeme, a.anlik, " "]), null);
   if (!gunluk) ciz("lab")(`${bno(rd, "lab")}LAB – KANTAR EŞLEŞMESİ (${eslesmeOzet(rd)})`, [{ t: "Analiz", en: 1 }, { t: "Kantar Fişi", en: 1, b: 1 }, { t: "Geliş", en: 1 }, { t: "Tedarikçi", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Kantar (kg)", en: 1, nf: "t" }, { t: "Eşleşme", en: 1 }],
     eslesmeSatirlari(rd).map(x => ({ h: [x.ana, /^\d+$/.test(x.fis) ? Number(x.fis) : x.fis, x.gelis, x.ted, x.malz, yv(x.nem, 1), yv(x.isi, 0), x.kg || "-", x.es], dolgu: x.tah ? "FFFFF7EA" : null })), null, "Lab: veri gelmedi");
+  if (!gunluk && donemKarisim(rd).length) ciz("lab")(donemKarBaslik(rd).toLocaleUpperCase("tr-TR"), [{ t: "Karışım No", en: 2, b: 1 }, { t: "Karıştırma", en: 1 }, { t: "Analiz", en: 1 }, { t: "Stok Alanı", en: 2 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Not", en: 3 }],
+    donemKarisim(rd).map(l => l.bant ? l : ({ h: [l.fis, l.num || " ", l.ana || " ", l.ted, yv(l.nem, 1), yv(l.isi, 0), l.not], dolgu: "FF" + satirRenk(l).slice(1).toUpperCase() })), null);
   ekle([["Tonajlar firesiz kantar netidir. Alt ısıl değerler orijinal bazdadır (kcal/kg). " + (rd.cikti ? "" : "Ham kayıtlar sonraki sayfalardadır; panele geri yükleme onlardan yapılır."), 12, { pt: 8, renk: RENK.gri, sar: 1 }]], 24);
 
   const xml = (kaydir, secili = true) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="${RENK.yesil}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0"${secili ? ' tabSelected="1"' : ""} workbookViewId="0"/></sheetViews><cols><col min="1" max="12" width="11.5" customWidth="1"/></cols><sheetData>${satir.join("").replace(/s="@(\d+)@"/g, (_, n) => `s="${Number(n) + kaydir}"`)}</sheetData><mergeCells count="${birlesik.length}">${birlesik.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>${barlar.map((b, i) => `<conditionalFormatting sqref="${b}"><cfRule type="dataBar" priority="${i + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FFA7D7C0"/></dataBar></cfRule></conditionalFormatting>`).join("")}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.45" bottom="0.55" header="0.2" footer="0.25"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8Pir Enerji Kınık BES&amp;R&amp;8Emir Ali Çoban · Sayfa &amp;P / &amp;N</oddFooter></headerFooter></worksheet>`;
@@ -5514,6 +5639,7 @@ function renderBuildReportModal(dateIso) {
   if (kNewer.length) missingWarnings.push(`Kantar: ${fmtDateTR(prevD)} sonrasında <b>${kNewer.length} fiş</b> (${summarizeOtherDates(kNewer.map(kDate))}) var — rapora alınmaz.`);
   if (!labIn.length) missingWarnings.push(`Zeki Bey (Pir Lab): <b>${fmtDateTR(T)}</b> tarihli analiz kaydı yok (raporda “veri gelmedi” yazılır).`);
   if (!sIn.length) missingWarnings.push(`Orhan Bey (Pir Saha): <b>${fmtDateTR(prevD)} (00–24)</b> vardiya kaydı yok (raporda “veri gelmedi” yazılır).`);
+  noUyari(prevD).forEach(u => missingWarnings.push(`Karışım no: ${u}.`));
   if (labNameMismatch) missingWarnings.push(`Zeki Bey (Pir Lab) yüklenen dosya adı (${fmtDateTR(labFileDate)}) seçili rapor tarihiyle (${fmtDateTR(T)}) uyuşmuyor.`);
   if (sahaNameMismatch) missingWarnings.push(`Orhan Bey (Pir Saha) yüklenen dosya adı (${fmtDateTR(sahaFileDate)}) hedef saha tarihiyle (${fmtDateTR(prevD)}) uyuşmuyor.`);
 
@@ -5722,7 +5848,7 @@ function exportFullReportExcel(yedek = false) {
     Number(s.zeytinYapragi) || 0, Number(s.pamukTozu) || 0, Number(s.kekik) || 0, Number(s.misirSapi) || 0,
     Number(s.misirBalyasiKg) || 0, Number(s.toplamKg) || 0, s.not || "",
     Number(s.gunKurusu) || 0, Number(s.odunTalasi) || 0,
-    (s.eslesmeyen || []).map(e => `${e.ad}=${e.kg}`).join("; ")
+    (s.eslesmeyen || []).map(e => `${e.ad}=${e.kg}`).join("; "), s.no || ""
   ]);
 
   // 4) 4_Lab_Ham — Zeki Bey ham verileri
@@ -5739,16 +5865,20 @@ function exportFullReportExcel(yedek = false) {
       return [
         "Karışım", k.hafta || getISOWeek(k.analizTar), k.analizTar || "", bi.karistirmaTar || k.numuneTar || "", bi.yakilanTar || "", bi.durum || "",
         "", "", k.alan || "Karışım", k.numAlan || "",
-        k.nem != null ? Number(k.nem) : "", k.aid != null ? Number(k.aid) : "", k.not || k.aciklama || ""
+        k.nem != null ? Number(k.nem) : "", k.aid != null ? Number(k.aid) : "", k.not || k.aciklama || "", k.no || "", ""
       ];
-    })
+    }),
+    ...(STATE.labDeneme || []).filter(d => oncekiGun && d.analizTar === oncekiGun).concat(rd.denPeriod).map(d => [
+      "Deneme", d.hafta || getISOWeek(d.analizTar), d.analizTar || "", karGun(d), "", "", "", "", "Karışım Denemesi", d.numAlan || "",
+      d.nem != null ? Number(d.nem) : "", d.aid != null ? Number(d.aid) : "", d.not || "", d.no || "", (d.bilesen || []).map(b => `${b.m}|${b.t || ""}|${b.p ?? ""}`).join("; ")
+    ])
   ];
 
   const blob = buildXlsxBlob([
     { name: rd.mode === "daily" ? "1_Gunluk_Rapor" : (rd.mode === "weekly" ? "1_Haftalik_Rapor" : "1_Aylik_Rapor"), rapor: raporSayfasi(rd, burn) },
     { name: "2_Kantar_Ham", headers: ["Satır Tipi", "Kayıt No", "Tarih", "Saat", "Döngü Tar.", "Plaka", "1.Tartım", "2.Tartım", "Firesiz Net (kg)", "Fire Oranı (%)", "Firma (Ham)", "Std Tedarikçi", "Malzeme (Ham)", "Std Malzeme", "Kategori", "Yer", "Açıklama", "Açılış Stoku (t)"], rows: kantarRows },
-    { name: "3_Saha_Ham", headers: ["Tarih", "Rapor Tar.", "Hafta", "Durum", "Stok Alanı", "Reçete Log", "00-08", "08-16", "16-00", "Toplam Parti", "Pirina (kg)", "Talaş (kg)", "Yeni Saha (kg)", "Kapalı Stok (kg)", "Zeytin Yaprağı (kg)", "Pamuk Tozu (kg)", "Kekik (kg)", "Mısır Sapı (kg)", "Mısır Balyası (kg)", "Toplam (kg)", "Not", "Gün Kurusu Pirina (kg)", "Odun Talaşı (kg)", "Diğer (ad=kg)"], rows: sahaRows },
-    { name: "4_Lab_Ham", headers: ["Tip", "Hafta", "Analiz Tar.", "Numune / Karıştırma Tar.", "Yakılan Tar.", "Saha Durum", "Fiş No", "Tedarikçi", "Malzeme / Alan", "Numuneyi Alan", "Toplam Nem (%)", "Orijinal Bazda Alt Isıl (kcal/kg)", "Not"], rows: labRows },
+    { name: "3_Saha_Ham", headers: ["Tarih", "Rapor Tar.", "Hafta", "Durum", "Stok Alanı", "Reçete Log", "00-08", "08-16", "16-00", "Toplam Parti", "Pirina (kg)", "Talaş (kg)", "Yeni Saha (kg)", "Kapalı Stok (kg)", "Zeytin Yaprağı (kg)", "Pamuk Tozu (kg)", "Kekik (kg)", "Mısır Sapı (kg)", "Mısır Balyası (kg)", "Toplam (kg)", "Not", "Gün Kurusu Pirina (kg)", "Odun Talaşı (kg)", "Diğer (ad=kg)", "Karışım No"], rows: sahaRows },
+    { name: "4_Lab_Ham", headers: ["Tip", "Hafta", "Analiz Tar.", "Numune / Karıştırma Tar.", "Yakılan Tar.", "Saha Durum", "Fiş No", "Tedarikçi", "Malzeme / Alan", "Numuneyi Alan", "Toplam Nem (%)", "Orijinal Bazda Alt Isıl (kcal/kg)", "Not", "Numune No", "Deneme İçeriği"], rows: labRows },
     ...buildStokSheets(rd)
   ]);
   const tag = rd.mode === "daily" ? rd.sel : (rd.mode === "weekly" ? getISOWeek(rd.sel) : rd.sel);
@@ -5794,13 +5924,13 @@ function arsivImza(T, K = getProcessedKantar()) {
   const d = shiftDateISO(T, -1), n2 = v => Math.round((Number(v) || 0) * 100);
   const m = JSON.stringify([K.filter(r => (r.kantarTarih || r.tarih) === d).map(r => [r.kayitNo, r.netKg, r.malzeme, r.tedarikci, r.cat, r.aciklama || ""]).sort(),
     (STATE.saha || []).filter(r => r.tarih === d).map(s => [s.toplamKg, s.parti, ...Object.keys(STOK_SAHA_ALAN).map(f => Number(s[f]) || 0)]),
-    [...(STATE.labGelen || []), ...(STATE.labKarisim || [])].filter(x => x.analizTar === T).map(x => [x.fisNo || x.alan || "", x.malzeme || "", n2(x.nem), n2(x.aid)]).sort()]);
+    [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).map(x => [x.fisNo || x.alan || "", x.malzeme || "", n2(x.nem), n2(x.aid)]).sort()]);
   let h = 5381; for (let i = 0; i < m.length; i++) h = ((h * 33) ^ m.charCodeAt(i)) >>> 0;
   return h.toString(36);
 }
 function arsivEksik() {
   const K = getProcessedKantar(), bugun = todayISO(), out = [], k = new Set((STATE.kantarRaw || []).map(r => r.kantarTarih || r.tarih)), s = new Set((STATE.saha || []).map(r => r.tarih));
-  const l = new Set([...(STATE.labGelen || []), ...(STATE.labKarisim || [])].map(x => x.analizTar));
+  const l = new Set([...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].map(x => x.analizTar));
   for (let i = 0; i < 31; i++) {
     const T = shiftDateISO(bugun, -i), d = shiftDateISO(T, -1);
     if (T < "2026-12-25") break;
@@ -5936,13 +6066,14 @@ function confirmPeriodBuildReport() {
 async function importReportExcels(fileList, opts = {}) {
   const files = Array.from(fileList || []).filter(f => /\.xlsx$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name));
   if (!files.length) return;
-  const varK = new Set((STATE.kantarRaw || []).map(r => normFisNo(r.kayitNo) || (r.tarih + "|" + r.saat + "|" + r.plakaHam))), varKG = new Set((STATE.kantarRaw || []).map(r => r.tarih)), varS = new Set((STATE.saha || []).map(r => r.tarih)), varL = new Set([...(STATE.labGelen || []), ...(STATE.labKarisim || [])].map(x => x.analizTar));
+  const varK = new Set((STATE.kantarRaw || []).map(r => normFisNo(r.kayitNo) || (r.tarih + "|" + r.saat + "|" + r.plakaHam))), varKG = new Set((STATE.kantarRaw || []).map(r => r.tarih)), varS = new Set((STATE.saha || []).map(r => r.tarih)), varL = new Set([...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].map(x => x.analizTar));
   const ortakK = getOrtak(); let yeniKural = 0, korunan = 0;
   let kAdd = 0, sAdd = 0, lAdd = 0, loaded = 0;
   const kMap = new Map((STATE.kantarRaw || []).map(r => [normFisNo(r.kayitNo) || (r.tarih + "|" + r.saat + "|" + r.plakaHam), r]));
-  const sMap = new Map((STATE.saha || []).map(r => [r.tarih, r]));
+  const sMap = new Map((STATE.saha || []).map(r => [sahaAnahtar(r), r]));
   const lgMap = new Map((STATE.labGelen || []).map(l => [[l.analizTar, normFisNo(l.fisNo), canon(l.malzeme), canon(l.tedarikci), l.nem ?? "", l.aid ?? ""].join("|"), l]));
   const lkMap = new Map((STATE.labKarisim || []).map(k => [[k.analizTar, canon(k.alan), k.nem ?? "", k.aid ?? ""].join("|"), k]));
+  const ldMap = new Map((STATE.labDeneme || []).map(d => [[d.analizTar, d.no, d.nem ?? "", d.aid ?? ""].join("|"), d]));
   const arsivGun = [];
   const seenDates = new Set();
   const outOfRangeWarn = [];
@@ -6037,18 +6168,19 @@ async function importReportExcels(fileList, opts = {}) {
           const diger = String(r[23] || "").split(";").map(x => x.trim().match(/^(.+)=([\d.]+)$/)).filter(Boolean).map(m => ({ ad: m[1], kg: Number(m[2]) }));
           if (diger.length) rec.eslesmeyen = diger;
           if (varS.has(tar)) return;
-          if (!sMap.has(tar)) sAdd++;
-          sMap.set(tar, rec);
+          rec.no = String(r[24] || "").trim(); sahaNoTamamla([rec]);
+          if (!sMap.has(sahaAnahtar(rec))) sAdd++;
+          sMap.set(sahaAnahtar(rec), rec);
         });
       }
       if (shLab && shLab.length > 1) {
         // Sütunlar başlıktan bulunur; eski dosyalardaki ilk "Alt Isıl" sütunu aynı ölçümdür
-        const lh = shLab[0].map(x => canon(x)), iNem = lh.findIndex(x => x.includes("NEM") && !x.startsWith("N1")), iAlt = lh.findIndex(x => x.includes("ALT ISIL")), iNot = lh.findIndex(x => x === "NOT");
+        const lh = shLab[0].map(x => canon(x)), iNem = lh.findIndex(x => x.includes("NEM") && !x.startsWith("N1")), iAlt = lh.findIndex(x => x.includes("ALT ISIL")), iNot = lh.findIndex(x => x === "NOT"), iNo = lh.indexOf("NUMUNE NO"), iIc = lh.indexOf("DENEME ICERIGI");
         shLab.slice(1).forEach(r => {
           const tip = String(r[0] || "").trim();
           const anaTar = isoFromCell(r[2]); if (!anaTar) return;
           if (varL.has(anaTar)) return;
-          if (!labGun.has(anaTar)) { labGun.add(anaTar); [lgMap, lkMap].forEach(mp => [...mp].forEach(([k, v]) => { if (v.analizTar === anaTar) { mp.delete(k); lAdd--; } })); }
+          if (!labGun.has(anaTar)) { labGun.add(anaTar); [lgMap, lkMap, ldMap].forEach(mp => [...mp].forEach(([k, v]) => { if (v.analizTar === anaTar) { mp.delete(k); lAdd--; } })); }
           const numuneTar = isoFromCell(r[3]) || anaTar;
           const sayi = i => i >= 0 && r[i] !== "" && r[i] != null && !isNaN(Number(r[i])) ? Number(r[i]) : null;
           const nem = sayi(iNem), aid = sayi(iAlt), not = String(r[iNot] || "").trim();
@@ -6060,8 +6192,15 @@ async function importReportExcels(fileList, opts = {}) {
           } else if (tip === "Karışım") {
             const rec = { id: Date.now() + Math.random(), hafta: String(r[1] || getISOWeek(anaTar)), analizTar: anaTar, numuneTar, durum: String(r[5] || "").trim(), alan: String(r[8] || "Karışım").trim(), numAlan: String(r[9] || "").trim(), nem, aid, not };
             const key = [anaTar, canon(rec.alan), nem ?? "", aid ?? ""].join("|");
+            const no = iNo >= 0 ? String(r[iNo] || "").trim() : ""; if (no) rec.no = no;
             if (!lkMap.has(key)) lAdd++;
             lkMap.set(key, rec);
+          } else if (tip === "Deneme") {
+            const rec = { id: Date.now() + Math.random(), hafta: String(r[1] || getISOWeek(anaTar)), analizTar: anaTar, numuneTar, numAlan: String(r[9] || "").trim(), nem, aid, not, no: String(r[iNo] || "").trim(),
+              bilesen: String(r[iIc] || "").split(";").map(x => x.trim().split("|")).filter(x => x[0]).map(([m, t, p]) => ({ m, t: t || "", p: p === "" || p == null ? null : Number(p) })) };
+            const key = [anaTar, rec.no, nem ?? "", aid ?? ""].join("|");
+            if (!ldMap.has(key)) lAdd++;
+            ldMap.set(key, rec);
           }
         });
       }
@@ -6070,9 +6209,9 @@ async function importReportExcels(fileList, opts = {}) {
   if (!loaded) { showToast("Geçerli sekmeli Pir Yakıt Excel dosyası bulunamadı."); return; }
   if (yeniKural) saveOrtak(ortakK);
   STATE.kantarRaw = [...kMap.values()].sort((a, b) => (a.tarih + a.saat).localeCompare(b.tarih + b.saat));
-  STATE.saha = [...sMap.values()].sort((a, b) => (b.tarih || "").localeCompare(a.tarih || ""));
+  STATE.saha = [...sMap.values()].sort(sahaSirala);
   STATE.labGelen = [...lgMap.values()];
-  STATE.labKarisim = [...lkMap.values()];
+  STATE.labKarisim = karNoTamamla([...lkMap.values()]); STATE.labDeneme = [...ldMap.values()];
   STATE.stokHareket = [...hareketMap.values()].sort((a, b) => a.tarih.localeCompare(b.tarih));
   // Baz yalnızca panel boşsa ya da dosya daha eskiyse değişir; dolu panelde geçmiş silinmez
   if (earliestBazItems && (panelBos || earliestBazDate < STATE.baseStock.baseDate)) {
@@ -6148,7 +6287,7 @@ async function exportReportPdf() {
   const rd = filtreliRapor();
   const repBuckets = buildChartBuckets(repMode, getProcessedKantar());
   const repB = repBuckets.find(b => b.key === rd.sel) || null;
-  const sRowDay = rd.mode === "daily" ? (rd.sPeriod[0] || null) : null;
+  const sRowDay = rd.mode === "daily" ? gunBirlestir(rd.sPeriod) : null;
   const logoImg = await loadImageEl(PIR_LOGO);
 
   // A4 logical space (1240×1754) rendered at 2× (2480×3508 = 300 DPI)
@@ -6670,15 +6809,16 @@ async function exportReportPdf() {
   if (rd.mode === "daily") {
     const gO = gor(rd, "ozet"), gS = gor(rd, "saha"), iki = gO && gS;
     const leftW = iki ? Math.floor(CW * 0.47) : CW, rightGap = 14, rightW = iki ? CW - leftW - rightGap : CW, rightX = iki ? M + leftW + rightGap : M;
-    const sumCols = [{ t: "Metrik", w: 39, bold: true, color: () => "#475569" }, { t: "Değer", w: 31 }, { t: "", w: 30, align: "right" }];
+    const sumCols = [{ t: "Metrik", w: 36, bold: true, color: () => "#475569" }, { t: "Değer", w: 37 }, { t: "", w: 27, align: "right" }];
     const sumRows = [
       ["Dış Yakıt (Firesiz Net)", { text: rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : "veri gelmedi", bold: true, color: rd.kantarVar ? "#0d5c46" : "#92400e" }],
       ["Uzay Çatıya Çekilen (İç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer · kırılmış)` : "veri gelmedi"],
       ["Saha İmalatı (Dün 00–24)", !sRowDay ? "veri gelmedi" : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : "Karışım yapılmadı")],
-      ["Karışım · Orij. Bazda Alt Isıl", { text: rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok", bold: true, color: "#0d5c46" }],
-      ["Karışım · Toplam Nem", { text: rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok", bold: true }],
-      ["Lab Analizleri", !rd.labVar ? "veri gelmedi" : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
-    ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha", "lab", "lab", "lab"][i])).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
+      ["Dünkü Karışım · Orij. Bazda Alt Isıl", { text: karOzet(rd).dunIsi, bold: true, color: "#0d5c46" }],
+      ["Dünkü Karışım · Toplam Nem", { text: karOzet(rd).dunNem, bold: true }],
+      ...(karOzet(rd).bugun ? [["Bugünkü Karışım", { text: karOzet(rd).bugun, bold: true, color: "#0d5c46" }]] : []),
+      ["Lab Analizleri", !rd.labVar ? "veri gelmedi" : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
+    ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha"][i] || "lab")).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
     const dailyPieParts = (() => {
       if (!sRowDay || !(sRowDay.toplamKg > 0)) return [];
       const compMap = [
@@ -6772,6 +6912,8 @@ async function exportReportPdf() {
     y += 12;
 
     // 1. Gelen Yakıt Özeti
+    if (cokRecete(rd)) ciz("saha")(receteBaslik(rd), [{ t: "Karışım No", w: 11, bold: true }, { t: "Stok Alanı", w: 9 }, { t: "Parti", w: 6, align: "right" }, { t: "Toplam (kg)", w: 10, align: "right", bold: true }, { t: "Reçete", w: 41, wrap: true }, ...(fLab ? [{ t: "Toplam Nem", w: 9, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 14, align: "right", bold: true }] : [])],
+      receteSatirlari(rd).map(x => [x.no, x.alan, x.parti, fmtTR(x.kg, 0), x.icerik, ...(fLab ? [x.nem != null ? `%${fmtTR(x.nem, 1)}` : "-", x.n ? isilYaz(x.isi) : "ölçüm yok"] : [])]), null, M, CW, { rowH: 22, padY: 4 });
     ciz("gelen")(`${bno(rd, "gelen")}Gelen Yakıt Özeti`, [
       { t: "Malzeme", w: 22, bold: true },
       { t: "Tedarikçi", w: 22 },
@@ -6830,16 +6972,16 @@ async function exportReportPdf() {
 
     const lb = labBirlesik(rd);
     ciz("lab")(lb.baslik, [
-      { t: "Fiş No", w: 8, bold: true },
-      { t: "Numune", w: 7 },
+      { t: "Fiş / Karışım No", w: 11, bold: true },
+      { t: "Geliş / Karışt.", w: 8 },
       { t: "Analiz", w: 7 },
-      { t: "Tedarikçi / Stok", w: 14 },
-      { t: "Malzeme", w: 13, bold: true },
-      { t: "Toplam Nem", w: 10, align: "right" },
+      { t: "Tedarikçi / Stok", w: 12 },
+      { t: "Malzeme", w: 12, bold: true },
+      { t: "Toplam Nem", w: 9, align: "right" },
       { t: "Orijinal Bazda Alt Isıl", w: 14, align: "right", bold: true },
-      { t: "Kantar", w: 13 },
+      { t: "Kantar / İmalat", w: 13 },
       { t: "Not", w: 14, wrap: true }
-    ], lb.rows.map(l => l.bant ? { bg: l.kar ? "#fde3bf" : "#d5e1ef", borderTop: l.kar ? "#d97706" : null, spans: [9], cells: [{ text: l.bant, bold: true, color: l.kar ? "#8a4b08" : "#163050" }] } : ({ bg: l.kar ? "#fff7ea" : (l.ort ? "#e8f5ee" : null), cells: [
+    ], lb.rows.map(l => l.bant ? bantPdf(l, 9) : ({ bg: satirRenk(l), cells: [
       l.fis, l.num, l.ana, l.ted, l.malz,
       l.nem != null ? `%${fmtTR(l.nem, 1)}` : "-", isilYaz(l.isi),
       l.km ? { text: `${fmtDateTR(l.km.tarih)} · ${fmtTR(l.km.netKg, 0)} kg`, size: 9.6 } : { text: l.ort ? "" : "-", color: "#94a3b8" },
@@ -6957,6 +7099,9 @@ async function exportReportPdf() {
     ciz("stok")(stSpec.title, stSpec.cols, stSpec.rows, null, M, CW, { rowH: 25, padY: 4, barColIdx: 0, barMax: stSpec.maxSt, keepTogether: true });
     ciz("lab")(`${bno(rd, "lab")}Lab – Kantar Eşleşmesi (${eslesmeOzet(rd)})`, [{ t: "Analiz", w: 9 }, { t: "Kantar Fişi", w: 9, bold: true }, { t: "Geliş", w: 9 }, { t: "Tedarikçi", w: 16 }, { t: "Malzeme", w: 15, bold: true }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 13, align: "right", bold: true }, { t: "Kantar (kg)", w: 10, align: "right" }, { t: "Eşleşme", w: 9 }],
       eslesmeSatirlari(rd).map(x => ({ bg: x.tah ? "#fff7ea" : null, cells: [x.ana, x.fis, x.gelis, x.ted, x.malz, x.nem != null ? `%${fmtTR(x.nem, 1)}` : "-", isilYaz(x.isi), x.kg ? fmtTR(x.kg, 0) : "-", { text: x.es, color: x.tah ? "#92600a" : x.yok ? "#94a3b8" : "#0d5c46" }] })), null, M, CW, { rowH: 21, padY: 3.5, emptyText: "Lab: veri gelmedi", keepTogether: true });
+    const dk = donemKarisim(rd);
+    if (dk.length) ciz("lab")(donemKarBaslik(rd), [{ t: "Karışım No", w: 14, bold: true }, { t: "Karıştırma", w: 11 }, { t: "Analiz", w: 11 }, { t: "Stok Alanı", w: 14 }, { t: "Toplam Nem", w: 11, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 15, align: "right", bold: true }, { t: "Not", w: 24, wrap: true }],
+      dk.map(l => l.bant ? bantPdf(l, 7) : { bg: satirRenk(l), cells: [l.fis, l.num, l.ana, l.ted, l.nem != null ? `%${fmtTR(l.nem, 1)}` : "-", isilYaz(l.isi), l.not] }), null, M, CW, { rowH: 21, padY: 3.5, keepTogether: dk.length < 25 });
   }
 
   // Stamp footer + encode high-DPI crisp JPEGs (2480×3508, q=0.93)
@@ -6996,6 +7141,7 @@ function resetPanelEmpty() {
   STATE.saha = [];
   STATE.labGelen = [];
   STATE.labKarisim = [];
+  STATE.labDeneme = [];
   STATE.sourcePreview = {};
   STATE.dismissedLabMismatch = {};
   STATE.calendarManual = {};
