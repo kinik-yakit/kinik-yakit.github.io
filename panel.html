@@ -139,7 +139,7 @@
   /* HAFTALIK YATAY TAKVİM */
   .cal-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .cal-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .cal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
   .cal-day {
     border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 10px; background: #fbfcfd;
     display: flex; flex-direction: column; gap: 6px; min-width: 125px;
@@ -2020,12 +2020,15 @@ function eslesmeSatirlari(rd) {
 }
 const eslesmeHtml = rd => `<div data-b="lab" style="margin-top:10px;"><table><thead><tr><th>Analiz</th><th>Kantar Fişi</th><th>Geliş</th><th>Tedarikçi</th><th>Malzeme</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th class="num">Kantar (kg)</th><th>Eşleşme</th></tr></thead><tbody>
       ${eslesmeSatirlari(rd).map(x => `<tr${x.tah ? ' style="background:#fff7ea;"' : ""}><td>${x.ana}</td><td><b>${escHtml(x.fis)}</b></td><td>${x.gelis}</td><td>${escHtml(x.ted)}</td><td><b>${escHtml(x.malz)}</b></td><td class="num">${x.nem != null ? "%" + fmtTR(x.nem, 1) : "-"}</td><td class="num"><b>${isilYaz(x.isi)}</b></td><td class="num">${x.kg ? fmtTR(x.kg, 0) : "-"}</td><td style="color:${x.tah ? "#92600a" : x.yok ? "#94a3b8" : "#0d5c46"};">${x.es}</td></tr>`).join("")}</tbody></table></div>`;
+const kgT = v => v == null || isNaN(v) ? "-" : fmtTR(Math.round(Number(v) * 1000), 0);
+const ikiyeBol = s => { s = String(s); let m = s.match(/^(.*?) \((.+)\)$/) || s.match(/^(.*?) · (\d+ birebir fiş)$/); return m ? [m[1], m[2]] : [s, ""]; };
 const HAFTALIK_YAZI = "haftalık sayılır";
 const isaretli = (v, b = 1) => `${v > 0.04 ? "+" : ""}${fmtTR(Math.abs(v) < 0.05 ? 0 : v, b)}`;
 function stokTopla(t) { const g = t.filter(x => !x.haftalik); return { anlik: g.reduce((a, x) => a + x.anlik, 0), deger: g.reduce((a, x) => a + x.deger, 0), gelen: g.reduce((a, x) => a + x.gelen, 0), kullanilan: g.reduce((a, x) => a + x.kullanilan, 0) }; }
-function stokTabloHtml(t) {
+function stokTabloHtml(t, kg = false) {
+  const Y = (v, b) => kg ? kgT(v) : fmtTR(v, b);
   const T = stokTopla(t);
-  return `<table><thead><tr><th style="width:32%;">Malzeme</th><th class="num">Son Sayım (t)</th><th class="num">Sayım Günü</th><th class="num">Sonradan Gelen (t)</th><th class="num">Karıştırılan (t)</th><th class="num" style="background:#d5eee2; color:#0d5c46;">Anlık Stok (t)</th></tr></thead><tbody>${t.map((x, i) => `<tr${x.haftalik ? ` style="background:#fffaf0;${!t[i - 1]?.haftalik ? " border-top:2px solid #f0b35a;" : ""}"` : ""}><td><b${!x.haftalik && stokEksi(x.anlik) ? ' style="color:#b91c1c;"' : ""}>${escHtml(x.malzeme)}${!x.haftalik && stokEksi(x.anlik) ? " (eksi)" : ""}</b></td><td class="num">${x.haftalik ? `<b>${fmtTR(x.deger, 0)}</b>` : fmtTR(x.deger, 0)}</td><td class="num" style="color:#64748b;">${fmtDateTR(x.tar)}</td><td class="num">${x.gelen ? fmtTR(x.gelen, 1) : "-"}</td>${x.haftalik ? `<td class="num">-</td><td class="num" style="color:#92600a;">${HAFTALIK_YAZI}</td>` : `<td class="num">${x.kullanilan ? fmtTR(x.kullanilan, 1) : "-"}</td><td class="num" style="background:#f1faf6; font-size:1.08em;"><b>${fmtTR(x.anlik, 0)}</b></td>`}</tr>`).join("")}<tr class="tot-row"><td>TOPLAM (anlık izlenenler)</td><td class="num">${fmtTR(T.deger, 0)}</td><td></td><td class="num">${fmtTR(T.gelen, 1)}</td><td class="num">${fmtTR(T.kullanilan, 1)}</td><td class="num">${fmtTR(T.anlik, 0)}</td></tr></tbody></table>`;
+  return `<table><thead><tr><th style="width:32%;">Malzeme</th><th class="num">Son Sayım (${kg ? "kg" : "t"})</th><th class="num">Sayım Günü</th><th class="num">Sonradan Gelen (${kg ? "kg" : "t"})</th><th class="num">Karıştırılan (${kg ? "kg" : "t"})</th><th class="num" style="background:#d5eee2; color:#0d5c46;">Anlık Stok (${kg ? "kg" : "t"})</th></tr></thead><tbody>${t.map((x, i) => `<tr${x.haftalik ? ` style="background:#fffaf0;${!t[i - 1]?.haftalik ? " border-top:2px solid #f0b35a;" : ""}"` : ""}><td><b${!x.haftalik && stokEksi(x.anlik) ? ' style="color:#b91c1c;"' : ""}>${escHtml(x.malzeme)}${!x.haftalik && stokEksi(x.anlik) ? " (eksi)" : ""}</b></td><td class="num">${x.haftalik ? `<b>${Y(x.deger, 0)}</b>` : Y(x.deger, 0)}</td><td class="num" style="color:#64748b;">${fmtDateTR(x.tar)}</td><td class="num">${x.gelen ? Y(x.gelen, 1) : "-"}</td>${x.haftalik ? `<td class="num">-</td><td class="num" style="color:#92600a;">${HAFTALIK_YAZI}</td>` : `<td class="num">${x.kullanilan ? Y(x.kullanilan, 1) : "-"}</td><td class="num" style="background:#f1faf6; font-size:1.08em;"><b>${Y(x.anlik, 0)}</b></td>`}</tr>`).join("")}<tr class="tot-row"><td>TOPLAM (anlık izlenenler)</td><td class="num">${Y(T.deger, 0)}</td><td></td><td class="num">${Y(T.gelen, 1)}</td><td class="num">${Y(T.kullanilan, 1)}</td><td class="num">${Y(T.anlik, 0)}</td></tr></tbody></table>`;
 }
 function odunTablosu(rd) {
   const D = rd.stock.defter, L = D.mutabakat.filter(x => x.tarih >= rd.stokBas), m = L[L.length - 1];
@@ -2033,12 +2036,12 @@ function odunTablosu(rd) {
     // Dönemde birden çok sayım varsa: ilk sayımın öncesi, gelen ve kırılan toplamı, son sayım
     const R = STOK_GRUP.map(ad => { const q = L.map(x => x.satirlar.find(r => r.m === ad)).filter(Boolean), T = f => ton3(q.reduce((a, r) => a + r[f], 0)); return q.length ? [ad, q[0].onceki, T("gelen"), T("kirilan"), q[q.length - 1].sayim] : null; }).filter(r => r && r.slice(1).some(v => Math.abs(v) > 0.04)).sort((a, b) => b[4] - a[4]);
     const top = [1, 2, 3, 4].map(i => ton3(R.reduce((a, r) => a + r[i], 0))), kan = ton3(L.reduce((a, x) => a + x.kantar, 0)), f = ton3(top[2] - kan);
-    return { m, rows: R, top, alt: `${L.length > 1 ? L.length + " sayım, sonuncusu" : "Sayım"} ${fmtDateTR(m.tarih)} · önceki ${fmtDateTR(L[0].bas)}. Sayıma göre kırılan ${fmtTR(top[2], 0)} t, kantara göre uzay çatıya çekilen ${fmtTR(kan, 0)} t; fark ${f > 0 ? "+" : ""}${fmtTR(f, 0)} t${f > 0 ? " (kırılıp henüz çekilmeyen olabilir)" : ""}.` + (D.izKirilan > 0.5 ? ` Bu sayımdan sonra ${fmtTR(D.izKirilan, 0)} t daha çekildi.` : "") };
+    return { m, rows: R, top, alt: `${L.length > 1 ? L.length + " sayım, sonuncusu" : "Sayım"} ${fmtDateTR(m.tarih)} · önceki ${fmtDateTR(L[0].bas)}. Sayıma göre kırılan ${kgT(top[2])} kg, kantara göre uzay çatıya çekilen ${kgT(kan)} kg; fark ${f > 0 ? "+" : ""}${kgT(f)} kg${f > 0 ? " (kırılıp henüz çekilmeyen olabilir)" : ""}.` + (D.izKirilan > 0.5 ? ` Bu sayımdan sonra ${kgT(D.izKirilan)} kg daha çekildi.` : "") };
   }
   const R = STOK_GRUP.map(x => [x, D.iz[x].deger, D.iz[x].gelen, null, null]).filter(r => r[1] || r[2]).sort((a, b) => b[1] - a[1]);
   return { m: null, rows: R, top: [R.reduce((a, r) => a + r[1], 0), R.reduce((a, r) => a + r[2], 0), D.izKirilan, null], alt: `Sayım bekleniyor (son sayım ${fmtDateTR(D.izBas)}). Kırılan toplam kantardan; malzemelere sayımla ayrılır.` };
 }
-const odunBaslik = o => ["Malzeme", o.m ? "Önceki Sayım (t)" : "Son Sayım (t)", "Gelen (t)", "Kırılan (t)", "Sayım (t)"];
+const odunBaslik = o => ["Malzeme", o.m ? "Önceki Sayım (kg)" : "Son Sayım (kg)", "Gelen (kg)", "Kırılan (kg)", "Sayım (kg)"];
 function labBirlesik(rd) {
   const g = d => d ? fmtDateTR(d) : "-", L = rd.labReportRows, ort = f => { const v = L.map(f).filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + Number(b), 0) / v.length : null; };
   const rows = L.map(l => ({ fis: l.fisNo || "-", num: g(l.numuneTar), ana: g(l.analizTar), ted: l.tedarikci || "-", malz: l.malzeme || "-", nem: l.nem, isi: l.aid, km: l.kantarMatch, not: l.not || "-" }));
@@ -3260,7 +3263,7 @@ function computeStockTable(asOf = "", defter = null) {
   const havuz = (() => {
     const L = [...STOK_GRUP, STOK_KIRILAN].map(satir), T = f => ton3(L.reduce((a, x) => a + x[f], 0));
     const kir = L[L.length - 1];
-    return { malzeme: HAVUZ_AD, anlik: T("anlik"), deltaSon: T("deltaSon"), girisT: T("girisT"), cikisT: T("cikisT"), ortCikis: kir.ortCikis, kalanGun: null, sonSayim: D.izBas, note: `Son sayım ${fmtDateTR(D.izBas)} · o günden beri kırıcıya ${fmtTR(D.izKirilan, 0)} t` };
+    return { malzeme: HAVUZ_AD, anlik: T("anlik"), deltaSon: T("deltaSon"), girisT: T("girisT"), cikisT: T("cikisT"), ortCikis: kir.ortCikis, kalanGun: null, sonSayim: D.izBas, note: `Son sayım ${fmtDateTR(D.izBas)} · o günden beri kırıcıya ${kgT(D.izKirilan)} kg` };
   })();
   const kirilmis = { ...satir(STOK_ONKIRIK), malzeme: KIRILMIS_AD, note: "Uzay çatıya çekilen (kantar) − karışıma giren" };
   const adli = m => m === STOK_ONKIRIK ? kirilmis : satir(m);
@@ -3422,6 +3425,7 @@ function getWeekDates(anchorISO) {
   return out;
 }
 function shiftCalWeek(deltaWeeks) {
+  window._calElle = true;
   const cur = calAnchorDate || todayISO();
   const d = new Date(cur + "T12:00:00");
   d.setDate(d.getDate() + deltaWeeks * 7);
@@ -3430,6 +3434,7 @@ function shiftCalWeek(deltaWeeks) {
 }
 function jumpCalDate(iso) {
   if (!iso) return;
+  window._calElle = true;
   calAnchorDate = iso;
   renderAll();
 }
@@ -3449,9 +3454,11 @@ function buildWeeklyCalendarHtml(kAll) {
   ]);
   const sDates = new Set((STATE.saha || []).map(r => r.tarih));
 
-  if (!calAnchorDate) {
+  if (!calAnchorDate || !window._calElle) {
     const all = [...kDates, ...sDates].filter(Boolean).sort();
     calAnchorDate = all.length ? all[all.length - 1] : todayISO();
+    const bugun = todayISO(), sonCuma = shiftDateISO(getWeekDates(bugun)[0], -1);
+    if (all.length && sonCuma > STATE.baseStock.baseDate && bugun <= shiftDateISO(sonCuma, 4) && !(STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === sonCuma)) calAnchorDate = sonCuma;
   }
   const weekDays = getWeekDates(calAnchorDate);
   const wkCode = getISOWeek(weekDays[6]);
@@ -3493,12 +3500,22 @@ function buildWeeklyCalendarHtml(kAll) {
       </div>`;
   }).join("");
 
+  // Haftayı kapatan sayım: cumartesi sabahı yapılır, cuma kapanışı olarak girilir
+  const cuma = weekDays[6], cmt = shiftDateISO(cuma, 1), baz = STATE.baseStock.baseDate;
+  const sayilan = new Set((STATE.stokHareket || []).filter(h => h.tur === "SAYIM" && h.tarih === cuma).map(h => h.malzeme)), bazMi = cuma === baz && Object.values(STATE.baseStock.items || {}).some(v => Number(v));
+  const sayimOk = bazMi || sayilan.size > 0, eskiMi = cuma < baz, girilir = !eskiMi && !bazMi && cuma <= tNow;
+  const sayimHtml = `
+      <div class="cal-day ${sayimOk ? "done" : ""} ${!sayimOk && !girilir ? "future" : ""}" style="border-style:dashed; border-color:${sayimOk ? "#2f9e73" : "#d97706"}; background:${sayimOk ? "#f2fbf7" : "#fffaf0"};">
+        <div class="cal-dhead"><div><div class="cal-dname">Stok Sayımı</div><div class="cal-ddate">Cmt ${fmtDateTR(cmt).slice(0, 5)} sabahı</div></div>${sayimOk ? '<span class="cal-badge-ok">✓</span>' : ""}</div>
+        <div style="font-size:11.5px; line-height:1.45; color:#5b4a2c; padding:2px 2px 7px;">${bazMi ? "Baz sayım" : sayimOk ? `${sayilan.size} kalem sayıldı` : eskiMi ? "Baz öncesi" : "Bekleniyor"} · <b>${fmtDateTR(cuma).slice(0, 5)} cuma kapanışı</b>. Cumartesi kantarı girmez.</div>
+        ${girilir ? `<button class="btn ${sayimOk ? "btn-sec" : "btn-primary"} btn-sm" style="width:100%;" onclick="openStockModal('${cuma}')">${sayimOk ? "Düzelt" : "Sayımı Gir"}</button>` : ""}
+      </div>`;
   return `
     <div class="panel">
       <div class="cal-head">
         <div>
           <h3>Haftalık Veri Takip Takvimi · ${wkCode} <span style="font-weight:500; color:var(--muted); font-size:12.5px;">(${fmtDateTR(weekDays[0])} – ${fmtDateTR(weekDays[6])})</span></h3>
-          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Cumadan cumaya: cuma kapanışından cuma kapanışına (Cmt–Cuma), haftalık raporla aynı · Veri girildikçe üstü otomatik çizilir · İstisna günler için maddeye tıklayıp manuel işaretleyebilirsiniz · <b>${okDays}/7 gün tamam</b></div>
+          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Cumadan cumaya: cuma kapanışından cuma kapanışına (Cmt–Cuma), haftalık raporla aynı · Veri girildikçe üstü otomatik çizilir · İstisna günler için maddeye tıklayıp manuel işaretleyebilirsiniz · <b>${okDays}/7 gün tamam${eskiMi ? "" : sayimOk ? " · stok sayımı girildi" : " · stok sayımı bekleniyor"}</b></div>
         </div>
         <div class="cal-nav">
           <button class="btn btn-sec btn-sm" onclick="shiftCalWeek(-1)">◀ Önceki</button>
@@ -3507,7 +3524,7 @@ function buildWeeklyCalendarHtml(kAll) {
           <button class="btn btn-primary btn-sm" onclick="buildReportData('weekly','${weekDays[6]}').sel === '${weekDays[6]}' ? openReport('weekly','${weekDays[6]}') : showToast('Bu haftada veri yok.')">Bu Haftanın Raporu</button>
         </div>
       </div>
-      <div class="cal-grid">${cardsHtml}</div>
+      <div class="cal-grid">${cardsHtml}${sayimHtml}</div>
     </div>`;
 }
 
@@ -3814,9 +3831,10 @@ function buildUnifiedOpsSvg(allBuckets) {
     </div>`;
 }
 
-function buildMixPieSvg(recipeParts, totalTon, size = 148) {
+function buildMixPieSvg(recipeParts, totalTon, size = 148, kg = false) {
   if (!recipeParts || !recipeParts.length) return '<div style="font-size:11.5px; color:var(--muted); padding:10px 0;">Reçete oranı kaydı yok.</div>';
   const palette = ["#183049", "#0f624b", "#d97706", "#2f855a", "#64748b", "#0e7490", "#7c3aed"];
+  const yaz = v => kg ? kgT(v) + " kg" : fmtTR(v, 0) + " t";
   const cx = size / 2, cy = size / 2, r = size * 0.44;
   let angle = -Math.PI / 2;
   let slices = "";
@@ -3836,11 +3854,11 @@ function buildMixPieSvg(recipeParts, totalTon, size = 148) {
       const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
       const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
       const large = frac > 0.5 ? 1 : 0;
-      slices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${it.color}" stroke="#fff" stroke-width="1.5"><title>${escHtml(it.lbl)}: ${fmtTR(it.ton,1)} t (%${fmtTR(it.pct,1)})</title></path>`;
+      slices += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${it.color}" stroke="#fff" stroke-width="1.5"><title>${escHtml(it.lbl)}: ${yaz(it.ton)} (%${fmtTR(it.pct,1)})</title></path>`;
       if (frac >= 0.09) {
         const mid = (a1 + a2) / 2;
         const lx = cx + r * 0.62 * Math.cos(mid), ly = cy + r * 0.62 * Math.sin(mid);
-        slices += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${Math.round(it.ton)} t</text>`;
+        slices += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">${kg ? "" : Math.round(it.ton) + " t"}</text>`;
         slices += `<text x="${lx.toFixed(1)}" y="${(ly + 10).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="600" fill="#e2e8f0">%${Math.round(it.pct)}</text>`;
       }
       angle = a2;
@@ -3850,7 +3868,7 @@ function buildMixPieSvg(recipeParts, totalTon, size = 148) {
   const legend = items.map(it => `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:11.5px; padding:3px 0; border-bottom:1px solid #eef2f6;">
       <span><span class="comp-dot" style="background:${it.color};"></span><b>${escHtml(it.lbl)}</b></span>
-      <span style="font-variant-numeric:tabular-nums; white-space:nowrap;"><b>${fmtTR(it.ton, 0)} t</b> <span style="color:var(--muted);">(%${fmtTR(it.pct, 0)})</span></span>
+      <span style="font-variant-numeric:tabular-nums; white-space:nowrap;"><b>${yaz(it.ton)}</b> <span style="color:var(--muted);">(%${fmtTR(it.pct, 0)})</span></span>
     </div>`).join("");
 
   return `
@@ -4161,10 +4179,10 @@ function renderGiris(body, kAll) {
 
 function resetStockToDefault19() { showToast("Baz stok, Excel Yükle / Birleştir ile gelir."); }
 function stokTonOku(v) { return parseTRNum(String(v ?? "").replace("−", "-")); }
-function openStockModal() {
+function openStockModal(gun = "") {
   if (!STATE.baseStock.araItems) STATE.baseStock.araItems = { ...DEFAULT_BASE_STOCK.araItems };
   const son = stokSonVeriTarihi();
-  document.getElementById("st_baseDate").value = son;
+  document.getElementById("st_baseDate").value = gun || son;
   document.getElementById("sh_tar").value = son;
   stokTurDegisti(); stokListeCiz(); stokSayimDoldur();
   document.getElementById("stockModal").classList.add("open");
@@ -4600,7 +4618,7 @@ function buildReportData(mode, key) {
       exactMatch: hasExact,
       labSource,
       parcaBoyutu: defaultParticleSize(g.malzeme),
-      fireSummary: [...new Set(g.fires)].join("; ") + (g.fireKgTot > 0 ? ` (~${fmtTR(g.fireKgTot/1000,1)} t)` : ""),
+      fireSummary: [...new Set(g.fires)].join("; ") + (g.fireKgTot > 0 ? ` (~${fmtTR(g.fireKgTot,0)} kg)` : ""),
       labNoteSummary: [...new Set(g.labNotes)].join("; ")
     };
   });
@@ -4811,7 +4829,7 @@ function openReport(mode, key = "") {
   const shiftLineHtml = sRowDay
     ? `<div style="margin-top:8px; padding-top:7px; border-top:1px solid #e2e8f0; font-size:11px; color:#475569; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
         <span><b>Vardiyalar (${fmtDateTR(sRowDay.tarih)}):</b> 00:00–08:00 (Gece) <b>${sRowDay.v3||'-'}</b> · 08:00–16:00 (Gündüz) <b>${sRowDay.v1||'-'}</b> · 16:00–24:00 (Paşa) <b>${sRowDay.v2||'-'}</b>${sRowDay.alan ? ` · <b>${escHtml(sRowDay.alan)}</b>` : ''}</span>
-        ${sRowDay.misirBalyasiKg ? `<span><b>Kırıcı Mısır Balyası:</b> ${fmtTR(sRowDay.misirBalyasiKg/1000,1)} t</span>` : ''}
+        ${sRowDay.misirBalyasiKg ? `<span><b>Kırıcı Mısır Balyası:</b> ${kgT(sRowDay.misirBalyasiKg/1000)} kg</span>` : ''}
       </div>`
     : '';
   let topSummaryTablesHtml = "";
@@ -4822,19 +4840,19 @@ function openReport(mode, key = "") {
           <div class="a4-sec" style="margin-top:0;">Dönem &amp; Yakım Özeti</div>
           <table>
             <tbody>
-              <tr data-kutu="dis"><td style="width:46%; color:#64748b; font-weight:700;">Dış Yakıt (Firesiz Net)</td><td>${rd.kantarVar ? `<b style="color:var(--green);">${fmtTR(rd.totKantarTon,2)} t</b> (${rd.kPeriod.length} kamyon)` : '<b>veri gelmedi</b>'}</td></tr>
-              <tr data-kutu="icsaha"><td style="color:#64748b; font-weight:700;">Uzay Çatıya Çekilen (İç)</td><td>${rd.kantarVar ? `<b>${fmtTR(rd.totIcSahaTon,2)} t</b> (${rd.icSahaPeriod.length} sefer · kırılmış)` : '<b>veri gelmedi</b>'}</td></tr>
-              <tr data-kutu="saha"><td style="color:#64748b; font-weight:700;">Saha İmalatı (Dün 00–24)</td><td>${!sRowDay ? '<b>veri gelmedi</b>' : (rd.totSahaTon > 0 ? `<b>${fmtTR(rd.totSahaTon,1)} t</b> (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : '<b>Karışım yapılmadı</b>')}</td></tr>
+              <tr data-kutu="dis"><td style="width:46%; color:#64748b; font-weight:700;">Dış Yakıt (Firesiz Net)</td><td>${rd.kantarVar ? `<b style="color:var(--green);">${kgT(rd.totKantarTon)} kg</b><span style="float:right; color:#475569;">${rd.kPeriod.length} kamyon</span>` : '<b>veri gelmedi</b>'}</td></tr>
+              <tr data-kutu="icsaha"><td style="color:#64748b; font-weight:700;">Uzay Çatıya Çekilen (İç)</td><td>${rd.kantarVar ? `<b>${kgT(rd.totIcSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.icSahaPeriod.length} sefer · kırılmış</span>` : '<b>veri gelmedi</b>'}</td></tr>
+              <tr data-kutu="saha"><td style="color:#64748b; font-weight:700;">Saha İmalatı (Dün 00–24)</td><td>${!sRowDay ? '<b>veri gelmedi</b>' : (rd.totSahaTon > 0 ? `<b>${kgT(rd.totSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)}</span>` : '<b>Karışım yapılmadı</b>')}</td></tr>
               <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Karışım · Orijinal Bazda Alt Isıl</td><td><b style="color:var(--green);">${rd.avgKarAid!=null ? isilYaz(rd.avgKarAid)+' kcal/kg' : 'ölçüm yok'}</b></td></tr>
               <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Karışım · Toplam Nem</td><td><b>${rd.avgKarNem!=null ? '%'+fmtTR(rd.avgKarNem,1) : 'ölçüm yok'}</b></td></tr>
-              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${rd.exactMatchCount>0 ? ` · <b>${rd.exactMatchCount}</b> birebir fiş` : ''}` : '<b>veri gelmedi</b>'}</td></tr>
+              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${rd.exactMatchCount>0 ? `<span style="float:right; color:#475569;">${rd.exactMatchCount} birebir fiş</span>` : ''}` : '<b>veri gelmedi</b>'}</td></tr>
             </tbody>
           </table>
         </div>
         <div data-kutu="saha">
-          <div class="a4-sec" style="margin-top:0;">Saha İmalatı · Dün 00–24 (${fmtDateTR(rd.sahaDate)}) (${fmtTR(dailyPieTon, 0)} t · ${rd.totSahaParti} parti)</div>
+          <div class="a4-sec" style="margin-top:0;">Saha İmalatı · Dün 00–24 (${fmtDateTR(rd.sahaDate)}) (${kgT(dailyPieTon)} kg · ${rd.totSahaParti} parti)</div>
           <div style="border:1px solid #cbd5e1; border-top:none; padding:10px 12px; background:#fff;">
-            ${dailyPieParts.length ? buildMixPieSvg(dailyPieParts, dailyPieTon, 136) : `<div style="font-size:12.5px; font-weight:700; color:#92400e; padding:12px 0;">${escHtml(sahaBosMsj)}</div>`}
+            ${dailyPieParts.length ? buildMixPieSvg(dailyPieParts, dailyPieTon, 136, true) : `<div style="font-size:12.5px; font-weight:700; color:#92400e; padding:12px 0;">${escHtml(sahaBosMsj)}</div>`}
             ${shiftLineHtml}
           </div>
         </div>
@@ -4842,20 +4860,20 @@ function openReport(mode, key = "") {
   } else {
     const burn = computePeriodBurnedBreakdown(rd);
     topSummaryTablesHtml = `
-      <div class="a4-sec" data-b="karisim" style="margin-top:0;">${rd.mode==='weekly'?'Haftalık':'Aylık'} Karıştırılan Yakıt (${fmtTR(burn.burnedTon,0)} t · ${rd.totSahaParti} parti)</div>
+      <div class="a4-sec" data-b="karisim" style="margin-top:0;">${rd.mode==='weekly'?'Haftalık':'Aylık'} Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)</div>
       <table>
-        <thead><tr><th>Bileşen</th><th class="num">Karıştırılan (t)</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
+        <thead><tr><th>Bileşen</th><th class="num">Karıştırılan (kg)</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
         <tbody>
           ${burn.rows.map(r=>`<tr>
             <td><b>${escHtml(r.lbl)}</b></td>
-            <td class="num"><b>${fmtTR(r.yakilanTon,1)}</b></td>
+            <td class="num"><b>${kgT(r.yakilanTon)}</b></td>
             <td class="num">%${fmtTR(r.pct,1)}</td>
             <td class="num">${r.nem!=null?'%'+fmtTR(r.nem,1):'-'}</td>
             <td class="num">${r.aid!=null?isilYaz(r.aid):'-'}</td>
           </tr>`).join("") || '<tr><td colspan="5" style="text-align:center;color:#64748b;">Dönem içinde karıştırma kaydı yok</td></tr>'}
           <tr class="tot-row">
             <td>TOPLAM / KARIŞIM ORT.</td>
-            <td class="num">${fmtTR(burn.burnedTon,1)} t</td>
+            <td class="num">${kgT(burn.burnedTon)} kg</td>
             <td class="num">%100</td>
             <td class="num">${rd.avgKarNem!=null?'%'+fmtTR(rd.avgKarNem,1):'-'}</td>
             <td class="num">${rd.avgKarAid!=null?isilYaz(rd.avgKarAid)+' kcal':'-'}</td>
@@ -4871,19 +4889,19 @@ function openReport(mode, key = "") {
       ${yakilanCardHtml}
       <div class="a4-sec" data-b="gelen">1. Gelen Yakıt Özeti</div>
       <table>
-        <thead><tr><th>Malzeme</th><th>Tedarikçi</th><th class="num">Tır</th><th class="num">Ton (Firesiz)</th><th>Fire / Not</th></tr></thead>
+        <thead><tr><th>Malzeme</th><th>Tedarikçi</th><th class="num">Tır</th><th class="num">Kg (Firesiz)</th><th>Fire / Not</th></tr></thead>
         <tbody>
           ${rd.kSummary.map(g=>`<tr>
             <td><b>${escHtml(g.malzeme)}</b></td>
             <td>${escHtml(g.tedarikci)}</td>
             <td class="num">${g.cnt}</td>
-            <td class="num"><b>${fmtTR(g.ton,2)}</b></td>
+            <td class="num"><b>${kgT(g.ton)}</b></td>
             <td style="font-size:10.5px;">${escHtml(g.fireSummary || "-")}</td>
           </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;">${rd.kantarVar ? 'Yakıt aracı gelmedi' : 'Kantar: veri gelmedi'}</td></tr>`}
           ${rd.kSummary.length ? `<tr class="tot-row">
             <td colspan="2">TOPLAM</td>
             <td class="num">${rd.kSummary.reduce((s,g)=>s+g.cnt,0)}</td>
-            <td class="num">${fmtTR(rd.totKantarTon,2)}</td>
+            <td class="num">${kgT(rd.totKantarTon)}</td>
             <td style="font-size:10.5px;">${rd.fireFis ? `${rd.fireFis} fişte fire var` : '-'}</td>
           </tr>` : ''}
         </tbody>
@@ -4911,9 +4929,9 @@ function openReport(mode, key = "") {
       </table>
 
       ${rd.icSahaPeriod.length ? `
-      <div class="a4-sec" data-b="icsaha" style="background:#334155;">İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${fmtTR(rd.totIcSahaTon,2)} t · ${rd.icSahaPeriod.length} sefer)</div>
+      <div class="a4-sec" data-b="icsaha" style="background:#334155;">İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)</div>
       <table>
-        <thead><tr><th>Araç / Plaka</th><th>Malzeme</th><th>Çıkış Yeri</th><th class="num">Sefer</th><th class="num">Net (kg)</th><th class="num">Ton</th></tr></thead>
+        <thead><tr><th>Araç / Plaka</th><th>Malzeme</th><th>Çıkış Yeri</th><th class="num">Sefer</th><th class="num">Net (kg)</th></tr></thead>
         <tbody>
           ${rd.icSahaByPlate.map(x=>`<tr style="background:#f8fafc;">
             <td><b>${escHtml(x.plaka)}</b></td>
@@ -4921,13 +4939,11 @@ function openReport(mode, key = "") {
             <td style="color:#475569;">${escHtml(x.yer)}</td>
             <td class="num">${x.cnt}</td>
             <td class="num"><b>${fmtTR(x.kg,0)}</b></td>
-            <td class="num">${fmtTR(x.kg/1000,2)}</td>
           </tr>`).join("")}
           <tr class="tot-row">
             <td colspan="3">TOPLAM İÇ TAŞIMA <span style="font-weight:500; font-size:10px;">(Dış yakıt toplamına dahil edilmez)</span></td>
             <td class="num">${rd.icSahaPeriod.length}</td>
             <td class="num">${fmtTR(rd.totIcSahaKg,0)}</td>
-            <td class="num">${fmtTR(rd.totIcSahaTon,2)}</td>
           </tr>
         </tbody>
       </table>` : ''}
@@ -4953,7 +4969,7 @@ function openReport(mode, key = "") {
       <div>
         <div>
           <div class="a4-sec" data-b="stok">Mevcut Stok (${stokTarihi(rd)} kapanışı)</div>
-          ${stokTabloHtml(rd.stock.tRows)}
+          ${stokTabloHtml(rd.stock.tRows, true)}
         </div>
       </div>`;
   } else if (rd.mode === "weekly") {
@@ -4965,14 +4981,14 @@ function openReport(mode, key = "") {
     bodySectionsHtml = `
       ${yakilanCardHtml}
       <div class="a4-sec" data-b="ritim">1. Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)</div>
-      <table><thead><tr><th>Tarih</th><th class="num">Dış Yakıt (t)</th><th class="num">Tır</th><th class="num">Saha İmalat (t)</th><th class="num">Parti</th><th class="num">Karışım Orijinal Bazda Alt Isıl</th><th class="num">Toplam Nem</th></tr></thead>
+      <table><thead><tr><th>Tarih</th><th class="num">Dış Yakıt (kg)</th><th class="num">Tır</th><th class="num">Saha İmalat (kg)</th><th class="num">Parti</th><th class="num">Karışım Orijinal Bazda Alt Isıl</th><th class="num">Toplam Nem</th></tr></thead>
       <tbody>
-        ${rd.dailyBreakdown.map(d=>`<tr><td><b>${fmtDateTR(d.tarih)}</b></td><td class="num">${d.kantarVar?fmtTR(d.kantarTon,1):"veri gelmedi"}</td><td class="num">${d.kantarVar?d.tir:"-"}</td><td class="num">${d.sahaVar?fmtTR(d.sahaTon,1):"veri gelmedi"}</td><td class="num">${d.parti||'-'}</td><td class="num"><b>${d.aid?isilYaz(d.aid):'-'}</b></td><td class="num">${d.nem?'%'+fmtTR(d.nem,1):'-'}</td></tr>`).join("")}
+        ${rd.dailyBreakdown.map(d=>`<tr><td><b>${fmtDateTR(d.tarih)}</b></td><td class="num">${d.kantarVar?kgT(d.kantarTon):"veri gelmedi"}</td><td class="num">${d.kantarVar?d.tir:"-"}</td><td class="num">${d.sahaVar?kgT(d.sahaTon):"veri gelmedi"}</td><td class="num">${d.parti||'-'}</td><td class="num"><b>${d.aid?isilYaz(d.aid):'-'}</b></td><td class="num">${d.nem?'%'+fmtTR(d.nem,1):'-'}</td></tr>`).join("")}
         ${rd.dailyBreakdown.length ? `<tr class="tot-row">
           <td>TOPLAM / ORT.</td>
-          <td class="num">${fmtTR(rd.dailyBreakdown.reduce((s,d)=>s+d.kantarTon,0),1)}</td>
+          <td class="num">${kgT(rd.dailyBreakdown.reduce((s,d)=>s+d.kantarTon,0))}</td>
           <td class="num">${rd.dailyBreakdown.reduce((s,d)=>s+d.tir,0)}</td>
-          <td class="num">${fmtTR(rd.dailyBreakdown.reduce((s,d)=>s+d.sahaTon,0),1)}</td>
+          <td class="num">${kgT(rd.dailyBreakdown.reduce((s,d)=>s+d.sahaTon,0))}</td>
           <td class="num">${rd.dailyBreakdown.reduce((s,d)=>s+(d.parti||0),0)}</td>
           <td class="num">${dAvgAid!=null?isilYaz(dAvgAid):'-'}</td>
           <td class="num">${dAvgNem!=null?'%'+fmtTR(dAvgNem,1):'-'}</td>
@@ -4980,20 +4996,20 @@ function openReport(mode, key = "") {
       </tbody></table>
 
       <div class="a4-sec" data-b="malzeme">2. Malzeme Bazlı Haftalık Tedarik Özeti (Firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ''})</div>
-      <table><thead><tr><th>Malzeme</th><th class="num">Tır</th><th class="num">Ton</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
+      <table><thead><tr><th>Malzeme</th><th class="num">Tır</th><th class="num">Kg</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
       <tbody>
-        ${rd.matSummary.map(m=>`<tr><td><b>${escHtml(m.malzeme)}</b></td><td class="num">${m.cnt}</td><td class="num"><b>${fmtTR(m.ton,1)}</b></td><td class="num">%${fmtTR(m.sharePct,1)}</td><td class="num">${m.nem!=null?'%'+fmtTR(m.nem,1):'-'}</td><td class="num"><b>${m.aid!=null?isilYaz(m.aid):'-'}</b></td></tr>`).join("")}
+        ${rd.matSummary.map(m=>`<tr><td><b>${escHtml(m.malzeme)}</b></td><td class="num">${m.cnt}</td><td class="num"><b>${kgT(m.ton)}</b></td><td class="num">%${fmtTR(m.sharePct,1)}</td><td class="num">${m.nem!=null?'%'+fmtTR(m.nem,1):'-'}</td><td class="num"><b>${m.aid!=null?isilYaz(m.aid):'-'}</b></td></tr>`).join("")}
         ${rd.matSummary.length ? `<tr class="tot-row">
           <td>TOPLAM / AĞIR. ORT.</td>
           <td class="num">${rd.matSummary.reduce((s,m)=>s+m.cnt,0)}</td>
-          <td class="num">${fmtTR(rd.totKantarTon,1)}</td>
+          <td class="num">${kgT(rd.totKantarTon)}</td>
           <td class="num">%100,0</td>
           <td class="num">${mAvgNem!=null?'%'+fmtTR(mAvgNem,1):'-'}</td>
           <td class="num">${mAvgAid!=null?isilYaz(mAvgAid):'-'}</td>
         </tr>` : ''}
       </tbody></table>
 
-${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); return `<div class="a4-sec" data-b="odun">Kırılacak Odun</div>
+${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-b="odun">Kırılacak Odun</div>
       <table><thead><tr>${odunBaslik(o).map((x, i) => `<th${i ? ' class="num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>
       ${o.rows.map(r => `<tr><td><b>${escHtml(r[0])}</b></td>${r.slice(1).map((v, i) => `<td class="num">${i === 3 ? `<b>${s(v)}</b>` : s(v)}</td>`).join("")}</tr>`).join("")}
       <tr class="tot-row"><td>TOPLAM</td>${o.top.map(v => `<td class="num">${s(v)}</td>`).join("")}</tr></tbody></table>
@@ -5001,10 +5017,10 @@ ${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); re
       <details class="drill">
         <summary><span>▸ Tedarikçi Kırılımı (${rd.kSummary.length} kalem) &amp; Birebir Lab Fişleri (${rd.exactMatchCount} fiş)</span><span style="font-size:11px;color:var(--muted);">İstersen aç</span></summary>
         <div class="drill-body">
-          <table><thead><tr><th>Malzeme</th><th>Tedarikçi</th><th class="num">Tır</th><th class="num">Ton</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Kaynak</th></tr></thead>
+          <table><thead><tr><th>Malzeme</th><th>Tedarikçi</th><th class="num">Tır</th><th class="num">Kg</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Kaynak</th></tr></thead>
           <tbody>
-            ${rd.kSummary.map(g=>`<tr><td><b>${escHtml(g.malzeme)}</b></td><td>${escHtml(g.tedarikci)}</td><td class="num">${g.cnt}</td><td class="num"><b>${fmtTR(g.ton,1)}</b></td><td class="num">${g.nem!=null?'%'+fmtTR(g.nem,1):'-'}</td><td class="num">${g.aid!=null?isilYaz(g.aid):'-'}</td><td style="font-size:10px;">${escHtml(g.labSource)}</td></tr>`).join("")}
-            ${rd.kSummary.length ? `<tr class="tot-row"><td colspan="2">TOPLAM</td><td class="num">${rd.kSummary.reduce((s,g)=>s+g.cnt,0)}</td><td class="num">${fmtTR(rd.totKantarTon,1)}</td><td colspan="3"></td></tr>` : ''}
+            ${rd.kSummary.map(g=>`<tr><td><b>${escHtml(g.malzeme)}</b></td><td>${escHtml(g.tedarikci)}</td><td class="num">${g.cnt}</td><td class="num"><b>${kgT(g.ton)}</b></td><td class="num">${g.nem!=null?'%'+fmtTR(g.nem,1):'-'}</td><td class="num">${g.aid!=null?isilYaz(g.aid):'-'}</td><td style="font-size:10px;">${escHtml(g.labSource)}</td></tr>`).join("")}
+            ${rd.kSummary.length ? `<tr class="tot-row"><td colspan="2">TOPLAM</td><td class="num">${rd.kSummary.reduce((s,g)=>s+g.cnt,0)}</td><td class="num">${kgT(rd.totKantarTon)}</td><td colspan="3"></td></tr>` : ''}
           </tbody></table>
         </div>
       </details>
@@ -5016,14 +5032,14 @@ ${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); re
             const wkSt = sortStockDesc(stRowsWk);
             const totWk = wkSt.reduce((s,r)=>s+r.anlik,0);
             const maxWk = wkSt.reduce((m,r)=>Math.max(m,r.anlik||0),0);
-            return `<table><thead><tr><th style="width:58%;">Kalem</th><th class="num">Stok (t)</th><th class="num">Pay %</th></tr></thead>
+            return `<table><thead><tr><th style="width:58%;">Kalem</th><th class="num">Stok (kg)</th><th class="num">Pay %</th></tr></thead>
             <tbody>
               ${wkSt.map(r => {
                 const pct = totWk > 0 ? (r.anlik / totWk) * 100 : 0;
-                return `<tr><td>${stockNameWithBar(r.malzeme, r.anlik, maxWk)}</td><td class="num"><b>${fmtTR(r.anlik,0)}</b></td><td class="num" style="color:#475569; font-weight:600;">%${fmtTR(pct,1)}</td></tr>`;
+                return `<tr><td>${stockNameWithBar(r.malzeme, r.anlik, maxWk)}</td><td class="num"><b>${kgT(r.anlik)}</b></td><td class="num" style="color:#475569; font-weight:600;">%${fmtTR(pct,1)}</td></tr>`;
               }).join("")}
-              ${wkSt.length ? `<tr class="tot-row"><td>TOPLAM</td><td class="num">${fmtTR(totWk,0)}</td><td class="num">%100,0</td></tr>` : ''}
-              ${rd.stock.gAra.map(a=>`<tr style="background:#f8fbfd;"><td>${escHtml(a.malzeme)} <span style="color:#64748b;font-size:10px;">(Ara)</span></td><td class="num">${fmtTR(a.anlik,0)}</td><td class="num" style="color:#94a3b8;">-</td></tr>`).join("")}
+              ${wkSt.length ? `<tr class="tot-row"><td>TOPLAM</td><td class="num">${kgT(totWk)}</td><td class="num">%100,0</td></tr>` : ''}
+              ${rd.stock.gAra.map(a=>`<tr style="background:#f8fbfd;"><td>${escHtml(a.malzeme)} <span style="color:#64748b;font-size:10px;">(Ara)</span></td><td class="num">${kgT(a.anlik)}</td><td class="num" style="color:#94a3b8;">-</td></tr>`).join("")}
             </tbody></table>`;
           })()}
         </div>
@@ -5047,15 +5063,15 @@ ${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); re
     bodySectionsHtml = `
       ${yakilanCardHtml}
       <div class="a4-sec" data-b="ritim">1. Haftalık Trend Özeti (${rd.weeklyBreakdown.length} hafta · ${rd.dayCount} aktif gün)</div>
-      <table><thead><tr><th>Hafta</th><th class="num">Aktif Gün</th><th class="num">Dış Yakıt (t)</th><th class="num">Tır</th><th class="num">Saha İmalat (t)</th><th class="num">Parti</th><th class="num">Ort. Karışım Orijinal Bazda Alt Isıl</th><th class="num">Ort. Toplam Nem</th></tr></thead>
+      <table><thead><tr><th>Hafta</th><th class="num">Aktif Gün</th><th class="num">Dış Yakıt (kg)</th><th class="num">Tır</th><th class="num">Saha İmalat (kg)</th><th class="num">Parti</th><th class="num">Ort. Karışım Orijinal Bazda Alt Isıl</th><th class="num">Ort. Toplam Nem</th></tr></thead>
       <tbody>
-        ${rd.weeklyBreakdown.map(w=>`<tr><td><b>${escHtml(w.week)}</b></td><td class="num">${w.days}</td><td class="num"><b>${fmtTR(w.kantarTon,1)}</b></td><td class="num">${w.tir}</td><td class="num">${fmtTR(w.sahaTon,1)}</td><td class="num">${w.parti||'-'}</td><td class="num"><b>${w.aid?isilYaz(w.aid):'-'}</b></td><td class="num">${w.nem?'%'+fmtTR(w.nem,1):'-'}</td></tr>`).join("")}
+        ${rd.weeklyBreakdown.map(w=>`<tr><td><b>${escHtml(w.week)}</b></td><td class="num">${w.days}</td><td class="num"><b>${kgT(w.kantarTon)}</b></td><td class="num">${w.tir}</td><td class="num">${kgT(w.sahaTon)}</td><td class="num">${w.parti||'-'}</td><td class="num"><b>${w.aid?isilYaz(w.aid):'-'}</b></td><td class="num">${w.nem?'%'+fmtTR(w.nem,1):'-'}</td></tr>`).join("")}
         ${rd.weeklyBreakdown.length ? `<tr class="tot-row">
           <td>TOPLAM / ORT.</td>
           <td class="num">${rd.weeklyBreakdown.reduce((s,w)=>s+w.days,0)}</td>
-          <td class="num">${fmtTR(rd.weeklyBreakdown.reduce((s,w)=>s+w.kantarTon,0),1)}</td>
+          <td class="num">${kgT(rd.weeklyBreakdown.reduce((s,w)=>s+w.kantarTon,0))}</td>
           <td class="num">${rd.weeklyBreakdown.reduce((s,w)=>s+w.tir,0)}</td>
-          <td class="num">${fmtTR(rd.weeklyBreakdown.reduce((s,w)=>s+w.sahaTon,0),1)}</td>
+          <td class="num">${kgT(rd.weeklyBreakdown.reduce((s,w)=>s+w.sahaTon,0))}</td>
           <td class="num">${rd.weeklyBreakdown.reduce((s,w)=>s+(w.parti||0),0)}</td>
           <td class="num">${wAvgAid!=null?isilYaz(wAvgAid):'-'}</td>
           <td class="num">${wAvgNem!=null?'%'+fmtTR(wAvgNem,1):'-'}</td>
@@ -5063,36 +5079,36 @@ ${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); re
       </tbody></table>
 
       <div class="a4-sec" data-b="malzeme">2. Malzeme Bazlı Aylık Tedarik Özeti (Firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ''})</div>
-      <table><thead><tr><th>Malzeme</th><th class="num">Tır</th><th class="num">Toplam (t)</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
+      <table><thead><tr><th>Malzeme</th><th class="num">Tır</th><th class="num">Toplam (kg)</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
       <tbody>
-        ${rd.matSummary.map(m=>`<tr><td><b>${escHtml(m.malzeme)}</b></td><td class="num">${m.cnt}</td><td class="num"><b>${fmtTR(m.ton,1)}</b></td><td class="num">%${fmtTR(m.sharePct,1)}</td><td class="num">${m.nem!=null?'%'+fmtTR(m.nem,1):'-'}</td><td class="num"><b>${m.aid!=null?isilYaz(m.aid):'-'}</b></td></tr>`).join("")}
+        ${rd.matSummary.map(m=>`<tr><td><b>${escHtml(m.malzeme)}</b></td><td class="num">${m.cnt}</td><td class="num"><b>${kgT(m.ton)}</b></td><td class="num">%${fmtTR(m.sharePct,1)}</td><td class="num">${m.nem!=null?'%'+fmtTR(m.nem,1):'-'}</td><td class="num"><b>${m.aid!=null?isilYaz(m.aid):'-'}</b></td></tr>`).join("")}
         ${rd.matSummary.length ? `<tr class="tot-row">
           <td>TOPLAM / AĞIR. ORT.</td>
           <td class="num">${rd.matSummary.reduce((s,m)=>s+m.cnt,0)}</td>
-          <td class="num">${fmtTR(rd.totKantarTon,1)}</td>
+          <td class="num">${kgT(rd.totKantarTon)}</td>
           <td class="num">%100,0</td>
           <td class="num">${mAvgNem!=null?'%'+fmtTR(mAvgNem,1):'-'}</td>
           <td class="num">${mAvgAid!=null?isilYaz(mAvgAid):'-'}</td>
         </tr>` : ''}
       </tbody></table>
 
-${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); return `<div class="a4-sec" data-b="odun">Kırılacak Odun</div>
+${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-b="odun">Kırılacak Odun</div>
       <table><thead><tr>${odunBaslik(o).map((x, i) => `<th${i ? ' class="num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>
       ${o.rows.map(r => `<tr><td><b>${escHtml(r[0])}</b></td>${r.slice(1).map((v, i) => `<td class="num">${i === 3 ? `<b>${s(v)}</b>` : s(v)}</td>`).join("")}</tr>`).join("")}
       <tr class="tot-row"><td>TOPLAM</td>${o.top.map(v => `<td class="num">${s(v)}</td>`).join("")}</tr></tbody></table>
       <div style="font-size:11px; color:#475569; padding:5px 2px;">${escHtml(o.alt)}</div>`; })()}
-      <div class="a4-sec" data-b="stok">3. Ay Sonu Stok Özeti (Toplam: ${fmtTR(rd.stock.wRows.reduce((s,r)=>s+r.anlik,0),0)} t)</div>
+      <div class="a4-sec" data-b="stok">3. Ay Sonu Stok Özeti (Toplam: ${kgT(rd.stock.wRows.reduce((s,r)=>s+r.anlik,0))} kg)</div>
       ${(() => {
         const moSt = sortStockDesc(stRowsMo);
         const totMo = moSt.reduce((s,r)=>s+r.anlik,0);
         const maxMo = moSt.reduce((m,r)=>Math.max(m,r.anlik||0),0);
-        return `<table><thead><tr><th style="width:45%;">Malzeme</th><th class="num">Anlık Stok (t)</th><th class="num">Pay %</th><th>Not</th></tr></thead>
+        return `<table><thead><tr><th style="width:45%;">Malzeme</th><th class="num">Anlık Stok (kg)</th><th class="num">Pay %</th><th>Not</th></tr></thead>
         <tbody>
           ${moSt.map(r => {
             const pct = totMo > 0 ? (r.anlik / totMo) * 100 : 0;
-            return `<tr><td>${stockNameWithBar(r.malzeme, r.anlik, maxMo)}</td><td class="num"><b>${fmtTR(r.anlik,0)}</b></td><td class="num" style="color:#475569; font-weight:600;">%${fmtTR(pct,1)}</td><td style="color:#64748b;font-size:10.5px;">${escHtml(r.note||'Hammadde')}</td></tr>`;
+            return `<tr><td>${stockNameWithBar(r.malzeme, r.anlik, maxMo)}</td><td class="num"><b>${kgT(r.anlik)}</b></td><td class="num" style="color:#475569; font-weight:600;">%${fmtTR(pct,1)}</td><td style="color:#64748b;font-size:10.5px;">${escHtml(r.note||'Hammadde')}</td></tr>`;
           }).join("")}
-          ${moSt.length ? `<tr class="tot-row"><td>TOPLAM</td><td class="num">${fmtTR(totMo,0)}</td><td class="num">%100,0</td><td></td></tr>` : ''}
+          ${moSt.length ? `<tr class="tot-row"><td>TOPLAM</td><td class="num">${kgT(totMo)}</td><td class="num">%100,0</td><td></td></tr>` : ''}
         </tbody></table>`;
       })()}
 
@@ -5102,14 +5118,14 @@ ${(() => { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1); re
       <details class="drill">
         <summary><span>▸ Günlük Akış Detayını Aç (${rd.dayCount} gün)</span><span style="font-size:11px;color:var(--muted);">Tam veri Excel'de</span></summary>
         <div class="drill-body">
-          <table><thead><tr><th>Tarih</th><th class="num">Dış Yakıt (t)</th><th class="num">Tır</th><th class="num">Saha İmalat (t)</th><th class="num">Parti</th><th class="num">Karışım Orijinal Bazda Alt Isıl</th></tr></thead>
+          <table><thead><tr><th>Tarih</th><th class="num">Dış Yakıt (kg)</th><th class="num">Tır</th><th class="num">Saha İmalat (kg)</th><th class="num">Parti</th><th class="num">Karışım Orijinal Bazda Alt Isıl</th></tr></thead>
           <tbody>
-            ${rd.dailyBreakdown.map(d=>`<tr><td><b>${fmtDateTR(d.tarih)}</b></td><td class="num">${d.kantarVar?fmtTR(d.kantarTon,1):"veri gelmedi"}</td><td class="num">${d.kantarVar?d.tir:"-"}</td><td class="num">${d.sahaVar?fmtTR(d.sahaTon,1):"veri gelmedi"}</td><td class="num">${d.parti||'-'}</td><td class="num">${d.aid?isilYaz(d.aid):'-'}</td></tr>`).join("")}
+            ${rd.dailyBreakdown.map(d=>`<tr><td><b>${fmtDateTR(d.tarih)}</b></td><td class="num">${d.kantarVar?kgT(d.kantarTon):"veri gelmedi"}</td><td class="num">${d.kantarVar?d.tir:"-"}</td><td class="num">${d.sahaVar?kgT(d.sahaTon):"veri gelmedi"}</td><td class="num">${d.parti||'-'}</td><td class="num">${d.aid?isilYaz(d.aid):'-'}</td></tr>`).join("")}
             ${rd.dailyBreakdown.length ? `<tr class="tot-row">
               <td>TOPLAM / ORT.</td>
-              <td class="num">${fmtTR(rd.dailyBreakdown.reduce((s,d)=>s+d.kantarTon,0),1)}</td>
+              <td class="num">${kgT(rd.dailyBreakdown.reduce((s,d)=>s+d.kantarTon,0))}</td>
               <td class="num">${rd.dailyBreakdown.reduce((s,d)=>s+d.tir,0)}</td>
-              <td class="num">${fmtTR(rd.dailyBreakdown.reduce((s,d)=>s+d.sahaTon,0),1)}</td>
+              <td class="num">${kgT(rd.dailyBreakdown.reduce((s,d)=>s+d.sahaTon,0))}</td>
               <td class="num">${rd.dailyBreakdown.reduce((s,d)=>s+(d.parti||0),0)}</td>
               <td class="num">${dAvgAidMo!=null?fmtTR(dAvgAidMo,0):'-'}</td>
             </tr>` : ''}
@@ -5162,8 +5178,8 @@ function copyEmailReport() {
   const txt = [
     `Merhaba,`, ``,
     `${rd.label} (${rd.modeTitle.toLowerCase()}) Kınık BES raporu:`, ``,
-    ...(!g(dG) ? [] : [`${++no}) Gelen Yakıt Özeti: ${rd.kantarVar ? `${fmtTR(rd.totKantarTon,2)} t (${rd.kPeriod.length} kamyon · firesiz kantar neti)` : 'veri gelmedi'}`,
-    ...rd.kSummary.map(g=>`   - ${g.malzeme} (${g.tedarikci}): ${fmtTR(g.ton,2)} t (${g.cnt} kamyon)${g.fireSummary?` | Fire/Not: ${g.fireSummary}`:''}`), ``]),
+    ...(!g(dG) ? [] : [`${++no}) Gelen Yakıt Özeti: ${rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon · firesiz kantar neti)` : 'veri gelmedi'}`,
+    ...rd.kSummary.map(g=>`   - ${g.malzeme} (${g.tedarikci}): ${kgT(g.ton)} kg (${g.cnt} kamyon)${g.fireSummary?` | Fire/Not: ${g.fireSummary}`:''}`), ``]),
     ...(!g("lab") ? [] : [`${++no}) Lab Raporu (${rd.labReportRows.length} gelen malzeme + ${rd.karPeriod.length} karışım analizi):`,
     ...(rd.labReportRows.length
       ? rd.labReportRows.map(l=>`   - ${l.fisNo?'Fiş #'+l.fisNo:'Fişsiz'} (${l.numuneTar?fmtDateTR(l.numuneTar):'-'}): ${l.tedarikci||'-'} – ${l.malzeme||'-'} → Toplam nem %${fmtTR(l.nem,1)}, orijinal bazda alt ısıl ${isilYaz(l.aid)} kcal/kg${l.kantarMatch?` [Kantar ${l.kantarMatch.tahmini ? `tahmini eşleşti: fiş ${l.kantarMatch.kayitNo}, ` : "eşleşti: "}${fmtTR(l.kantarMatch.netKg,0)} kg]`:''}`)
@@ -5173,16 +5189,16 @@ function copyEmailReport() {
       const bTxt = bi.yakilanTar ? `, Yakılan ${fmtDateTR(bi.yakilanTar)} (${bi.durum})` : (bi.durum ? `, ${bi.durum}` : '');
       return `   - Karışım (${fmtDateTR(k.analizTar)}${bi.karistirmaTar?` · Karıştırma ${fmtDateTR(bi.karistirmaTar)}`:''}${bTxt} · ${k.alan||'Karışım'}${k.numAlan?` · Alan Kişi: ${k.numAlan}`:''}): Toplam nem %${fmtTR(k.nem,1)}, orijinal bazda alt ısıl ${isilYaz(k.aid)} kcal/kg`;
     }), ``]),
-    ...(!g(sG) ? [] : [`${++no}) Saha Karışım İmalatı (${rd.windows.saha}): ${rd.sPeriod.length ? `${fmtTR(rd.totSahaTon,1)} t (${rd.totSahaParti} parti)` : "veri gelmedi"}`, ``]),
+    ...(!g(sG) ? [] : [`${++no}) Saha Karışım İmalatı (${rd.windows.saha}): ${rd.sPeriod.length ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "veri gelmedi"}`, ``]),
     ...(!g("stok") ? [] : [`${++no}) Mevcut Stoklar (${stokTarihi(rd)} kapanışı):`,
-    ...(rd.mode === "daily" ? rd.stock.tRows.map(x => x.haftalik ? `   - ${x.malzeme}: son sayım ${fmtTR(x.deger, 0)} t (${fmtDateTR(x.tar)})${x.gelen ? `, sonradan gelen ${fmtTR(x.gelen, 1)} t` : ""} · ${HAFTALIK_YAZI}` : `   - ${x.malzeme}: ${fmtTR(x.anlik, 0)} t (son sayım ${fmtTR(x.deger, 0)}, gelen ${fmtTR(x.gelen, 1)}, karıştırılan ${fmtTR(x.kullanilan, 1)})`) : rd.stock.wRows.map(r => `   - ${r.malzeme}: ${fmtTR(r.anlik, 0)} t`)), ``]),
+    ...(rd.mode === "daily" ? rd.stock.tRows.map(x => x.haftalik ? `   - ${x.malzeme}: son sayım ${kgT(x.deger)} kg (${fmtDateTR(x.tar)})${x.gelen ? `, sonradan gelen ${kgT(x.gelen)} kg` : ""} · ${HAFTALIK_YAZI}` : `   - ${x.malzeme}: ${kgT(x.anlik)} kg (son sayım ${kgT(x.deger)}, gelen ${kgT(x.gelen)}, karıştırılan ${kgT(x.kullanilan)})`) : rd.stock.wRows.map(r => `   - ${r.malzeme}: ${kgT(r.anlik)} kg`)), ``]),
     `İyi çalışmalar,`, `Emir`
   ].filter(x=>x!==null).join("\n");
   navigator.clipboard.writeText(txt).then(()=>showToast("E-posta gövdesi kopyalandı!"));
 }
 function copyWhatsappText() {
   const rd = filtreliRapor();
-  const txt = [`*KINIK BES · ${rd.label} ${rd.modeTitle} ÖZET*`, gor(rd, rd.mode === "daily" ? "dis" : "malzeme") && (`• Dış Yakıt (firesiz): ${rd.kantarVar ? `*${fmtTR(rd.totKantarTon,1)} t* (${rd.kPeriod.length} tır)` : 'veri gelmedi'}`), gor(rd, rd.mode === "daily" ? "saha" : "karisim") && (`• Saha İmalat: ${!rd.sPeriod.length ? 'veri gelmedi' : (rd.totSahaTon > 0 ? `*${fmtTR(rd.totSahaTon,1)} t* (${rd.totSahaParti} parti)` : 'Karışım yapılmadı')}`), gor(rd, "lab") && (rd.kKar?`• Karışım: orijinal bazda alt ısıl *${isilYaz(rd.kKar.aid)} kcal/kg* · toplam nem *%${fmtTR(rd.kKar.nem,1)}*`:`• Lab: ${rd.labVar ? `${rd.labReportRows.length} gelen analizi, karışım ölçümü yok` : 'veri gelmedi'}`)].filter(Boolean).join("\n");
+  const txt = [`*KINIK BES · ${rd.label} ${rd.modeTitle} ÖZET*`, gor(rd, rd.mode === "daily" ? "dis" : "malzeme") && (`• Dış Yakıt (firesiz): ${rd.kantarVar ? `*${kgT(rd.totKantarTon)} kg* (${rd.kPeriod.length} tır)` : 'veri gelmedi'}`), gor(rd, rd.mode === "daily" ? "saha" : "karisim") && (`• Saha İmalat: ${!rd.sPeriod.length ? 'veri gelmedi' : (rd.totSahaTon > 0 ? `*${kgT(rd.totSahaTon)} kg* (${rd.totSahaParti} parti)` : 'Karışım yapılmadı')}`), gor(rd, "lab") && (rd.kKar?`• Karışım: orijinal bazda alt ısıl *${isilYaz(rd.kKar.aid)} kcal/kg* · toplam nem *%${fmtTR(rd.kKar.nem,1)}*`:`• Lab: ${rd.labVar ? `${rd.labReportRows.length} gelen analizi, karışım ölçümü yok` : 'veri gelmedi'}`)].filter(Boolean).join("\n");
   navigator.clipboard.writeText(txt).then(()=>showToast("WhatsApp metni kopyalandı!"));
 }
 /* ========== EXCEL & JSON ========== */
@@ -5222,7 +5238,7 @@ function raporSayfasi(rd, burn) {
   const satir = [], birlesik = [], barlar = [], stiller = [], anahtar = new Map();
   const RENK = { yesil: "FF0D5C46", lacivert: "FF183049", gri: "FF64748B", amber: "FF92400E" };
   const S = o => { const k = JSON.stringify(o); if (!anahtar.has(k)) { anahtar.set(k, stiller.length); stiller.push(o); } return anahtar.get(k); };
-  const NF = { t: "#,##0", isi: "0", t1: "#,##0.0", t2: "#,##0.00", yuz: '"%"0.0', fark: '+#,##0.0;[Red]\\-#,##0.0;0.0' };
+  const NF = { t: "#,##0", isi: "0", t1: "#,##0.0", t2: "#,##0.00", yuz: '"%"0.0', farkKg: '+#,##0;[Red]\\-#,##0;0', fark: '+#,##0.0;[Red]\\-#,##0.0;0.0' };
   // hücre: [değer, genişlik, stil]  |  {f: formül, v: değer}
   const ekle = (hucreler, yuk = 17) => {
     const r = satir.length + 1; let c = 0, xml = "";
@@ -5246,6 +5262,8 @@ function raporSayfasi(rd, burn) {
   const bolum = ad => ekle([[ad, 12, baslikSt]], 20);
   /* kolon: {t, en, nf, b, topla}; satırlar: {h:[...], dolgu} ya da [...]; toplam: [...] (null = otomatik SUM) */
   const tablo = (ad, kolon, rows, toplam, bosMetin = "Kayıt yok") => {
+    const kgS = kolon.map(k => /\(kg\)$|^Kg \(/.test(k.t) && k.nf !== "t" ? 1 : 0), kgC = h => h.map((v, j) => kgS[j] && typeof v === "number" ? Math.round(v * 1000) : v);
+    kolon = kolon.map((k, j) => kgS[j] ? { ...k, nf: k.nf === "fark" ? "farkKg" : "t" } : k); rows = rows.map(x => x.bant ? x : Array.isArray(x) ? kgC(x) : { ...x, h: kgC(x.h) }); if (toplam) toplam = kgC(toplam);
     bolum(ad);
     ekle(kolon.map(k => [k.t, k.en, kolonSt(k.nf || k.sag)]), 6 + 12 * Math.max(1, ...kolon.map(k => Math.ceil(k.t.length / (k.en * 10)))));
     if (!rows.length) { ekle([[bosMetin, 12, { k: 1, y: "center", renk: RENK.amber, b: 1 }]], 20); bosluk(); return null; }
@@ -5286,29 +5304,29 @@ function raporSayfasi(rd, burn) {
 
   const VG = "veri gelmedi", et = { k: 1, renk: "FF475569", b: 1 }, dg = v => ({ k: 1, b: 1, y: "left", renk: v === VG ? RENK.amber : RENK.yesil });
   const ozet = [
-    ["Dış yakıt (firesiz)", rd.kantarVar ? `${fmtTR(rd.totKantarTon, 2)} t (${rd.kPeriod.length} kamyon)` : VG],
-    ["Uzay çatıya çekilen (iç)", rd.kantarVar ? `${fmtTR(rd.totIcSahaTon, 2)} t (${rd.icSahaPeriod.length} sefer)` : VG],
-    ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${fmtTR(rd.totSahaTon, 1)} t (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
+    ["Dış yakıt (firesiz)", rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : VG],
+    ["Uzay çatıya çekilen (iç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer)` : VG],
+    ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
     ["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"],
     ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"],
-    ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım` : VG]
+    ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : VG]
   ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim", "lab", "lab", "lab"][i]));
   if (gunluk) {
     const kar = !sG || !(sG.toplamKg > 0) ? [] : [["Pirina", sG.yasPirina], ["Talaş", sG.kumes], ["Kırılmış Malzeme (Yeni Saha)", sG.yeniSaha], ["Kırılmış Malzeme (Kapalı Stok)", sG.kapaliStok], ["Zeytin Yaprağı", sG.zeytinYapragi], ["Pamuk Tozu", sG.pamukTozu], ["Kekik", sG.kekik], ["Gün Kurusu Pirina", sG.gunKurusu], ["Odun Talaşı", sG.odunTalasi], ["Mısır Sapı", sG.misirSapi], ...(sG.eslesmeyen || []).map(e => [e.ad, e.kg])]
       .filter(([, kg]) => Number(kg) > 0).sort((a, b) => b[1] - a[1]);
     const ktop = top(kar, x => x[1]);
-    const iki = gO && gS, kat = iki ? 1 : 2, sBas = `SAHA İMALATI · ${fmtDateTR(rd.sahaDate)}${kar.length ? ` · ${fmtTR(ktop / 1000, 0)} t` : ""}`;
+    const iki = gO && gS, kat = iki ? 1 : 2, sBas = `SAHA İMALATI · ${fmtDateTR(rd.sahaDate)}${kar.length ? ` · ${kgT(ktop / 1000)} kg` : ""}`;
     if (gO || gS) ekle([...(gO ? [["DÖNEM ÖZETİ", 6 * kat, baslikSt]] : []), ...(gS ? [[sBas, 6 * kat, baslikSt]] : [])], 20);
-    const sagda = kar.map(([ad, kg]) => [[ad, 3, { k: 1, b: 1 }], [kg / 1000, 2, { k: 1, nf: '#,##0.0" t"', y: "right" }], [kg / ktop * 100, 1, { k: 1, nf: NF.yuz, y: "right" }]]);
+    const sagda = kar.map(([ad, kg]) => [[ad, 3, { k: 1, b: 1 }], [Math.round(kg), 2, { k: 1, nf: '#,##0" kg"', y: "right" }], [kg / ktop * 100, 1, { k: 1, nf: NF.yuz, y: "right" }]]);
     if (!kar.length) sagda.push([[sG ? "Karışım yapılmadı" : `Saha: ${VG}`, 6, { k: 1, b: 1, renk: RENK.amber, y: "center" }]]);
     if (sG && sG.not) sagda.push([[`Not: ${sG.not}`, 6, { k: 1, pt: 9, sar: 1, renk: "FF475569" }]]);
     if (kar.length) sagda.push([[`Parti: gece ${sG.v3 || "-"} · gündüz ${sG.v1 || "-"} · akşam ${sG.v2 || "-"} · toplam ${sG.parti || "-"}${sG.alan ? ` · ${sG.alan}` : ""}`, 6, { k: 1, pt: 9, sar: 1, renk: "FF475569" }]]);
     for (let i = 0; i < Math.max(gO ? ozet.length : 0, gS ? sagda.length : 0); i++) {
       const o = ozet[i], sg = sagda[i] ? sagda[i].map(([v, e, s]) => [v, e * kat, s]) : [["", 6 * kat, {}]];
-      ekle([...(gO ? (o ? [[o[0], 3 * kat, et], [o[1], 3 * kat, dg(o[1])]] : [["", 6 * kat, {}]]) : []), ...(gS ? sg : [])], gS && sagda[i] && sagda[i].length === 1 && String(sagda[i][0][0]).length > 62 * kat ? 28 : 18);
+      ekle([...(gO ? (o ? [[o[0], 3 * kat, et], ...((([s, g]) => g ? [[s, 2 * kat, dg(s)], [g, kat, { k: 1, y: "right", pt: 9, renk: "FF475569", sar: 1 }]] : [[s, 3 * kat, dg(s)]])(ikiyeBol(o[1])))] : [["", 6 * kat, {}]]) : []), ...(gS ? sg : [])], gS && sagda[i] && sagda[i].length === 1 && String(sagda[i][0][0]).length > 62 * kat ? 28 : 18);
     }
     bosluk();
-    ciz("gelen")(`${bno(rd, "gelen")}GELEN YAKIT ÖZETİ`, [{ t: "Malzeme", en: 3, b: 1 }, { t: "Tedarikçi", en: 3 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Ton (firesiz)", en: 2, nf: "t2", b: 1, topla: 1 }, { t: "Fire", en: 3, fire: 1 }],
+    ciz("gelen")(`${bno(rd, "gelen")}GELEN YAKIT ÖZETİ`, [{ t: "Malzeme", en: 3, b: 1 }, { t: "Tedarikçi", en: 3 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Kg (firesiz)", en: 2, nf: "t2", b: 1, topla: 1 }, { t: "Fire", en: 3, fire: 1 }],
       rd.kSummary.map(g => ({ h: [g.malzeme, g.tedarikci, g.cnt, yv(g.ton, 2), g.fireSummary || "-"], dolgu: g.fires && g.fires.length ? "FFFFFBEB" : null })),
       ["TOPLAM", "", rd.kPeriod.length, yv(rd.totKantarTon, 2), rd.fireFis ? `${rd.fireFis} fişte fire var` : "-"], (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
     ciz("fis")(`${bno(rd, "fis")}KANTAR FİŞLERİ (${rd.kShipments.length} fiş${rd.exactMatchCount && fLab ? ` · ${rd.exactMatchCount} fiş lab ile eşleşti` : ""})`,
@@ -5317,19 +5335,19 @@ function raporSayfasi(rd, burn) {
       ["TOPLAM", "", "", "", "", top(rd.kShipments, s => s.netKg), rd.fireFis ? `${rd.fireFis} fişte fire` : "-", "", ""].slice(0, fLab ? 9 : 7), (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
   } else {
     ekle([["DÖNEM ÖZETİ", 12, baslikSt]], 20);
-    for (let i = 0; i < ozet.length; i += 2) ekle([ozet[i], ozet[i + 1]].flatMap(o => o ? [[o[0], 3, et], [o[1], 3, dg(o[1])]] : [["", 6, {}]]), 18);
+    for (let i = 0; i < ozet.length; i += 2) ekle([ozet[i], ozet[i + 1]].flatMap(o => o ? [[o[0], 3, et], ...((([s, g]) => g ? [[s, 2, dg(s)], [g, 1, { k: 1, y: "right", pt: 9, renk: "FF475569", sar: 1 }]] : [[s, 3, dg(s)]])(ikiyeBol(o[1])))] : [["", 6, {}]]), 18);
     bosluk();
-    if (burn && burn.rows.length) ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (t)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
+    if (burn && burn.rows.length) ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct, r.nem, r.aid]), ["TOPLAM / ORT.", burn.burnedTon, 100, rd.avgKarNem ?? "-", rd.avgKarAid ?? "-"]);
     const hf = rd.mode === "weekly", kir = hf ? rd.dailyBreakdown : rd.weeklyBreakdown, ag = (f, w) => { const v = weightedAvg(kir, f, w); return v == null ? "-" : v; };
-    ciz("ritim")(bno(rd, "ritim") + (hf ? "GÜN GÜN HAFTA" : "HAFTA HAFTA AY"), [{ t: hf ? "Tarih" : "Hafta", en: 2, b: 1 }, { t: "Dış yakıt (t)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Saha imalat (t)", en: 2, nf: "t1", topla: 1 }, { t: "Parti", en: 1, nf: "t", topla: 1 }, { t: `Karışım ${NEM}`, en: 2, nf: "yuz" }, { t: `Karışım ${ISI}`, en: 2, nf: "isi", b: 1 }],
+    ciz("ritim")(bno(rd, "ritim") + (hf ? "GÜN GÜN HAFTA" : "HAFTA HAFTA AY"), [{ t: hf ? "Tarih" : "Hafta", en: 2, b: 1 }, { t: "Dış yakıt (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Saha imalat (kg)", en: 2, nf: "t1", topla: 1 }, { t: "Parti", en: 1, nf: "t", topla: 1 }, { t: `Karışım ${NEM}`, en: 2, nf: "yuz" }, { t: `Karışım ${ISI}`, en: 2, nf: "isi", b: 1 }],
       kir.map(d => [hf ? fmtDateTR(d.tarih) : d.week, hf && !d.kantarVar ? VG : d.kantarTon, hf && !d.kantarVar ? "-" : d.tir, hf && !d.sahaVar ? VG : d.sahaTon, d.parti || "-", d.nem, d.aid]),
       ["TOPLAM / ORT.", top(kir, d => d.kantarTon), top(kir, d => d.tir), top(kir, d => d.sahaTon), top(kir, d => d.parti), ag(d => d.nem, d => d.sahaTon > 0 ? d.sahaTon : (d.days || 1)), ag(d => d.aid, d => d.sahaTon > 0 ? d.sahaTon : (d.days || 1))]);
     const mo = f => { const v = weightedAvg(rd.matSummary, f, m => m.ton); return v == null ? "-" : v; };
-    ciz("malzeme")(`${bno(rd, "malzeme")}MALZEME BAZLI TEDARİK (firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ""})`, [{ t: "Malzeme", en: 4, b: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Ton (firesiz)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 1, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
+    ciz("malzeme")(`${bno(rd, "malzeme")}MALZEME BAZLI TEDARİK (firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ""})`, [{ t: "Malzeme", en: 4, b: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Kg (firesiz)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 1, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       rd.matSummary.map(m => [m.malzeme, m.cnt, m.ton, m.sharePct, m.nem, m.aid]), ["TOPLAM / AĞIR. ORT.", top(rd.matSummary, m => m.cnt), rd.totKantarTon, 100, mo(m => m.nem), mo(m => m.aid)], (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
   }
-  if (rd.icSahaPeriod.length) ciz("icsaha")("İÇ SAHA · KIRILMIŞ MALZEME (dış yakıt toplamına girmez)", [{ t: "Araç / Plaka", en: 2, b: 1 }, { t: "Malzeme", en: 4 }, { t: "Çıkış yeri", en: 3 }, { t: "Sefer", en: 1, nf: "t", topla: 1 }, { t: "Ton", en: 2, nf: "t2", b: 1, topla: 1 }],
+  if (rd.icSahaPeriod.length) ciz("icsaha")("İÇ SAHA · KIRILMIŞ MALZEME (dış yakıt toplamına girmez)", [{ t: "Araç / Plaka", en: 2, b: 1 }, { t: "Malzeme", en: 4 }, { t: "Çıkış yeri", en: 3 }, { t: "Sefer", en: 1, nf: "t", topla: 1 }, { t: "Net (kg)", en: 2, nf: "t2", b: 1, topla: 1 }],
     rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, x.kg / 1000]), ["TOPLAM", "", "", rd.icSahaPeriod.length, rd.totIcSahaTon]);
   if (gunluk) {
     const lb = labBirlesik(rd);
@@ -5339,16 +5357,16 @@ function raporSayfasi(rd, burn) {
   if (!gunluk) { const o = odunTablosu(rd), bs = odunBaslik(o); ciz("odun")(`${bno(rd, "odun")}KIRILACAK ODUN`, bs.map((x, i) => i ? { t: x, en: 2, nf: "t1", b: i === 4 } : { t: x, en: 4, b: 1 }), o.rows, ["TOPLAM", ...o.top.map(v => v ?? "-")]); if (gor(rd, "odun")) { ekle([[o.alt, 12, { pt: 9, renk: RENK.gri, sar: 1 }]], 26); bosluk(); } }
   let yer = null;
   if (gunluk) { const R = rd.stock.tRows, T = stokTopla(R);
-    ciz("stok")(`${bno(rd, "stok")}STOK DURUMU (${stokTarihi(rd)} kapanışı)`, [{ t: "Malzeme", en: 3, b: 1 }, { t: "Son Sayım (t)", en: 2, nf: "t" }, { t: "Sayım Günü", en: 1 }, { t: "Sonradan Gelen (t)", en: 2, nf: "t1" }, { t: "Karıştırılan (t)", en: 2, nf: "t1" }, { t: "Anlık Stok (t)", en: 2, nf: "t", b: 1 }],
+    ciz("stok")(`${bno(rd, "stok")}STOK DURUMU (${stokTarihi(rd)} kapanışı)`, [{ t: "Malzeme", en: 3, b: 1 }, { t: "Son Sayım (kg)", en: 2, nf: "t1" }, { t: "Sayım Günü", en: 1 }, { t: "Sonradan Gelen (kg)", en: 2, nf: "t1" }, { t: "Karıştırılan (kg)", en: 2, nf: "t1" }, { t: "Anlık Stok (kg)", en: 2, nf: "t1", b: 1 }],
       R.map(x => ({ h: [x.malzeme, x.deger, fmtDateTR(x.tar), x.gelen || "-", x.haftalik ? "-" : (x.kullanilan || "-"), x.haftalik ? HAFTALIK_YAZI : x.anlik], dolgu: x.haftalik ? "FFFFFAF0" : "FFF1FAF6" })), ["TOPLAM (anlık izlenenler)", T.deger, " ", T.gelen, T.kullanilan, T.anlik], "Stok verisi yok");
   } else {
   const st = sortStockDesc((gunluk ? rd.stock.gRows : rd.stock.wRows).filter(stokGoster)), tS = top(st, r => r.anlik);
-  yer = ciz("stok")(`${bno(rd, "stok")}${gunluk ? "MEVCUT STOK" : "DÖNEM SONU STOK"} (${stokTarihi(rd)} kapanışı)`, [{ t: "Malzeme", en: 5, b: 1 }, { t: "Stok (t)", en: 3, nf: "t", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: "Son gün farkı (t)", en: 2, nf: "fark" }],
+  yer = ciz("stok")(`${bno(rd, "stok")}${gunluk ? "MEVCUT STOK" : "DÖNEM SONU STOK"} (${stokTarihi(rd)} kapanışı)`, [{ t: "Malzeme", en: 5, b: 1 }, { t: "Stok (kg)", en: 3, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: "Son gün farkı (kg)", en: 2, nf: "fark" }],
     st.map(r => [r.malzeme, r.anlik, tS ? r.anlik / tS * 100 : 0, r.deltaSon || 0]), ["TOPLAM", tS, 100, top(st, r => r.deltaSon)], "Stok verisi yok");
   if (yer) barlar.push(`F${yer.ilk}:F${yer.son}`);
   }
   const ara = (rd.stock.gAra || []);
-  if (!gunluk && ara.length) ciz("stok")("ARA STOK (toplama girmez)", [{ t: "Kalem", en: 5, b: 1 }, { t: "Stok (t)", en: 3, nf: "t", b: 1 }, { t: "", en: 4 }], ara.map(a => [a.malzeme, a.anlik, " "]), null);
+  if (!gunluk && ara.length) ciz("stok")("ARA STOK (toplama girmez)", [{ t: "Kalem", en: 5, b: 1 }, { t: "Stok (kg)", en: 3, nf: "t1", b: 1 }, { t: "", en: 4 }], ara.map(a => [a.malzeme, a.anlik, " "]), null);
   if (!gunluk) ciz("lab")(`${bno(rd, "lab")}LAB – KANTAR EŞLEŞMESİ (${eslesmeOzet(rd)})`, [{ t: "Analiz", en: 1 }, { t: "Kantar Fişi", en: 1, b: 1 }, { t: "Geliş", en: 1 }, { t: "Tedarikçi", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Kantar (kg)", en: 1, nf: "t" }, { t: "Eşleşme", en: 1 }],
     eslesmeSatirlari(rd).map(x => ({ h: [x.ana, /^\d+$/.test(x.fis) ? Number(x.fis) : x.fis, x.gelis, x.ted, x.malz, yv(x.nem, 1), yv(x.isi, 0), x.kg || "-", x.es], dolgu: x.tah ? "FFFFF7EA" : null })), null, "Lab: veri gelmedi");
   ekle([["Tonajlar firesiz kantar netidir. Alt ısıl değerler orijinal bazdadır (kcal/kg). " + (rd.cikti ? "" : "Ham kayıtlar sonraki sayfalardadır; panele geri yükleme onlardan yapılır."), 12, { pt: 8, renk: RENK.gri, sar: 1 }]], 24);
@@ -6601,7 +6619,7 @@ async function exportReportPdf() {
       parts.push(cnt > 1 ? `${labels.get(k)} (${cnt} fiş)` : labels.get(k));
     });
     let txt = parts.join(" · ");
-    if (g.fireKgTot > 0) txt += ` (~${fmtTR(g.fireKgTot / 1000, 1)} t)`;
+    if (g.fireKgTot > 0) txt += ` (~${kgT(g.fireKgTot / 1000)} kg)`;
     return txt || "-";
   };
 
@@ -6614,12 +6632,12 @@ async function exportReportPdf() {
     const cols = includeAra
       ? [
           { t: "Kalem", w: 58, bold: true },
-          { t: "Stok (t)", w: 22, align: "right", bold: true },
+          { t: "Stok (kg)", w: 22, align: "right", bold: true },
           { t: "Pay %", w: 20, align: "right" }
         ]
       : [
           { t: "Malzeme", w: 46, bold: true },
-          { t: "Anlık (t)", w: 18, align: "right", bold: true },
+          { t: "Anlık (kg)", w: 18, align: "right", bold: true },
           { t: "Pay %", w: 18, align: "right" },
           { t: "Son Gün Δ", w: 18, align: "right", color: v => {
             const s = String(v);
@@ -6629,18 +6647,18 @@ async function exportReportPdf() {
     const rows = stRows.map(r => {
       const pct = totSt > 0 ? (r.anlik / totSt) * 100 : 0;
       return includeAra
-        ? { cells: [stokEksi(r.anlik) ? `${r.malzeme} (eksi)` : r.malzeme, fmtTR(r.anlik, 0), `%${fmtTR(pct, 1)}`], barVal: r.anlik }
-        : { cells: [stokEksi(r.anlik) ? `${r.malzeme} (eksi)` : r.malzeme, fmtTR(r.anlik, 0), `%${fmtTR(pct, 1)}`, `${r.deltaSon > 0 ? "+" : ""}${fmtTR(r.deltaSon, 1)}`], barVal: r.anlik };
+        ? { cells: [stokEksi(r.anlik) ? `${r.malzeme} (eksi)` : r.malzeme, kgT(r.anlik), `%${fmtTR(pct, 1)}`], barVal: r.anlik }
+        : { cells: [stokEksi(r.anlik) ? `${r.malzeme} (eksi)` : r.malzeme, kgT(r.anlik), `%${fmtTR(pct, 1)}`, `${r.deltaSon > 0 ? "+" : ""}${kgT(r.deltaSon)}`], barVal: r.anlik };
     });
     const tot = includeAra
-      ? (stRows.length ? ["TOPLAM", fmtTR(totSt, 0), "%100,0"] : null)
-      : (stRows.length ? ["TOPLAM", fmtTR(totSt, 0), "%100,0", `${totDelta > 0 ? "+" : ""}${fmtTR(totDelta, 1)}`] : null);
+      ? (stRows.length ? ["TOPLAM", kgT(totSt), "%100,0"] : null)
+      : (stRows.length ? ["TOPLAM", kgT(totSt), "%100,0", `${totDelta > 0 ? "+" : ""}${kgT(totDelta)}`] : null);
     if (includeAra && tot) {
       rows.push({ bg: "#e8f5ee", borderTop: "#0d5c46", borderBottom: "#0d5c46", cells: tot.map((t, i) => ({ text: t, bold: true, color: "#0d5c46", align: i > 0 ? "right" : "left" })) });
     }
     if (includeAra && rd.stock.gAra && rd.stock.gAra.length) {
       rd.stock.gAra.forEach(a => {
-        rows.push({ bg: "#f4f8fb", cells: [{ text: `${a.malzeme} (Ara)`, bold: false, color: "#334155" }, fmtTR(a.anlik, 0), { text: "-", color: "#94a3b8" }] });
+        rows.push({ bg: "#f4f8fb", cells: [{ text: `${a.malzeme} (Ara)`, bold: false, color: "#334155" }, kgT(a.anlik), { text: "-", color: "#94a3b8" }] });
       });
     }
     return { title, cols, rows, tot: includeAra ? null : tot, maxSt };
@@ -6652,15 +6670,15 @@ async function exportReportPdf() {
   if (rd.mode === "daily") {
     const gO = gor(rd, "ozet"), gS = gor(rd, "saha"), iki = gO && gS;
     const leftW = iki ? Math.floor(CW * 0.47) : CW, rightGap = 14, rightW = iki ? CW - leftW - rightGap : CW, rightX = iki ? M + leftW + rightGap : M;
-    const sumCols = [{ t: "Metrik", w: 38, bold: true, color: () => "#475569" }, { t: "Değer", w: 62, wrap: true }];
+    const sumCols = [{ t: "Metrik", w: 39, bold: true, color: () => "#475569" }, { t: "Değer", w: 31 }, { t: "", w: 30, align: "right" }];
     const sumRows = [
-      ["Dış Yakıt (Firesiz Net)", { text: rd.kantarVar ? `${fmtTR(rd.totKantarTon, 2)} t (${rd.kPeriod.length} kamyon)` : "veri gelmedi", bold: true, color: rd.kantarVar ? "#0d5c46" : "#92400e" }],
-      ["Uzay Çatıya Çekilen (İç)", rd.kantarVar ? `${fmtTR(rd.totIcSahaTon, 2)} t (${rd.icSahaPeriod.length} sefer · kırılmış)` : "veri gelmedi"],
-      ["Saha İmalatı (Dün 00–24)", !sRowDay ? "veri gelmedi" : (rd.totSahaTon > 0 ? `${fmtTR(rd.totSahaTon, 1)} t (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : "Karışım yapılmadı")],
+      ["Dış Yakıt (Firesiz Net)", { text: rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : "veri gelmedi", bold: true, color: rd.kantarVar ? "#0d5c46" : "#92400e" }],
+      ["Uzay Çatıya Çekilen (İç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer · kırılmış)` : "veri gelmedi"],
+      ["Saha İmalatı (Dün 00–24)", !sRowDay ? "veri gelmedi" : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : "Karışım yapılmadı")],
       ["Karışım · Orij. Bazda Alt Isıl", { text: rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok", bold: true, color: "#0d5c46" }],
       ["Karışım · Toplam Nem", { text: rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok", bold: true }],
       ["Lab Analizleri", !rd.labVar ? "veri gelmedi" : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
-    ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha", "lab", "lab", "lab"][i]));
+    ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha", "lab", "lab", "lab"][i])).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
     const dailyPieParts = (() => {
       if (!sRowDay || !(sRowDay.toplamKg > 0)) return [];
       const compMap = [
@@ -6687,7 +6705,7 @@ async function exportReportPdf() {
       () => gO && drawTable("Dönem & Yakım Özeti", sumCols, sumRows, null, M, leftW, { rowH: 25, padY: 4, fontSize: 10.6, noAutoBreak: true, afterGap: 0 }),
       () => {
         if (!gS) return;
-        drawSec(`Saha İmalatı · Dün 00–24 (${fmtDateTR(rd.sahaDate)}) (${fmtTR(dailyPieTon, 0)} t · ${rd.totSahaParti} parti)`, rightX, rightW);
+        drawSec(`Saha İmalatı · Dün 00–24 (${fmtDateTR(rd.sahaDate)}) (${kgT(dailyPieTon)} kg · ${rd.totSahaParti} parti)`, rightX, rightW);
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(rightX, y, rightW, cardBodyH);
         ctx.strokeStyle = "#cbd5e1";
@@ -6708,10 +6726,10 @@ async function exportReportPdf() {
           });
           ctx.beginPath(); ctx.arc(pcx, pcy, pr * 0.54, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
           ctx.textAlign = "center";
-          ctx.fillStyle = "#0f172a"; setFont(14, 800);
-          ctx.fillText(`${fmtTR(dailyPieTon, 0)} t`, pcx, pcy + 2);
+          ctx.fillStyle = "#0f172a"; setFont(11, 800);
+          ctx.fillText(kgT(dailyPieTon), pcx, pcy + 1);
           ctx.fillStyle = "#64748b"; setFont(8.8, 600);
-          ctx.fillText(`${rd.totSahaParti} parti`, pcx, pcy + 14);
+          ctx.fillText("kg", pcx, pcy + 11);
           ctx.textAlign = "left";
 
           // Tight readable legend right next to donut
@@ -6724,7 +6742,7 @@ async function exportReportPdf() {
             ctx.fillStyle = piePalette[i % piePalette.length];
             ctx.fillRect(lx, ly - 8, 10, 10);
             ctx.fillStyle = "#1e293b"; setFont(11, 600);
-            const valStr = `${fmtTR(p.ton != null ? p.ton : (dailyPieTon * p.pct / 100), 0)} t (%${fmtTR(p.pct, 0)})`;
+            const valStr = `${kgT(p.ton != null ? p.ton : (dailyPieTon * p.pct / 100))} kg (%${fmtTR(p.pct, 0)})`;
             const vw = ctx.measureText(valStr).width;
             ctx.fillText(clipText(p.lbl, Math.max(60, lw - vw - 22)), lx + 16, ly + 0.5);
             ctx.textAlign = "right";
@@ -6743,7 +6761,7 @@ async function exportReportPdf() {
           const sy = y + cardBodyH - 30;
           ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 0.8;
           ctx.beginPath(); ctx.moveTo(rightX + 10, sy); ctx.lineTo(rightX + rightW - 10, sy); ctx.stroke();
-          const vTxt = `Vardiyalar (${fmtDateTR(sRowDay.tarih)}): 00–08 (Gece) ${sRowDay.v3 || "-"} · 08–16 (Gündüz) ${sRowDay.v1 || "-"} · 16–24 (Paşa) ${sRowDay.v2 || "-"}${sRowDay.alan ? ` · ${sRowDay.alan}` : ""}${sRowDay.misirBalyasiKg ? ` · Mısır Balyası: ${fmtTR(sRowDay.misirBalyasiKg / 1000, 1)} t` : ""}`;
+          const vTxt = `Vardiyalar (${fmtDateTR(sRowDay.tarih)}): 00–08 (Gece) ${sRowDay.v3 || "-"} · 08–16 (Gündüz) ${sRowDay.v1 || "-"} · 16–24 (Paşa) ${sRowDay.v2 || "-"}${sRowDay.alan ? ` · ${sRowDay.alan}` : ""}${sRowDay.misirBalyasiKg ? ` · Mısır Balyası: ${kgT(sRowDay.misirBalyasiKg / 1000)} kg` : ""}`;
           const vLines = wrapLines(vTxt, rightW - 22, 9.7, 600);
           ctx.fillStyle = "#475569"; setFont(9.7, 600);
           vLines.slice(0, 2).forEach((ln, li) => ctx.fillText(ln, rightX + 12, sy + 13 + li * 11));
@@ -6758,14 +6776,14 @@ async function exportReportPdf() {
       { t: "Malzeme", w: 22, bold: true },
       { t: "Tedarikçi", w: 22 },
       { t: "Tır", w: 7, align: "right" },
-      { t: "Ton (Firesiz)", w: 13, align: "right", bold: true },
+      { t: "Kg (Firesiz)", w: 13, align: "right", bold: true },
       { t: "Fire / Not", w: 36, wrap: true }
     ], rd.kSummary.map(g => [
-      g.malzeme, g.tedarikci, g.cnt, fmtTR(g.ton, 2),
+      g.malzeme, g.tedarikci, g.cnt, kgT(g.ton),
       { text: cleanFireSummary(g), color: g.fires && g.fires.length ? "#8a5a00" : "#64748b", size: 9.8, wrap: true }
     ]), rd.kSummary.length ? {
       spans: [2, 1, 1, 1],
-      cells: ["TOPLAM", { text: rd.kSummary.reduce((s, g) => s + g.cnt, 0), align: "right" }, { text: fmtTR(rd.totKantarTon, 2), align: "right" }, rd.fireFis ? `${rd.fireFis} fişte fire var` : "-"]
+      cells: ["TOPLAM", { text: rd.kSummary.reduce((s, g) => s + g.cnt, 0), align: "right" }, { text: kgT(rd.totKantarTon), align: "right" }, rd.fireFis ? `${rd.fireFis} fişte fire var` : "-"]
     } : null, M, CW, { emptyText: rd.kantarVar ? "Yakıt aracı gelmedi" : "Kantar: veri gelmedi", rowH: 22, padY: 4 });
 
     // 2. Kantar Fişleri
@@ -6795,19 +6813,18 @@ async function exportReportPdf() {
 
     // İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen)
     if (rd.icSahaPeriod.length) {
-      ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${fmtTR(rd.totIcSahaTon, 2)} t · ${rd.icSahaPeriod.length} sefer)`, [
+      ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)`, [
         { t: "Araç / Plaka", w: 17, bold: true },
         { t: "Malzeme", w: 28 },
         { t: "Çıkış Yeri", w: 25 },
         { t: "Sefer", w: 8, align: "right" },
-        { t: "Net (kg)", w: 12, align: "right", bold: true },
-        { t: "Ton", w: 10, align: "right" }
+        { t: "Net (kg)", w: 22, align: "right", bold: true }
       ], rd.icSahaByPlate.map(x => ({
         bg: "#f8fafc",
-        cells: [x.plaka, x.malzeme, { text: x.yer, color: "#475569" }, x.cnt, fmtTR(x.kg, 0), fmtTR(x.kg / 1000, 2)]
+        cells: [x.plaka, x.malzeme, { text: x.yer, color: "#475569" }, x.cnt, fmtTR(x.kg, 0)]
       })), {
-        spans: [3, 1, 1, 1],
-        cells: [{ text: "TOPLAM İÇ TAŞIMA", note: "(Dış yakıt toplamına dahil edilmez)" }, { text: rd.icSahaPeriod.length, align: "right" }, { text: fmtTR(rd.totIcSahaKg, 0), align: "right" }, { text: fmtTR(rd.totIcSahaTon, 2), align: "right" }]
+        spans: [3, 1, 1],
+        cells: [{ text: "TOPLAM İÇ TAŞIMA", note: "(Dış yakıt toplamına dahil edilmez)" }, { text: rd.icSahaPeriod.length, align: "right" }, { text: fmtTR(rd.totIcSahaKg, 0), align: "right" }]
       }, M, CW, { secColor: "#334155", rowH: 22, padY: 4 });
     }
 
@@ -6830,26 +6847,26 @@ async function exportReportPdf() {
     ] })), null, M, CW, { emptyText: lb.bos, rowH: 22, padY: 3.5, fontSize: 10.1, afterGap: 12 });
 
     const tR = rd.stock.tRows, tT = stokTopla(tR), ye = "#0d5c46";
-    ciz("stok")(`${bno(rd, "stok")}Stok Durumu (${stokTarihi(rd)} kapanışı)`, [{ t: "Malzeme", w: 30, bold: true }, { t: "Son Sayım (t)", w: 14, align: "right" }, { t: "Sayım Günü", w: 13, align: "right", color: () => "#64748b" }, { t: "Sonradan Gelen (t)", w: 16, align: "right" }, { t: "Karıştırılan (t)", w: 13, align: "right" }, { t: "Anlık Stok (t)", w: 14, align: "right" }],
+    ciz("stok")(`${bno(rd, "stok")}Stok Durumu (${stokTarihi(rd)} kapanışı)`, [{ t: "Malzeme", w: 30, bold: true }, { t: "Son Sayım (kg)", w: 14, align: "right" }, { t: "Sayım Günü", w: 13, align: "right", color: () => "#64748b" }, { t: "Sonradan Gelen (kg)", w: 16, align: "right" }, { t: "Karıştırılan (kg)", w: 13, align: "right" }, { t: "Anlık Stok (kg)", w: 14, align: "right" }],
       tR.map(x => x.haftalik
-        ? { bg: "#fffaf0", cells: [x.malzeme, { text: fmtTR(x.deger, 0), bold: true }, fmtDateTR(x.tar), x.gelen ? fmtTR(x.gelen, 1) : "-", "-", { text: HAFTALIK_YAZI, color: "#92600a" }] }
-        : { bg: "#f1faf6", cells: [{ text: x.malzeme + (stokEksi(x.anlik) ? " (eksi)" : ""), bold: true, color: stokEksi(x.anlik) ? "#b91c1c" : "#0f172a" }, fmtTR(x.deger, 0), fmtDateTR(x.tar), x.gelen ? fmtTR(x.gelen, 1) : "-", x.kullanilan ? fmtTR(x.kullanilan, 1) : "-", { text: fmtTR(x.anlik, 0), bold: true, color: stokEksi(x.anlik) ? "#b91c1c" : ye }] }).map(r => ({ ...r, cells: r.cells.map((c, i) => ({ ...(typeof c === "object" ? c : { text: String(c), bold: i === 0, color: i === 2 ? "#64748b" : "#0f172a" }), align: i ? "right" : "left", size: 12.5 })) })),
-      ["TOPLAM (anlık izlenenler)", fmtTR(tT.deger, 0), "", fmtTR(tT.gelen, 1), fmtTR(tT.kullanilan, 1), fmtTR(tT.anlik, 0)], M, CW, { rowH: 31, padY: 5, emptyText: "Stok verisi yok", keepTogether: true });
+        ? { bg: "#fffaf0", cells: [x.malzeme, { text: kgT(x.deger), bold: true }, fmtDateTR(x.tar), x.gelen ? kgT(x.gelen) : "-", "-", { text: HAFTALIK_YAZI, color: "#92600a" }] }
+        : { bg: "#f1faf6", cells: [{ text: x.malzeme + (stokEksi(x.anlik) ? " (eksi)" : ""), bold: true, color: stokEksi(x.anlik) ? "#b91c1c" : "#0f172a" }, kgT(x.deger), fmtDateTR(x.tar), x.gelen ? kgT(x.gelen) : "-", x.kullanilan ? kgT(x.kullanilan) : "-", { text: kgT(x.anlik), bold: true, color: stokEksi(x.anlik) ? "#b91c1c" : ye }] }).map(r => ({ ...r, cells: r.cells.map((c, i) => ({ ...(typeof c === "object" ? c : { text: String(c), bold: i === 0, color: i === 2 ? "#64748b" : "#0f172a" }), align: i ? "right" : "left", size: 12.5 })) })),
+      ["TOPLAM (anlık izlenenler)", kgT(tT.deger), "", kgT(tT.gelen), kgT(tT.kullanilan), kgT(tT.anlik)], M, CW, { rowH: 31, padY: 5, emptyText: "Stok verisi yok", keepTogether: true });
   } else {
     // Weekly & Monthly full parity
     const burn = computePeriodBurnedBreakdown(rd);
-    ciz("karisim")(`${rd.mode === "weekly" ? "Haftalık" : "Aylık"} Karıştırılan Yakıt (${fmtTR(burn.burnedTon, 0)} t · ${rd.totSahaParti} parti)`, [
+    ciz("karisim")(`${rd.mode === "weekly" ? "Haftalık" : "Aylık"} Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [
       { t: "Bileşen", w: 25, bold: true },
-      { t: "Karıştırılan (t)", w: 14, align: "right", bold: true },
+      { t: "Karıştırılan (kg)", w: 14, align: "right", bold: true },
       { t: "Pay %", w: 9, align: "right" },
       { t: "Ort. Toplam Nem", w: 18, align: "right" },
       { t: "Ort. Orijinal Bazda Alt Isıl", w: 26, align: "right", bold: true }
     ], burn.rows.map(r => [
-      r.lbl, fmtTR(r.yakilanTon, 1), `%${fmtTR(r.pct, 1)}`,
+      r.lbl, kgT(r.yakilanTon), `%${fmtTR(r.pct, 1)}`,
       r.nem != null ? `%${fmtTR(r.nem, 1)}` : "-",
       r.aid != null ? isilYaz(r.aid) : "-"
     ]), [
-      "TOPLAM / ORT.", `${fmtTR(burn.burnedTon, 1)} t`, "%100",
+      "TOPLAM / ORT.", `${kgT(burn.burnedTon)} kg`, "%100",
       rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "-",
       rd.avgKarAid != null ? isilYaz(rd.avgKarAid) : "-"
     ], M, CW, { rowH: 23, padY: 4, emptyText: "Dönem içinde karıştırma kaydı yok" });
@@ -6859,20 +6876,20 @@ async function exportReportPdf() {
       const dAvgNem = weightedAvg(rd.dailyBreakdown, d => d.nem, d => d.sahaTon > 0 ? d.sahaTon : 1);
       ciz("ritim")(`${bno(rd, "ritim")}Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)`, [
         { t: "Tarih", w: 18, bold: true },
-        { t: "Dış Yakıt (t)", w: 14, align: "right" },
+        { t: "Dış Yakıt (kg)", w: 14, align: "right" },
         { t: "Tır", w: 9, align: "right" },
-        { t: "Saha İmalat (t)", w: 16, align: "right" },
+        { t: "Saha İmalat (kg)", w: 16, align: "right" },
         { t: "Parti", w: 10, align: "right" },
         { t: "Karışım Orijinal Bazda Alt Isıl", w: 24, align: "right", bold: true },
         { t: "Toplam Nem", w: 14, align: "right" }
       ], rd.dailyBreakdown.map(d => [
-        fmtDateTR(d.tarih), d.kantarVar ? fmtTR(d.kantarTon, 1) : "veri gelmedi", d.kantarVar ? d.tir : "-", d.sahaVar ? fmtTR(d.sahaTon, 1) : "veri gelmedi", d.parti || "-",
+        fmtDateTR(d.tarih), d.kantarVar ? kgT(d.kantarTon) : "veri gelmedi", d.kantarVar ? d.tir : "-", d.sahaVar ? kgT(d.sahaTon) : "veri gelmedi", d.parti || "-",
         d.aid ? isilYaz(d.aid) : "-", d.nem ? `%${fmtTR(d.nem, 1)}` : "-"
       ]), [
         "TOPLAM / ORT.",
-        fmtTR(rd.dailyBreakdown.reduce((s, d) => s + d.kantarTon, 0), 1),
+        kgT(rd.dailyBreakdown.reduce((s, d) => s + d.kantarTon, 0)),
         rd.dailyBreakdown.reduce((s, d) => s + d.tir, 0),
-        fmtTR(rd.dailyBreakdown.reduce((s, d) => s + d.sahaTon, 0), 1),
+        kgT(rd.dailyBreakdown.reduce((s, d) => s + d.sahaTon, 0)),
         rd.dailyBreakdown.reduce((s, d) => s + (d.parti || 0), 0),
         dAvgAid != null ? isilYaz(dAvgAid) : "-",
         dAvgNem != null ? `%${fmtTR(dAvgNem, 1)}` : "-"
@@ -6883,20 +6900,20 @@ async function exportReportPdf() {
       ciz("ritim")(`${bno(rd, "ritim")}Aylık Hafta Bazlı Trend`, [
         { t: "Hafta", w: 18, bold: true },
         { t: "Gün", w: 9, align: "right" },
-        { t: "Dış Yakıt (t)", w: 15, align: "right" },
+        { t: "Dış Yakıt (kg)", w: 15, align: "right" },
         { t: "Tır", w: 9, align: "right" },
-        { t: "Saha İmalat (t)", w: 16, align: "right" },
+        { t: "Saha İmalat (kg)", w: 16, align: "right" },
         { t: "Karışım Orijinal Bazda Alt Isıl", w: 24, align: "right", bold: true },
         { t: "Toplam Nem", w: 14, align: "right" }
       ], rd.weeklyBreakdown.map(w => [
-        w.week, w.days, fmtTR(w.kantarTon, 1), w.tir, fmtTR(w.sahaTon, 1),
+        w.week, w.days, kgT(w.kantarTon), w.tir, kgT(w.sahaTon),
         w.aid != null ? isilYaz(w.aid) : "-", w.nem != null ? `%${fmtTR(w.nem, 1)}` : "-"
       ]), [
         "TOPLAM / ORT.",
         rd.weeklyBreakdown.reduce((s, w) => s + w.days, 0),
-        fmtTR(rd.weeklyBreakdown.reduce((s, w) => s + w.kantarTon, 0), 1),
+        kgT(rd.weeklyBreakdown.reduce((s, w) => s + w.kantarTon, 0)),
         rd.weeklyBreakdown.reduce((s, w) => s + w.tir, 0),
-        fmtTR(rd.weeklyBreakdown.reduce((s, w) => s + w.sahaTon, 0), 1),
+        kgT(rd.weeklyBreakdown.reduce((s, w) => s + w.sahaTon, 0)),
         wAvgAid != null ? isilYaz(wAvgAid) : "-",
         wAvgNem != null ? `%${fmtTR(wAvgNem, 1)}` : "-"
       ], M, CW, { rowH: 22, padY: 3.5 });
@@ -6907,33 +6924,33 @@ async function exportReportPdf() {
     ciz("malzeme")(`${bno(rd, "malzeme")}Malzeme Bazlı ${rd.mode === "weekly" ? "Haftalık" : "Aylık"} Tedarik Özeti (Firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ""})`, [
       { t: "Malzeme", w: 25, bold: true },
       { t: "Tır", w: 8, align: "right" },
-      { t: "Ton", w: 12, align: "right", bold: true },
+      { t: "Kg", w: 12, align: "right", bold: true },
       { t: "Pay %", w: 9, align: "right" },
       { t: "Ort. Toplam Nem", w: 18, align: "right" },
       { t: "Ort. Orijinal Bazda Alt Isıl", w: 26, align: "right", bold: true }
     ], rd.matSummary.map(m => [
-      m.malzeme, m.cnt, fmtTR(m.ton, 1), `%${fmtTR(m.sharePct, 1)}`,
+      m.malzeme, m.cnt, kgT(m.ton), `%${fmtTR(m.sharePct, 1)}`,
       m.nem != null ? `%${fmtTR(m.nem, 1)}` : "-",
       m.aid != null ? isilYaz(m.aid) : "-"
     ]), rd.matSummary.length ? [
       "TOPLAM / AĞIR. ORT.",
       rd.matSummary.reduce((s, m) => s + m.cnt, 0),
-      fmtTR(rd.totKantarTon, 1), "%100,0",
+      kgT(rd.totKantarTon), "%100,0",
       mAvgNem != null ? `%${fmtTR(mAvgNem, 1)}` : "-",
       mAvgAid != null ? isilYaz(mAvgAid) : "-"
     ] : null, M, CW, { rowH: 22, padY: 3.5 });
 
     if (rd.icSahaPeriod.length) {
-      ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${fmtTR(rd.totIcSahaTon, 2)} t · ${rd.icSahaPeriod.length} sefer)`, [
+      ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)`, [
         { t: "Araç / Plaka", w: 18, bold: true }, { t: "Malzeme", w: 28 }, { t: "Çıkış Yeri", w: 24 },
-        { t: "Sefer", w: 8, align: "right" }, { t: "Net (kg)", w: 12, align: "right", bold: true }, { t: "Ton", w: 10, align: "right" }
-      ], rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, fmtTR(x.kg, 0), fmtTR(x.kg / 1000, 2)]), {
-        spans: [3, 1, 1, 1],
-        cells: [{ text: "TOPLAM İÇ TAŞIMA", note: "(Dış yakıt toplamına dahil edilmez)" }, { text: rd.icSahaPeriod.length, align: "right" }, { text: fmtTR(rd.totIcSahaKg, 0), align: "right" }, { text: fmtTR(rd.totIcSahaTon, 2), align: "right" }]
+        { t: "Sefer", w: 8, align: "right" }, { t: "Net (kg)", w: 22, align: "right", bold: true }
+      ], rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, fmtTR(x.kg, 0)]), {
+        spans: [3, 1, 1],
+        cells: [{ text: "TOPLAM İÇ TAŞIMA", note: "(Dış yakıt toplamına dahil edilmez)" }, { text: rd.icSahaPeriod.length, align: "right" }, { text: fmtTR(rd.totIcSahaKg, 0), align: "right" }]
       }, M, CW, { secColor: "#334155", rowH: 22, padY: 4 });
     }
 
-    { const o = odunTablosu(rd), s = v => v == null ? "-" : fmtTR(v, 1);
+    { const o = odunTablosu(rd), s = kgT;
       ciz("odun")(`${bno(rd, "odun")}Kırılacak Odun`, odunBaslik(o).map((x, i) => i ? { t: x, w: 17, align: "right", bold: i === 4 } : { t: x, w: 32, bold: true }),
         [...o.rows.map(r => [r[0], ...r.slice(1).map(s)]), { bg: "#e8f5ee", cells: ["TOPLAM", ...o.top.map(s)].map((x, i) => ({ text: x, bold: true, color: "#0d5c46", align: i ? "right" : "left" })) }, { spans: [5], cells: [{ text: o.alt, size: 9.6, color: "#475569", wrap: true }] }], null, M, CW, { rowH: 21, padY: 3.5 }); }
     const stSpec = buildStockTableArgs(`${bno(rd, "stok")}Dönem Sonu Stok Özeti `, true);

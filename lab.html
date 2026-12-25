@@ -241,7 +241,8 @@
     table.log-tbl { font-size: 11px; }
     table.log-tbl th, table.log-tbl td { padding: 4px 3px; }
     .log-sub { font-size: 10px; line-height: 1.25; }
-    .rec-acts { display: grid; grid-template-columns: 1fr auto; gap: 3px; width: 82px; margin-left: auto; }
+    .rec-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 88px; margin-left: auto; }
+    .rec-acts .btn-danger { grid-column: 1 / -1; min-height: 28px !important; }
     .rec-acts .btn { min-height: 34px; padding: 4px 5px; font-size: 11px; text-align: center; white-space: nowrap; }
     .toast { left: 12px; right: 12px; bottom: 16px; text-align: center; padding: 11px 14px; font-size: 14px; }
   }
@@ -302,7 +303,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     <img id="shareCardImg" class="card-img" alt="Pir Lab Gün Sonu Raporu">
     <div class="overlay-tip" id="shareOverlayTip"></div>
     <div style="display:flex; gap:8px;">
-      <button type="button" class="btn btn-primary" style="flex:1.65; padding:11px 10px; font-size:13.5px;" onclick="saveAndCopyCardBlob()">Fotoğraflara Kaydet ve Kopyala</button>
+      <button type="button" class="btn btn-primary" id="shareMainBtn" style="flex:1.65; padding:11px 10px; font-size:13.5px;" onclick="paylasTikla()">Fotoğraflara Kaydet ve Kopyala</button>
       <button type="button" class="btn btn-sec" style="flex:0.65; padding:11px 12px; font-size:14px;" onclick="closeShareOverlay()">Kapat</button>
     </div>
   </div>
@@ -2125,6 +2126,7 @@ function renderLog() {
       <td class="num" style="vertical-align:middle;"><b>${isilYaz(r.alt)}</b></td>
       <td style="vertical-align:middle;">
         <div class="rec-acts">
+          <button class="btn btn-primary" onclick="openCard(${r.id})">Kart</button>
           <button class="btn btn-sec" style="background:#fef9e7;color:#7e5109;" onclick="editRecord(${r.id})">Düz.</button>
           <button class="btn btn-danger" onclick="deleteRecord(${r.id})" title="Sil">×</button>
         </div>
@@ -2250,7 +2252,7 @@ function buildTaggedPng(canvas, meta) {
   const bin = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
   const raw = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
-  return { dataUrl, blob: new Blob([embedPngMetadata(raw, "PirBackup", meta)], { type: "image/png" }) };
+  return { dataUrl, blob: new Blob([meta ? embedPngMetadata(raw, "PirBackup", meta) : raw], { type: "image/png" }) };
 }
 function appendQrStrip(srcCanvas, meta, labelText) {
   if (!window.PirQR || !srcCanvas) return srcCanvas;
@@ -2557,7 +2559,104 @@ function renderDayReportCanvas(records, dayIso) {
   ctx.textAlign = "left";
   return canvas;
 }
+/* ========== TEK ANALİZ KARTI (QR'sız; panel okumaz, yalnız paylaşmak için) ========== */
+let kartModu = false;
+function paylasDugmesi(kart) { kartModu = kart; document.getElementById("shareMainBtn").textContent = kart ? "Paylaş (WhatsApp)" : "Fotoğraflara Kaydet ve Kopyala"; }
+// iPhone paylaşım penceresi dokunuşun hemen içinde açılmalı; araya kopyalama girmez
+async function paylasTikla() {
+  if (!kartModu) return saveAndCopyCardBlob();
+  if (!currentPngBlob || pngShareBusy) return;
+  pngShareBusy = true;
+  try {
+    const file = new File([currentPngBlob], currentPngName, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); showToast("Kart paylaşıldı."); }
+      catch (e) { if (!e || e.name !== "AbortError") { downloadPng(currentPngBlob, currentPngName); showToast("Paylaşım açılamadı, kart indirildi."); } }
+    } else { downloadPng(currentPngBlob, currentPngName); showToast("Kart indirildi."); }
+  } finally { pngShareBusy = false; }
+}
+function openCard(id) {
+  const r = loadAll().find(x => x.id === id);
+  if (!r) return;
+  const png = buildTaggedPng(renderCardToCanvas(r), null), kisa = String(r.tur === "Karışım" ? "Karisim" : (r.fisAlan && r.fisAlan !== "-" ? "Fis_" + r.fisAlan : r.malzeme)).replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_");
+  document.getElementById("shareOverlayTitle").textContent = "Analiz Kartı";
+  const badge = document.getElementById("shareStateBadge");
+  badge.textContent = "HAZIR"; badge.className = "draft-pill saved";
+  document.getElementById("shareOverlayTip").innerHTML = "<b>Paylaş</b>’a basın, açılan pencereden <b>WhatsApp</b>’ı seçin. Panel bu karttan veri okumaz; gün sonunda <b>Gün Sonu Raporu</b> yine gönderilir.";
+  document.getElementById("shareCardImg").src = png.dataUrl;
+  currentPngName = `KinikBES_Lab_Kart_${kisa}_${r.anaTar}.png`;
+  currentPngBlob = png.blob;
+  paylasDugmesi(true);
+  document.getElementById("shareOverlay").classList.add("open");
+}
+function renderCardToCanvas(r) {
+  const S = 2, W = 900, padX = 48, innerW = W - padX * 2, gelen = r.tur === "Gelen Malzeme";
+  const FONT = '"Calibri", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+  const NAVY = "#1f3864", LINE = "#b8c4d4", LINE_SOFT = "#dce3ec", TXT = "#111827", MUTED = "#4b5563";
+  const dolu = v => v && v !== "-" ? String(v) : "—", notTxt = (r.not || "").trim() === "-" ? "" : (r.not || "").trim();
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  // Not satırları (uzun not sığana kadar alt satıra iner)
+  ctx.font = `500 16px ${FONT}`;
+  const notlar = [];
+  notTxt.split(/\s+/).filter(Boolean).forEach(k => { const s = notlar.length ? notlar[notlar.length - 1] + " " + k : k; if (notlar.length && ctx.measureText(s).width <= innerW - 28) notlar[notlar.length - 1] = s; else notlar.push(k); });
+  const s1 = gelen
+    ? [["Kantar Fiş No", r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—", "Malzeme", dolu(r.malzeme)], ["Tedarikçi", dolu(r.tedarikci), "Numuneyi Alan", dolu(r.alan)]]
+    : [["Numune", "Karışım", "Stok Alanı", dolu(r.fisAlan)], ["Numuneyi Alan", dolu(r.alan), "", ""]];
+  const res = [["Toplam Nem", `%${fmtTR(r.nem, 1)}`, ""], ["Orijinal Bazda Alt Isıl", isilYaz(r.alt), "kcal/kg"]];
+  const rH1 = 46, rH2 = 66, notH = notlar.length ? 22 + 30 + 20 + notlar.length * 23 : 0;
+  const H = 42 + 98 + 22 + 30 + s1.length * rH1 + 22 + 30 + res.length * rH2 + notH + 60;
+  canvas.width = W * S; canvas.height = H * S; ctx.scale(S, S);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.strokeRect(10, 10, W - 20, H - 20);
+  ctx.fillStyle = NAVY; ctx.fillRect(10, 10, W - 20, 7);
+  const cizgi = (x1, y1, x2, y2, renk = LINE, kal = 1) => { ctx.strokeStyle = renk; ctx.lineWidth = kal; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  const yaz = (s, x, y, renk, font, hiza = "left", en = 0) => { ctx.fillStyle = renk; ctx.font = `${font} ${FONT}`; ctx.textAlign = hiza; let v = String(s); while (en && v.length > 2 && ctx.measureText(v).width > en) v = v.slice(0, -2) + "…"; ctx.fillText(v, x, y); ctx.textAlign = "left"; };
+  let y = 42;
+  if (pirLogoImg.complete && pirLogoImg.naturalWidth > 0) {
+    const o = Math.min(72 / pirLogoImg.naturalWidth, 72 / pirLogoImg.naturalHeight), lw = pirLogoImg.naturalWidth * o, lh = pirLogoImg.naturalHeight * o;
+    ctx.drawImage(pirLogoImg, padX + (72 - lw) / 2, y + (80 - lh) / 2, lw, lh);
+  }
+  cizgi(padX + 86, y + 6, padX + 86, y + 76, LINE, 1.5);
+  yaz("PİR ENERJİ KINIK BES", padX + 104, y + 29, NAVY, "800 24px");
+  yaz(gelen ? "GELEN MALZEME ANALİZ KARTI" : "KARIŞIM ANALİZ KARTI", padX + 104, y + 54, TXT, "700 17px");
+  yaz("Yakıt Laboratuvarı", padX + 104, y + 74, MUTED, "400 14px");
+  const mW = 290, mX = W - padX - mW, mH = 36;
+  [["Analiz Tarihi", fmtDateTR(r.anaTar) + (r.saat && r.saat !== "-" ? "  " + r.saat : "")], [gelen ? "Geliş Tarihi" : "Karıştırma Tarihi", fmtDateTR(r.numtar || r.anaTar)]].forEach(([a, v], i) => {
+    ctx.fillStyle = "#f4f6f9"; ctx.fillRect(mX, y + 2 + i * mH, 128, mH);
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.strokeRect(mX, y + 2 + i * mH, mW, mH);
+    yaz(a, mX + 9, y + 25 + i * mH, MUTED, "600 14px"); yaz(v, mX + mW - 9, y + 25 + i * mH, TXT, "700 15px", "right");
+  });
+  y += 98; cizgi(padX, y, W - padX, y, NAVY, 2); cizgi(padX, y + 4, W - padX, y + 4, NAVY);
+  const baslik = ad => { ctx.fillStyle = NAVY; ctx.fillRect(padX, y, innerW, 30); yaz(ad, padX + 12, y + 20, "#ffffff", "700 14.5px"); y += 30; };
+  y += 22; baslik("NUMUNE BİLGİLERİ");
+  const xs = [padX, padX + 142, padX + 402, padX + 544];
+  s1.forEach((row, i) => {
+    const ry = y + i * rH1;
+    ctx.fillStyle = "#f4f6f9"; ctx.fillRect(xs[0], ry, 142, rH1); if (row[2]) ctx.fillRect(xs[2], ry, 142, rH1);
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.strokeRect(padX, ry, innerW, rH1);
+    yaz(row[0], xs[0] + 12, ry + 29, MUTED, "600 15px"); yaz(row[1], xs[1] + 12, ry + 29, TXT, "700 17.5px", "left", 236);
+    if (row[2]) { yaz(row[2], xs[2] + 12, ry + 29, MUTED, "600 15px"); yaz(row[3], xs[3] + 12, ry + 29, TXT, "700 17.5px", "left", 236); }
+  });
+  y += s1.length * rH1 + 22; baslik("ANALİZ SONUÇLARI");
+  res.forEach(([ad, v, birim], i) => {
+    const ry = y + i * rH2;
+    if (i) { ctx.fillStyle = "#edf1f7"; ctx.fillRect(padX, ry, innerW, rH2); }
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.strokeRect(padX, ry, innerW, rH2);
+    yaz(ad, padX + 14, ry + 41, i ? NAVY : TXT, "700 21px");
+    yaz(v, W - padX - 100, ry + 44, i ? NAVY : TXT, "800 33px", "right"); yaz(birim, W - padX - 86, ry + 42, MUTED, "600 17px");
+  });
+  y += res.length * rH2;
+  if (notlar.length) {
+    y += 22; baslik("NOT");
+    ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.strokeRect(padX, y, innerW, 20 + notlar.length * 23);
+    notlar.forEach((s, i) => yaz(s, padX + 14, y + 26 + i * 23, TXT, "500 16px"));
+  }
+  cizgi(padX, H - 42, W - padX, H - 42, LINE_SOFT);
+  yaz("Pir Enerji Üretim A.Ş. · Kınık BES Yakıt Laboratuvarı", padX, H - 21, MUTED, "500 13px");
+  return canvas;
+}
 function openDaySummaryReport(dayIso = aktifGun()) {
+  paylasDugmesi(false);
   const list = loadRecords(dayIso);
   if (!list.length) { showToast("Rapor oluşturulacak kayıt yok."); return; }
   document.getElementById("shareOverlayTitle").textContent = "Gün Sonu Raporu";
