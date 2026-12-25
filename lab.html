@@ -399,7 +399,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   global.PIR_ORTAK_DEFAULTS = DEFAULTS;
   global.PirOrtak = { KEY: ORTAK_KEY, DEFAULTS, load, save, buildExportSource, getSyncInfo: () => ({ ...lastSyncInfo }) };
 })(typeof window !== "undefined" ? window : globalThis, {
-  version: "2026-12-25",
+  version: "2026-12-25.2",
   malzemeler: [
     "Pirina",
     "Talaş",
@@ -410,7 +410,8 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     "Kök Odunu Çam",
     "Pamuk Tozu",
     "Maden Odunu",
-    "Kesim Artığı Zeytin"
+    "Kesim Artığı Zeytin",
+    "Kesim Artığı Pinar"
   ],
   tedarikciler: [
     "Kibitaş",
@@ -436,14 +437,19 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     "Nihat Kılınç",
     "Doğa",
     "Özgün Zeytin",
-    "Çağrı Bozkaya"
+    "Çağrı Bozkaya",
+    "Yusuf Kumlu",
+    "Mustafa Narin",
+    "Oktay Ertan",
+    "İsmail Bilir",
+    "Meriş Çelik Kapı"
   ],
   // 25.12 öncesi varsayılanlar: eski telefonda kalan listeden kullanıcının eklediklerini ayırmak için
   eskiMalzemeler: [ "Yaş Pirina", "Gün Kurusu Pirina", "Kümes Talaşı", "Odun Talaşı", "Zeytin Yaprağı", "Kesim Atığı (Çam)", "Kök Odunu (Çam)", "Kesim Atığı (Zeytin)", "Pamuk Tozu", "Kekik", "Hurda Odun", "Maden Odunu", "Mısır Sapı", "Mısır Koçanı", "Kırılmış Malzeme (Yeni Saha)", "Kırılmış Malzeme (Kapalı Stok)", "Badem Kabuğu", "Çam Kabuğu", "Tütün Sapı", "Cips", "Palamut Küspesi" ],
   eskiTedarikciler: [ "Kibitaş", "Mehmet Emin Acar", "Kozaklı Tarım", "Doğa", "Hamza Meşe", "Mert Ergül", "Dirsan Geri Dönüşüm", "Naz Yem Gıda", "Uysallar Yağ", "Sultan Yağ", "Tekin Yağ", "Eda Gülşen", "Savaş Bahadır", "Tarımsal Koop.", "Osman Ertekin", "MYK Grup", "Bergama Plastik", "Veli Yüksel", "Demircioğlu Pamuk", "Özcan Akgül", "İsa Akçelep", "Nihat Kılınç", "Özgün Zeytin", "Çağrı Bozkaya", "Mima Tarım" ],
   yakitDisi: [
     "Vidanjör", "Kül", "Kül Alımı", "Cüruf", "Tuz", "Atık Yağ",
-    "Su", "Mazot", "Mazot Alımı", "Kum", "Çimento", "Hurda Demir", "Kimyasal"
+    "Su", "Mazot", "Mazot Alımı", "Kum", "Çimento", "Hurda Demir", "Kimyasal", "Hipoklorit", "Atık Filtre"
   ],
   kantarMalzemeKurallari: {
     "PRINA": { cat: "DIS_YAKIT", std: "Pirina" },
@@ -464,6 +470,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     "KESIM ARTIGI": { cat: "DIS_YAKIT", std: "Kesim Artığı Çam" },
     "KOK ODUNU CAM": { cat: "DIS_YAKIT", std: "Kök Odunu Çam" },
     "KESIM ARTIGI ZEYTIN": { cat: "DIS_YAKIT", std: "Kesim Artığı Zeytin" },
+    "KESIM ARTIGI PINAR": { cat: "DIS_YAKIT", std: "Kesim Artığı Pinar" },
     "PAMUK TOZU": { cat: "DIS_YAKIT", std: "Pamuk Tozu" },
     "KEKIK": { cat: "DIS_YAKIT", std: "Kekik" },
     "HURDA ODUN": { cat: "DIS_YAKIT", std: "Hurda Odun" },
@@ -509,6 +516,10 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     "SULTAN ZEYTINYAG FABRIKASI": "Sultan Yağ",
     "SULTAN YAG": "Sultan Yağ",
     "SULTANYAG": "Sultan Yağ",
+    "SULTANYAG FABRIKASI": "Sultan Yağ",
+    "TEKINYAG FABRIKASI": "Tekin Yağ",
+    "MERIS CELKI KAPI": "Meriş Çelik Kapı",
+    "MERIS CELIK KAPI": "Meriş Çelik Kapı",
     "TARIMSAL KALKINMA KOOP": "Tarımsal Koop.",
     "TARIMSAL KALKINMA KOOPERATIFI": "Tarımsal Koop.",
     "KINIK TARIMSAL KALKINMA KOOP": "Tarımsal Koop.",
@@ -2104,7 +2115,7 @@ function renderLog() {
     if (r.alan && r.alan !== "-") detailParts.push(r.alan);
     if (r.numtar && r.numtar !== r.anaTar) {
       const dLbl = r.tur === "Karışım" ? "Karıştırma" : "Geliş";
-      detailParts.push(`${dLbl} ${r.numtar.slice(8,10)}.${r.numtar.slice(5,7)}`);
+      detailParts.push(`${dLbl} ${fmtDateTR(r.numtar)}`);
     }
     const notLine = (r.not || "").trim() ? `<div class="log-sub" style="font-style:italic;color:#64748b;">${escHtml(r.not.trim())}</div>` : "";
     return `
@@ -2487,9 +2498,9 @@ function renderDayReportCanvas(records, dayIso) {
     `1. GELEN MALZEME ANALİZLERİ (${gelenRows.length} kayıt)`,
     [
       { label: "Fiş No", w: 108, bold: true },
-      { label: "Geliş", w: 88, align: "center" },
-      { label: "Tedarikçi", w: 228 },
-      { label: "Malzeme", w: 270, bold: true },
+      { label: "Geliş", w: 124, align: "center" },
+      { label: "Tedarikçi", w: 212 },
+      { label: "Malzeme", w: 250, bold: true },
       { label: "Alan Kişi", w: 122 },
       { label: "Toplam Nem (%)", w: 156, align: "right" },
       { label: "Orijinal Bazda Alt Isıl", w: 218, align: "right", bold: true },
@@ -2498,7 +2509,7 @@ function renderDayReportCanvas(records, dayIso) {
     gelenRows.map(r => {
       return [
         { t: r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—", color: NAVY, bold: true },
-        dShort(r.numtar || r.anaTar),
+        fmtDateTR(r.numtar || r.anaTar),
         r.tedarikci && r.tedarikci !== "-" ? r.tedarikci : "—",
         r.malzeme || "—",
         r.alan && r.alan !== "-" ? r.alan : "—",
