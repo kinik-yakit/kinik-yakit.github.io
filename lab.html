@@ -1774,7 +1774,12 @@ function noTamamla(liste) {
   liste.filter(r => r.tur !== "Gelen Malzeme" && !r.no && r.numtar).sort((a, b) => a.id - b.id).forEach(r => { r.no = r.tur === "Karışım" ? noOnek(r.tur, r.numtar) + "01" : sonrakiNo(r.tur, r.numtar, liste); });
   return liste;
 }
-const bilesenYaz = r => (r.bilesen || []).map(b => `${malzAd(b.m)}${b.t ? ` (${b.t})` : ""}${b.p != null ? ` %${fmtTR(b.p, b.p % 1 ? 1 : 0)}` : ""}`).join(" + ");
+// Yazılan sayılar oran sayılır (yüzde ya da gram). Toplam 100'e yakınsa yazıldığı gibi, değilse yüzdeye çevrilip gösterilir
+function oranlar(B) {
+  const tp = B.reduce((a, b) => a + (Number(b.p) || 0), 0), yakin = tp >= 95 && tp <= 105;
+  return { tp, yakin, pay: p => yakin || !tp ? p : p / tp * 100, ek: yakin && Math.abs(tp - 100) > 0.5 ? ` (toplam %${fmtTR(tp, tp % 1 ? 1 : 0)})` : "" };
+}
+const bilesenYaz = r => { const B = r.bilesen || [], O = oranlar(B); return B.map(b => { const p = b.p != null ? O.pay(b.p) : null; return `${malzAd(b.m)}${b.t ? ` (${b.t})` : ""}${p != null ? ` %${fmtTR(p, Math.abs(p - Math.round(p)) > 0.04 ? 1 : 0)}` : ""}`; }).join(" + ") + O.ek; };
 // Cihazda son 30 gün durur; ekranda yalnız bugün görünür
 function loadAll() {
   try {
@@ -2056,7 +2061,7 @@ function syncWizSummaries() {
   const nt = document.getElementById("f_not"); if (nt) { if (nt.dataset.ph === undefined) nt.dataset.ph = nt.placeholder; nt.placeholder = stokMu ? "Hangi yığından alındığını yazın" : nt.dataset.ph; }
   tarihYenile("f_numtar"); noYenile();
   const dnT = document.getElementById("dnToplam");
-  if (dnT) { const b = dnOku(), v = b.filter(x => x.p != null && !isNaN(x.p)), tp = v.reduce((a, x) => a + x.p, 0); dnT.textContent = v.length ? `Toplam %${fmtTR(tp, tp % 1 ? 1 : 0)}` : "Yüzde yazılmadı"; dnT.style.color = !v.length ? "var(--muted)" : Math.abs(tp - 100) <= 0.5 ? "#0d5c46" : "#b91c1c"; }
+  if (dnT) { const b = dnOku(), v = b.filter(x => x.p != null && !isNaN(x.p)), tp = v.reduce((a, x) => a + x.p, 0); const tam = Math.abs(tp - 100) <= 0.5; dnT.textContent = !v.length ? "Oran yazılmadı" : `Toplam ${fmtTR(tp, tp % 1 ? 1 : 0)}${tam ? "" : tp >= 95 && tp <= 105 ? " · 100 değil, kontrol edin" : " · yüzdeye çevrilir"}`; dnT.style.color = !v.length ? "var(--muted)" : tam ? "#0d5c46" : "#92400e"; }
   const tar = document.getElementById("f_numtar")?.value || todayISO();
   const dShort = tar ? `${tar.slice(8,10)}.${tar.slice(5,7)}` : "";
   const wv1 = document.getElementById("wv1");
@@ -2119,7 +2124,6 @@ function buildRecord() {
     if (bilesen.length < 2 || bilesen.some(b => !b.m)) errs.push("Denemeye giren en az 2 malzemeyi seçin.");
     if (yz.some(b => isNaN(b.p) || b.p <= 0)) errs.push("Yüzdeleri sayı olarak yazın.");
     else if (yz.length && yz.length < bilesen.length) errs.push("Yüzdeyi ya her malzemeye yazın ya da hepsini boş bırakın.");
-    else if (yz.length && Math.abs(tp - 100) > 0.5) errs.push(`Yüzdelerin toplamı 100 olmalı (şu an ${fmtTR(tp, tp % 1 ? 1 : 0)}).`);
     const nem = parseNum(document.getElementById("f_nem")?.value), alt = parseIsil(document.getElementById("f_alt")?.value);
     errs.push(...validateMetrics(nem, alt, ["f_nem", "f_alt"]));
     if (!errs.length) rec = { id: Date.now(), tur: "Deneme", anaTar, saat, numtar, hafta, fisAlan: "-", tedarikci: "-", malzeme: "Karışım Denemesi", alan, nem, alt, not, no: document.getElementById("f_no").value, bilesen };
