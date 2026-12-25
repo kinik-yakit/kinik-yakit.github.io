@@ -1894,7 +1894,10 @@ function karOrtal(L, f) {
   return ortAl(G, g => ortAl(g, f));
 }
 const numuneSay = L => { const n = noGrup(L).length; return L.length > n && n > 1 ? `${n} reçete, ${L.length} numune` : `${L.length} numune`; };
-const icerikYaz = d => (d.bilesen || []).map(b => `${b.m}${b.t ? ` (${b.t})` : ""}${b.p != null ? ` %${fmtTR(b.p, b.p % 1 ? 1 : 0)}` : ""}`).join(" + ");
+const icerikYaz = d => { // toplam 100'e yakınsa yazıldığı gibi, gram girildiyse yüzdeye çevrilir
+  const B = d.bilesen || [], tp = B.reduce((a, b) => a + (Number(b.p) || 0), 0), yakin = tp >= 95 && tp <= 105;
+  return B.map(b => { const p = b.p == null ? null : yakin || !tp ? b.p : b.p / tp * 100; return `${b.m}${b.t ? ` (${b.t})` : ""}${p != null ? ` %${fmtTR(p, Math.abs(p - Math.round(p)) > 0.04 ? 1 : 0)}` : ""}`; }).join(" + ") + (yakin && Math.abs(tp - 100) > 0.5 ? ` (toplam %${fmtTR(tp, tp % 1 ? 1 : 0)})` : "");
+};
 // Denemede beklenen değer: malzemelerin lab ölçümleri × yüzdeleri. Tedarikçi yazıldıysa onun son ölçümü, yoksa malzemenin son 30 gün ortalaması
 function denemeBeklenen(d) {
   const B = d.bilesen || []; if (!B.length || B.some(b => b.p == null)) return { neden: "yüzde yazılmadı" };
@@ -2116,6 +2119,14 @@ function karOzet(rd) {
   return { dunIsi: d.length ? `${isilYaz(rd.avgKarAid)} kcal/kg (${fmtDateTR(rd.sahaDate)} · ${say(d)})` : `ölçüm yok (${fmtDateTR(rd.sahaDate)})`, dunNem: rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok",
     bugun: b.length ? `${isilYaz(karOrtal(b, x => x.aid))} kcal/kg · %${fmtTR(karOrtal(b, x => x.nem), 1)} (${fmtDateTR(rd.sel)} · ${say(b)})` : "" };
 }
+// Özet kutusunun karışım satırları: [ad, değer, yeşil mi]
+function karKutu(rd) {
+  const o = karOzet(rd), R = [];
+  if (rd.karDun.length) R.push(["Dünkü Karışım · Orij. Bazda Alt Isıl", o.dunIsi, 1], ["Dünkü Karışım · Toplam Nem", o.dunNem, 0]);
+  if (o.bugun) R.push(["Bugünkü Karışım", o.bugun, 1]);
+  return R.length ? R : [["Karışım Analizi", !rd.labVar ? "veri gelmedi" : rd.karPeriod.length ? "önceki günlerin karışımı, lab tablosunda" : KARYOK, 0]];
+}
+const KARYOK = "Bugün karışım analizi yapılmadı";
 const karMetin = L => `orijinal bazda alt ısıl *${isilYaz(karOrtal(L, x => x.aid))} kcal/kg* · toplam nem *%${fmtTR(karOrtal(L, x => x.nem), 1)}*${L.length > 1 ? ` (ortalama · ${numuneSay(L)})` : ""}`;
 function karSatirlari(rd, L) {
   const g = d => d ? fmtDateTR(d) : "-";
@@ -2158,7 +2169,7 @@ function labBirlesik(rd) {
   if (L.length) rows.unshift({ bant: `GELEN MALZEME · ${L.length} analiz` });
   if (L.length > 1) rows.push({ ort: true, fis: "ORT.", num: "", ana: "", ted: `${L.length} gelen malzeme`, malz: "", nem: ort(x => x.nem), isi: ort(x => x.aid), km: null, not: "" });
   const dun = rd.karDun, bugun = rd.karBugun, diger = rd.karPeriod.filter(k => !dun.includes(k) && !bugun.includes(k));
-  if (!rd.labVar && dun.length) rows.push({ bant: `${fmtDateTR(rd.sel)} lab analizi: veri gelmedi`, uyari: true });
+  if (rd.labVar && !rd.karPeriod.length) rows.push({ bant: KARYOK, uyari: true });
   [[`DÜN KARIŞTIRILAN · ${g(rd.sahaDate)}`, dun], [`BUGÜN KARIŞTIRILAN · ${g(rd.sel)}`, bugun], ["DAHA ÖNCE KARIŞTIRILAN", diger]].forEach(([ad, K]) => { if (K.length) rows.push({ bant: `${ad} · ${K.length} analiz`, kar: true }, ...karSatirlari(rd, K)); });
   rows.push(...denSatirlari(rd));
   return { baslik: `${bno(rd, "lab")}Lab Raporu (${L.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)})`, rows, bos: "Lab: veri gelmedi" };
@@ -4566,11 +4577,13 @@ function tahminiEslesmeler() {
   return { lab, fis };
 }
 // donem verilirse, fişi birebir tutmayan ölçüm yalnız o dönemden alınır (eski ölçüm yerine konmaz)
+const fisTahmini = l => /fiş\s*(no)?\s*tahmin/i.test(l.not || "");
+const tahminsiz = l => fisTahmini(l) ? { ...l, fisNo: "", not: (l.not || "").split(" · ").filter(x => !/fiş\s*(no)?\s*tahmin/i.test(x)).join(" · ") } : l;
 function matchLabForShipment(kRow, donem = null) {
   const kFis = normFisNo(kRow.kayitNo);
   const list = (STATE.labGelen || []).slice().sort((a,b) => (b.analizTar || "").localeCompare(a.analizTar || ""));
   if (kFis) {
-    const exact = list.find(l => normFisNo(l.fisNo) !== "" && normFisNo(l.fisNo) === kFis);
+    const exact = list.find(l => normFisNo(l.fisNo) !== "" && normFisNo(l.fisNo) === kFis && !fisTahmini(l));
     if (exact) {
       return {
         lab: exact,
@@ -4650,15 +4663,16 @@ function buildReportData(mode, key) {
     : STATE.saha.filter(r => matchDate(r.tarih)).slice().sort((a,b)=>(a.tarih||"").localeCompare(b.tarih||"") || (a.no||"").localeCompare(b.no||""));
   const lPeriod = STATE.labGelen.filter(r => matchDate(r.analizTar));
   const karPeriod = STATE.labKarisim.filter(r => matchDate(r.analizTar));
-  // Günlükte tonaj dünün karışımına aittir: başlıktaki karışım değeri de dünkü karışımın ölçümüdür (hangi gün analiz edildiyse)
-  const karDun = mode === "daily" ? STATE.labKarisim.filter(r => karGun(r) === sahaDate && (r.analizTar || "") <= sel) : [], karBugun = mode === "daily" ? karPeriod.filter(r => karGun(r) === sel) : [];
+  // Günlükte tonaj dünün karışımına aittir: başlıktaki karışım değeri de dünkü karışımın ölçümüdür (yalnız rapor gününde analiz edildiyse)
+  const karDun = mode === "daily" ? STATE.labKarisim.filter(r => karGun(r) === sahaDate && r.analizTar === sel) : [], karBugun = mode === "daily" ? karPeriod.filter(r => karGun(r) === sel) : [];
   const karOrt = mode === "daily" ? karDun : karPeriod, denPeriod = (STATE.labDeneme || []).filter(r => matchDate(r.analizTar));
   const extByFis = new Map(ext.map(r => [normFisNo(r.kayitNo), r]));
   const tah = mode === "daily" ? null : tahminiEslesmeler();
-  const labReportRows = lPeriod.map(l => {
+  const labReportRows = lPeriod.map(l0 => {
+    const l = tahminsiz(l0);
     const fn = normFisNo(l.fisNo);
     let km = fn ? (extByFis.get(fn) || null) : null;
-    const th = !km && tah ? tah.lab.get(l) : null; if (th) km = th.k;
+    const th = !km && tah ? tah.lab.get(l0) : null; if (th) km = th.k;
     return {
       ...l,
       kantarMatch: km ? { tarih: km.kantarTarih || km.tarih, opTarih: km.tarih, plaka: km.plaka, netKg: km.netKg, kayitNo: km.kayitNo, tahmini: th ? th.neden : "" } : null
@@ -4962,7 +4976,7 @@ function openReport(mode, key = "") {
               <tr data-kutu="icsaha"><td style="color:#64748b; font-weight:700;">Uzay Çatıya Çekilen (İç)</td><td>${rd.kantarVar ? `<b>${kgT(rd.totIcSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.icSahaPeriod.length} sefer · kırılmış</span>` : '<b>veri gelmedi</b>'}</td></tr>
               <tr data-kutu="saha"><td style="color:#64748b; font-weight:700;">Saha İmalatı (Dün 00–24)</td><td>${!sRowDay ? '<b>veri gelmedi</b>' : (rd.totSahaTon > 0 ? `<b>${kgT(rd.totSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)}</span>` : '<b>Karışım yapılmadı</b>')}</td></tr>
               ${(() => { const o = karOzet(rd), S = (ad, s, renk) => { const [a, b] = ikiyeBol(s); return `<tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">${ad}</td><td><b${renk ? ' style="color:var(--green);"' : ""}>${a}</b>${b ? `<span style="float:right; color:#475569;">${b}</span>` : ""}</td></tr>`; };
-                return S("Dünkü Karışım · Orijinal Bazda Alt Isıl", o.dunIsi, 1) + S("Dünkü Karışım · Toplam Nem", o.dunNem) + (o.bugun ? S("Bugünkü Karışım", o.bugun, 1) : ""); })()}
+                return karKutu(rd).map(x => S(...x)).join(""); })()}
               <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${denSay(rd)}${rd.exactMatchCount>0 ? `<span style="float:right; color:#475569;">${rd.exactMatchCount} birebir fiş</span>` : ''}` : '<b>veri gelmedi</b>'}</td></tr>
             </tbody>
           </table>
@@ -5428,7 +5442,7 @@ function raporSayfasi(rd, burn) {
     ["Dış yakıt (firesiz)", rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : VG],
     ["Uzay çatıya çekilen (iç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer)` : VG],
     ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
-    ...(gunluk ? [["Dünkü karışım alt ısıl (orij. baz)", karOzet(rd).dunIsi], ["Dünkü karışım toplam nem", karOzet(rd).dunNem], ...(karOzet(rd).bugun ? [["Bugünkü karışım", karOzet(rd).bugun]] : [])]
+    ...(gunluk ? karKutu(rd).map(x => x.slice(0, 2))
       : [["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"], ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"]]),
     ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : VG]
   ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim"][i] || "lab"));
@@ -6814,9 +6828,7 @@ async function exportReportPdf() {
       ["Dış Yakıt (Firesiz Net)", { text: rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : "veri gelmedi", bold: true, color: rd.kantarVar ? "#0d5c46" : "#92400e" }],
       ["Uzay Çatıya Çekilen (İç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer · kırılmış)` : "veri gelmedi"],
       ["Saha İmalatı (Dün 00–24)", !sRowDay ? "veri gelmedi" : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : "Karışım yapılmadı")],
-      ["Dünkü Karışım · Orij. Bazda Alt Isıl", { text: karOzet(rd).dunIsi, bold: true, color: "#0d5c46" }],
-      ["Dünkü Karışım · Toplam Nem", { text: karOzet(rd).dunNem, bold: true }],
-      ...(karOzet(rd).bugun ? [["Bugünkü Karışım", { text: karOzet(rd).bugun, bold: true, color: "#0d5c46" }]] : []),
+      ...karKutu(rd).map(([ad, s, renk]) => [ad, { text: s, bold: true, ...(renk ? { color: "#0d5c46" } : {}) }]),
       ["Lab Analizleri", !rd.labVar ? "veri gelmedi" : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
     ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha"][i] || "lab")).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
     const dailyPieParts = (() => {
