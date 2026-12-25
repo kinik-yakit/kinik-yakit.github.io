@@ -64,7 +64,7 @@
   .panel h2 { margin: 0 0 10px; font-size: 15px; color: var(--navy); font-weight: 700; }
 
   /* Type switcher (Gelen | Karışım) */
-  .type-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 10px; }
+  .type-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 10px; }
   .type-btn {
     padding: 9px 6px; border: 1px solid var(--border); border-radius: 2px;
     background: #f1f5f9; color: #334155; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center;
@@ -191,6 +191,9 @@
   .day-sum-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .day-chip { font-size: 11.5px; font-weight: 700; padding: 3px 8px; background: #f1f5f9; border: 1px solid var(--border); color: var(--navy); }
   .day-chip.g { background: #e8eef5; border-color: #a6b9d4; color: #1f3864; }
+  .tag-deneme { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
+  .dn-satir { display: grid; grid-template-columns: 1fr 84px 44px; gap: 6px; border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+  .dn-satir .dn-t { grid-column: 1 / -1; } .dn-satir .dn-p { text-align: right; font-weight: 700; } .dn-satir .btn { padding: 0; }
   .day-chip.k { background: #e7f3ec; border-color: #a9dfbf; color: #155231; }
   .settings-wrap { margin-top: 16px; }
   .settings-wrap > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 4px 6px; user-select: none; }
@@ -1338,7 +1341,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     const val = v => (v != null && v !== "" && v !== "-") ? v : "";
     const gelen = r.tur === "Gelen Malzeme";
     const o = {
-      t: r.tur === "Karışım" ? "K" : "G",
+      t: r.tur === "Karışım" ? "K" : r.tur === "Deneme" ? "D" : "G",
       d: r.anaTar || ""
     };
     if (val(r.saat)) o.s = r.saat;
@@ -1351,24 +1354,28 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     if (r.nem != null && r.nem !== "") o.n = Number(r.nem);
     if (r.alt != null && r.alt !== "") o.a = Number(r.alt);
     if (r.not) o.nt = r.not;
+    if (r.no) o.q = Number(String(r.no).slice(-2)); // K26-12-25-01: tür ve tarih zaten pakette, yalnız sıra taşınır
+    if (r.bilesen && r.bilesen.length) o.b = r.bilesen.map(b => [b.m, b.t || "", b.p ?? ""]);
     return o;
   }
   function expandLabRec(o) {
-    const gelen = o.t !== "K";
+    const deneme = o.t === "D", gelen = o.t !== "K" && !deneme;
     const rec = {
       id: Date.now() + Math.floor(Math.random() * 10000),
-      tur: gelen ? "Gelen Malzeme" : "Karışım",
+      tur: gelen ? "Gelen Malzeme" : deneme ? "Deneme" : "Karışım",
       anaTar: o.d || "",
       saat: o.s || "-",
       numtar: o.kt || o.d || "",
       fisAlan: (gelen ? o.f : o.sa) || "-",
       tedarikci: o.td || "-",
-      malzeme: o.m || (gelen ? "-" : "Hazırlanmış Karışım"),
+      malzeme: o.m || (gelen ? "-" : deneme ? "Karışım Denemesi" : "Hazırlanmış Karışım"),
       alan: o.al || "-",
       nem: o.n ?? null,
       alt: o.a ?? null,
       not: o.nt || ""
     };
+    if (o.q && !gelen) rec.no = `${deneme ? "D" : "K"}${rec.numtar.slice(2)}-${String(o.q).padStart(2, "0")}`;
+    if (o.b) rec.bilesen = o.b.map(b => ({ m: b[0], t: b[1] || "", p: b[2] === "" ? null : Number(b[2]) }));
     return rec;
   }
   function compactSahaRec(r) {
@@ -1468,7 +1475,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
           const frac = rest.slice(p1 + 1, p2).split("/");
           const idx = parseInt(frac[0], 10);
           dayTotal = parseInt(frac[1], 10) || 1;
-          dayParts[idx] = JSON.parse(rest.slice(p2 + 1)).filter(o => o.t === "G" || o.t === "K").map(expandLabRec);
+          dayParts[idx] = JSON.parse(rest.slice(p2 + 1)).filter(o => o.t === "G" || o.t === "K" || o.t === "D").map(expandLabRec);
         }
       } catch (e) { console.warn("PirQR ayrıştırma hatası:", e); }
     }
@@ -1661,7 +1668,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) gunK
 window.addEventListener("pageshow", () => gunKontrol(true));
 setInterval(() => { if (!document.hidden) gunKontrol(false); }, 20000);
 function otoGun() { return calisGun ? 1 + Math.round((Date.parse(todayISO()) - Date.parse(calisGun)) / 86400000) : 1; }
-function formDolu() { return editingId !== null || ["f_fis", "f_ted", "f_malz", "f_nem", "f_alt", "f_not"].some(id => (document.getElementById(id)?.value || "").trim()); }
+function formDolu() { return editingId !== null || ["f_fis", "f_ted", "f_malz", "f_nem", "f_alt", "f_not"].some(id => (document.getElementById(id)?.value || "").trim()) || dnOku().length > 0; }
 function yeniGunCiz() { currentTab = "giris"; document.querySelectorAll(".tab").forEach((b, i) => b.classList.toggle("active", i === 0)); renderMain(); }
 
 /* ========== LİSTELER ========== */
@@ -1751,15 +1758,28 @@ function normalizeRec(r) {
     id: r.id, tur: r.tur, anaTar: r.anaTar, saat: r.saat || "-", numtar: r.numtar || r.anaTar,
     hafta: r.hafta || (r.anaTar ? getISOWeek(r.anaTar) : ""), fisAlan: r.fisAlan || "-",
     tedarikci: r.tedarikci || "-", malzeme: resmiAd(r.malzeme) || "-", alan: r.alan || "-",
-    nem: r.nem ?? null, alt, not: r.not || ""
+    nem: r.nem ?? null, alt, not: r.not || "",
+    ...(r.no ? { no: r.no } : {}), ...(r.tur === "Deneme" ? { bilesen: r.bilesen || [] } : {})
   };
 }
-const gecerliTur = r => r && (r.tur === "Gelen Malzeme" || r.tur === "Karışım");
+const gecerliTur = r => r && ["Gelen Malzeme", "Karışım", "Deneme"].includes(r.tur);
+/* K26-12-25-02: 25.12.2026'nın 2. reçetesi (Pir Saha ile aynı no, poşette yazar). D26-12-25-01: o günün 1. denemesi */
+const noOnek = (tur, gun) => `${tur === "Deneme" ? "D" : "K"}${gun.slice(2)}-`;
+function sonrakiNo(tur, gun, liste) {
+  const on = noOnek(tur, gun), en = Math.max(0, ...liste.filter(x => (x.no || "").startsWith(on)).map(x => Number(x.no.slice(-2)) || 0));
+  return on + String(en + 1).padStart(2, "0");
+}
+// Numarasız eski karışım o günün 1. reçetesi sayılır
+function noTamamla(liste) {
+  liste.filter(r => r.tur !== "Gelen Malzeme" && !r.no && r.numtar).sort((a, b) => a.id - b.id).forEach(r => { r.no = r.tur === "Karışım" ? noOnek(r.tur, r.numtar) + "01" : sonrakiNo(r.tur, r.numtar, liste); });
+  return liste;
+}
+const bilesenYaz = r => (r.bilesen || []).map(b => `${malzAd(b.m)}${b.t ? ` (${b.t})` : ""}${b.p != null ? ` %${fmtTR(b.p, b.p % 1 ? 1 : 0)}` : ""}`).join(" + ");
 // Cihazda son 30 gün durur; ekranda yalnız bugün görünür
 function loadAll() {
   try {
     const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(arr) ? arr.filter(gecerliTur).map(normalizeRec) : [];
+    return Array.isArray(arr) ? noTamamla(arr.filter(gecerliTur).map(normalizeRec)) : [];
   } catch { return []; }
 }
 let calisGun = null; // doluysa önceki bir gün düzeltiliyor
@@ -1858,6 +1878,7 @@ function renderMain() {
       <div class="type-bar">
         <button type="button" class="type-btn ${mode === 'gelen' ? 'on' : ''}" onclick="setMode('gelen')">Gelen</button>
         <button type="button" class="type-btn ${mode === 'karisim' ? 'on' : ''}" onclick="setMode('karisim')">Karışım</button>
+        <button type="button" class="type-btn ${mode === 'deneme' ? 'on' : ''}" onclick="setMode('deneme')">Deneme</button>
       </div>`;
 
     let step1Html = "", step2Html = "", step1Title = "", step2Title = "";
@@ -1879,10 +1900,30 @@ function renderMain() {
           <div><label>Orijinal Bazda Alt Isıl (kcal/kg) <span class="req">*</span></label><input type="text" class="num-inp" id="f_alt" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="Örn: 1653" onfocus="this.select()" onkeydown="onKeyNext(event,'f_not',3)" oninput="syncWizSummaries();"></div>
         </div>
         <button type="button" class="wiz-next" onclick="goStep(3)">İleri</button>`;
+    } else if (mode === "deneme") {
+      step1Title = "Deneme Karışımı";
+      step1Html = `
+        <label>Deneme Tarihi</label>${tarihAlani("f_numtar", otoGun() - 1, [0, 1, 2])}
+        <label>Deneme No</label><select id="f_no" onchange="syncWizSummaries()" style="margin-bottom:10px;"></select>
+        <label>Karışıma Giren Malzemeler <span class="req">*</span></label>
+        <div id="dnListe"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:2px 0 10px;">
+          <button type="button" class="btn btn-sec" style="flex:none; padding:8px 12px;" onclick="dnEkle()">+ Malzeme ekle</button><b id="dnToplam" style="font-size:14px;"></b>
+        </div>
+        <button type="button" class="wiz-next" onclick="goStep(2)">İleri</button>`;
+      step2Title = "Ölçüm";
+      step2Html = `
+        <div class="form-grid">
+          <div class="full"><label>Numuneyi Alan <span class="req">*</span></label><input type="text" id="f_alan" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Ad soyad yazın" onkeydown="onKeyNext(event,'f_nem')"></div>
+          <div><label>Toplam Nem (%) <span class="req">*</span></label><input type="text" class="num-inp" id="f_nem" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="Örn: 40,8" onfocus="this.select()" onkeydown="onKeyNext(event,'f_alt')" oninput="syncWizSummaries();"></div>
+          <div><label>Orijinal Bazda Alt Isıl (kcal/kg) <span class="req">*</span></label><input type="text" class="num-inp" id="f_alt" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="Örn: 2099" onfocus="this.select()" onkeydown="onKeyNext(event,'f_not',3)" oninput="syncWizSummaries();"></div>
+        </div>
+        <button type="button" class="wiz-next" onclick="goStep(3)">İleri</button>`;
     } else {
       step1Title = "Kaynak";
       step1Html = `
-        <label>Karıştırma Tarihi</label>${tarihAlani("f_numtar", otoGun(), [0, 1, 2])}
+        <label>Karıştırma Tarihi <span style="font-weight:500;color:var(--muted);">(numunenin etiketindeki gün)</span></label>${tarihAlani("f_numtar", otoGun() - 1, [0, 1, 2])}
+        <label>Karışım No <span style="font-weight:500;color:var(--muted);">(poşette yazan)</span></label><select id="f_no" onchange="syncWizSummaries()" style="margin-bottom:10px;"></select>
         <label>Stok Alanı <span class="req">*</span></label>
         <div class="v-list" id="p_stokWrap">
           ${[1,2,3].map(n => `<button type="button" class="v-opt stok-btn" data-n="${n}" data-on="0" onclick="toggleStokBtn(this)"><span>${n}. Stok</span><span class="st-chk"></span></button>`).join("")}
@@ -1932,6 +1973,8 @@ function renderMain() {
           </div>
         </div>
       </div>`;
+    if (mode !== "gelen") document.getElementById("f_numtar_kutu").classList.add("acik"); // Bugün / Dün hep görünür
+    if (mode === "deneme") { dnEkle(); dnEkle(); }
     syncWizSummaries();
     renderDayReportPanel();
   } else {
@@ -1957,7 +2000,8 @@ function renderDayReportPanel() {
   const chips = [
     `<span class="day-chip">Toplam: ${list.length}</span>`,
     cntG ? `<span class="day-chip g">${cntG} Gelen</span>` : "",
-    cntK ? `<span class="day-chip k">${cntK} Karışım</span>` : ""
+    cntK ? `<span class="day-chip k">${cntK} Karışım</span>` : "",
+    list.some(x => x.tur === "Deneme") ? `<span class="day-chip">${list.filter(x => x.tur === "Deneme").length} Deneme</span>` : ""
   ].filter(Boolean).join("");
   box.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -1983,10 +2027,36 @@ function renderDayReportPanel() {
   renderLog();
 }
 
+/* Karışım: poşette yazan reçete no'su, -01 hazır gelir. Deneme: her deneme yeni no alır */
+function noYenile() {
+  const s = document.getElementById("f_no"); if (!s) return;
+  const gun = document.getElementById("f_numtar").value, tur = mode === "deneme" ? "Deneme" : "Karışım", hepsi = loadAll();
+  const imza = gun + "|" + tur; if (s.dataset.imza === imza) return;
+  const yeni = sonrakiNo(tur, gun, hepsi), eski = [...new Set(hepsi.map(x => x.no || "").filter(n => n.startsWith(noOnek(tur, gun))))].sort();
+  if (tur === "Karışım") {
+    const son = Math.max(3, ...eski.map(n => Number(n.slice(-2)))), on = noOnek(tur, gun);
+    s.innerHTML = Array.from({ length: son }, (_, i) => { const n = on + String(i + 1).padStart(2, "0"); return `<option value="${n}">${n}${i ? ` · ${i + 1}. reçete` : ""}</option>`; }).join("");
+  } else s.innerHTML = `<option value="${yeni}">${yeni} · yeni deneme</option>` + eski.map(n => `<option value="${n}">${n} · aynı denemenin tekrarı</option>`).join("");
+  s.dataset.imza = imza;
+}
+function dnEkle(b) {
+  const L = document.getElementById("dnListe"), m = [...new Set([...loadLists().malzemeler, "Kırılmış Kesim Artığı", "Mısır Sapı"])], d = document.createElement("div");
+  d.className = "dn-satir";
+  d.innerHTML = `<select class="dn-m" data-prev="" aria-label="Malzeme" onchange="onListSelectChange(this,'malzemeler','Yeni malzeme adı:','')">${optHtmlAdd(m, b ? b.m : "", "+ Yeni malzeme ekle...")}</select>
+    <input class="dn-p" type="text" inputmode="decimal" autocomplete="off" placeholder="%" aria-label="Yüzde" value="${b && b.p != null ? String(b.p).replace(".", ",") : ""}" oninput="syncWizSummaries()">
+    <button type="button" class="btn btn-danger" aria-label="Satırı sil" onclick="this.parentNode.remove(); syncWizSummaries()">×</button>
+    <select class="dn-t" data-prev="" aria-label="Tedarikçi" onchange="onListSelectChange(this,'tedarikciler','Yeni tedarikçi adı:','')">${optHtmlAdd(labTedarikciler(), b ? b.t : "", "+ Yeni tedarikçi ekle...").replace("-- Seçiniz --", "Tedarikçi (biliniyorsa)")}</select>`;
+  L.appendChild(d); syncWizSummaries();
+}
+function dnOku() {
+  return [...document.querySelectorAll("#dnListe .dn-satir")].map(d => { const v = c => d.querySelector(c).value.trim(), ps = v(".dn-p").replace("%", ""); return { m: v(".dn-m").replace("__NEW__", ""), t: v(".dn-t").replace("__NEW__", ""), p: ps ? parseNum(ps) : null }; }).filter(b => b.m || b.t || b.p != null);
+}
 function syncWizSummaries() {
   const stokMu = document.getElementById("f_ted")?.value === STOK_TED;
   const nt = document.getElementById("f_not"); if (nt) { if (nt.dataset.ph === undefined) nt.dataset.ph = nt.placeholder; nt.placeholder = stokMu ? "Hangi yığından alındığını yazın" : nt.dataset.ph; }
-  tarihYenile("f_numtar");
+  tarihYenile("f_numtar"); noYenile();
+  const dnT = document.getElementById("dnToplam");
+  if (dnT) { const b = dnOku(), v = b.filter(x => x.p != null && !isNaN(x.p)), tp = v.reduce((a, x) => a + x.p, 0); dnT.textContent = v.length ? `Toplam %${fmtTR(tp, tp % 1 ? 1 : 0)}` : "Yüzde yazılmadı"; dnT.style.color = !v.length ? "var(--muted)" : Math.abs(tp - 100) <= 0.5 ? "#0d5c46" : "#b91c1c"; }
   const tar = document.getElementById("f_numtar")?.value || todayISO();
   const dShort = tar ? `${tar.slice(8,10)}.${tar.slice(5,7)}` : "";
   const wv1 = document.getElementById("wv1");
@@ -1997,7 +2067,9 @@ function syncWizSummaries() {
       const malz = document.getElementById("f_malz")?.value || "";
       wv1.textContent = [dShort, fis ? "#" + fis : "", malzAd(malz)].filter(Boolean).join(" · ") || dShort;
     } else if (mode === "karisim") {
-      wv1.textContent = [dShort, getSelectedStokText()].filter(Boolean).join(" · ") || dShort;
+      wv1.textContent = [document.getElementById("f_no")?.value, getSelectedStokText()].filter(Boolean).join(" · ") || dShort;
+    } else {
+      const n = dnOku().length; wv1.textContent = [document.getElementById("f_no")?.value, n ? n + " malzeme" : ""].filter(Boolean).join(" · ");
     }
   }
   if (wv2) {
@@ -2042,6 +2114,15 @@ function buildRecord() {
         fisAlan: fis, tedarikci: ted, malzeme: malz, alan, nem, alt, not
       };
     }
+  } else if (mode === "deneme") {
+    const bilesen = dnOku(), yz = bilesen.filter(b => b.p != null), tp = yz.reduce((a, b) => a + b.p, 0);
+    if (bilesen.length < 2 || bilesen.some(b => !b.m)) errs.push("Denemeye giren en az 2 malzemeyi seçin.");
+    if (yz.some(b => isNaN(b.p) || b.p <= 0)) errs.push("Yüzdeleri sayı olarak yazın.");
+    else if (yz.length && yz.length < bilesen.length) errs.push("Yüzdeyi ya her malzemeye yazın ya da hepsini boş bırakın.");
+    else if (yz.length && Math.abs(tp - 100) > 0.5) errs.push(`Yüzdelerin toplamı 100 olmalı (şu an ${fmtTR(tp, tp % 1 ? 1 : 0)}).`);
+    const nem = parseNum(document.getElementById("f_nem")?.value), alt = parseIsil(document.getElementById("f_alt")?.value);
+    errs.push(...validateMetrics(nem, alt, ["f_nem", "f_alt"]));
+    if (!errs.length) rec = { id: Date.now(), tur: "Deneme", anaTar, saat, numtar, hafta, fisAlan: "-", tedarikci: "-", malzeme: "Karışım Denemesi", alan, nem, alt, not, no: document.getElementById("f_no").value, bilesen };
   } else {
     const stok = getSelectedStokText();
     if (!stok) errs.push("1. adımda stok alanı seçin.");
@@ -2052,7 +2133,7 @@ function buildRecord() {
       rec = {
         id: Date.now(), tur: "Karışım", anaTar, saat, numtar, hafta,
         fisAlan: stok, tedarikci: "-", malzeme: "Hazırlanmış Karışım",
-        alan, nem, alt, not
+        alan, nem, alt, not, no: document.getElementById("f_no").value
       };
     }
   }
@@ -2108,8 +2189,8 @@ function renderLog() {
     return;
   }
   tb.innerHTML = list.map(r => {
-    const cls = r.tur === "Karışım" ? "tag-karisim" : "tag-gelen";
-    const shortTur = r.tur === "Karışım" ? "Karışım" : "Gelen";
+    const cls = r.tur === "Karışım" ? "tag-karisim" : r.tur === "Deneme" ? "tag-deneme" : "tag-gelen";
+    const shortTur = r.tur === "Gelen Malzeme" ? "Gelen" : r.tur;
     const subParts = [];
     if (r.tur === "Gelen Malzeme") {
       if (r.fisAlan && r.fisAlan !== "-") subParts.push("#" + r.fisAlan);
@@ -2117,13 +2198,13 @@ function renderLog() {
       if (r.malzeme) subParts.push(malzAd(r.malzeme));
     } else if (r.tur === "Karışım") {
       if (r.fisAlan) subParts.push(r.fisAlan);
-    }
-    const titleMain = r.tur === "Gelen Malzeme" ? (malzAd(r.malzeme) || "Gelen") : "Karışım";
+    } else subParts.push(bilesenYaz(r));
+    const titleMain = r.tur === "Gelen Malzeme" ? (malzAd(r.malzeme) || "Gelen") : (r.no || r.tur);
     const saatTxt = r.saat && r.saat !== "-" ? ` · ${escHtml(r.saat)}` : "";
     const detailParts = subParts.filter(p => p !== titleMain);
     if (r.alan && r.alan !== "-") detailParts.push(r.alan);
     if (r.numtar && r.numtar !== r.anaTar) {
-      const dLbl = r.tur === "Karışım" ? "Karıştırma" : "Geliş";
+      const dLbl = r.tur === "Gelen Malzeme" ? "Geliş" : r.tur === "Deneme" ? "Deneme" : "Karıştırma";
       detailParts.push(`${dLbl} ${fmtDateTR(r.numtar)}`);
     }
     const notLine = (r.not || "").trim() ? `<div class="log-sub" style="font-style:italic;color:#64748b;">${escHtml(r.not.trim())}</div>` : "";
@@ -2145,7 +2226,7 @@ function renderLog() {
 function editRecord(id) {
   const r = loadRecords().find(x => x.id === id);
   if (!r) return;
-  mode = r.tur === "Karışım" ? "karisim" : "gelen";
+  mode = r.tur === "Karışım" ? "karisim" : r.tur === "Deneme" ? "deneme" : "gelen";
   currentTab = "giris";
   document.querySelectorAll(".tab").forEach((b, i) => b.classList.toggle("active", i === 0));
   renderMain();
@@ -2164,11 +2245,15 @@ function editRecord(id) {
     document.getElementById("f_alt").value = String(r.alt ?? "").replace(".", ",");
   } else if (mode === "karisim") {
     setSelectedStokText(r.fisAlan || "");
+  }
+  if (mode === "deneme") { document.getElementById("dnListe").innerHTML = ""; (r.bilesen || []).forEach(dnEkle); }
+  if (mode !== "gelen") {
+    noYenile(); const s = document.getElementById("f_no"); if (r.no) { const o = [...s.options].find(x => x.value === r.no); if (o) o.textContent = r.no + " · bu kayıt"; s.value = r.no; }
     document.getElementById("f_nem").value = String(r.nem ?? "").replace(".", ",");
     document.getElementById("f_alt").value = String(r.alt ?? "").replace(".", ",");
   }
   const eb = document.getElementById("editBanner");
-  eb.textContent = `Düzenleme Modu: ${fmtDateTR(r.anaTar)} · ${malzAd(r.malzeme)}`;
+  eb.textContent = `Düzenleme Modu: ${fmtDateTR(r.anaTar)} · ${r.no || malzAd(r.malzeme)}`;
   eb.style.display = "block";
   document.getElementById("resetBtn").textContent = "İptal";
   goStep(2);
@@ -2355,16 +2440,16 @@ function renderDayReportCanvas(records, dayIso) {
   const FONT = '"Calibri", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
   const NAVY = "#1f3864", LINE = "#b8c4d4", TXT = "#111827", MUTED = "#4b5563";
   const dolu = v => v && v !== "-" ? String(v) : "—", notu = r => { const n = (r.not || "").trim(); return n === "-" ? "" : n; };
-  const G = records.filter(r => r.tur === "Gelen Malzeme").sort((a, b) => a.id - b.id), K = records.filter(r => r.tur === "Karışım").sort((a, b) => a.id - b.id);
+  const G = records.filter(r => r.tur === "Gelen Malzeme").sort((a, b) => a.id - b.id), K = records.filter(r => r.tur === "Karışım").sort((a, b) => (a.no || "").localeCompare(b.no || "") || a.id - b.id), D = records.filter(r => r.tur === "Deneme").sort((a, b) => a.id - b.id);
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
   const kol = [262, 600, 300, 190, 230], xs = kol.map((_, i) => padX + kol.slice(0, i).reduce((a, b) => a + b, 0));
   // Not satırın altında tam genişlikte; sığmazsa alt satıra iner
   const bol = s => { ctx.font = `500 27px ${FONT}`; const o = []; s.split(/\s+/).filter(Boolean).forEach(k => { const d = o.length ? o[o.length - 1] + " " + k : k; if (o.length && ctx.measureText(d).width <= innerW - 60) o[o.length - 1] = d; else o.push(k); }); return o; };
   // Çok analizli günde satırlar daralır: görsel uzarsa WhatsApp küçültür, QR okunmaz
   const o1 = records.length > 10 ? 0.66 : 1, rh = Math.round(104 * o1), P = v => Math.round(v * o1);
-  const hazir = L => L.map(r => { const n = notu(r) ? bol("Not: " + notu(r)) : []; return { r, n, h: rh + (n.length ? n.length * 32 + 12 : 0) }; });
-  const g = hazir(G), k = hazir(K), topH = L => L.length ? 52 + L.reduce((a, x) => a + x.h, 0) : 0;
-  const H = 88 + 14 + 74 + topH(g) + topH(k) + 28;
+  const hazir = L => L.map(r => { const n = [...(r.tur === "Deneme" ? bol("İçerik: " + bilesenYaz(r)) : []), ...(notu(r) ? bol("Not: " + notu(r)) : [])]; return { r, n, h: rh + (n.length ? n.length * 32 + 12 : 0) }; });
+  const g = hazir(G), k = hazir(K), dn = hazir(D), topH = L => L.length ? 52 + L.reduce((a, x) => a + x.h, 0) : 0;
+  const H = 88 + 14 + 74 + topH(g) + topH(k) + topH(dn) + 28;
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
   // punto sığana kadar küçülür, kesilmez
@@ -2379,7 +2464,7 @@ function renderDayReportCanvas(records, dayIso) {
   let y = 102;
   const cizgi = (x1, y1, x2, y2) => { ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
   ctx.fillStyle = NAVY; ctx.fillRect(padX, y, innerW, 74);
-  [["Fiş No", "Geliş / Karıştırma"], ["Malzeme", "Tedarikçi / Stok Alanı"], ["Numuneyi", "Alan"], ["Toplam", "Nem"], ["Orijinal Bazda", "Alt Isıl (kcal/kg)"]].forEach((b, i) => {
+  [["Fiş / Karışım No", "Geliş / Karıştırma"], ["Malzeme", "Tedarikçi / Stok Alanı"], ["Numuneyi", "Alan"], ["Toplam", "Nem"], ["Orijinal Bazda", "Alt Isıl (kcal/kg)"]].forEach((b, i) => {
     const sag = i > 2, x = sag ? xs[i] + kol[i] - 16 : xs[i] + 16;
     b.forEach((s, n) => yaz(s, x, y + 31 + n * 29, n && i < 2 ? "#c7d4e8" : "#ffffff", 700, 26, sag ? "right" : "left", kol[i] - 24));
   });
@@ -2389,10 +2474,10 @@ function renderDayReportCanvas(records, dayIso) {
     ctx.fillStyle = serit; ctx.fillRect(padX, y, innerW, 52); yaz(`${ad} · ${L.length} analiz`, padX + 16, y + 36, yazi, 800, 28); y += 52;
     L.forEach(({ r, n, h }, i) => {
       ctx.fillStyle = kar ? zemin : (i % 2 ? zemin : "#ffffff"); ctx.fillRect(padX, y, innerW, h);
-      yaz(kar ? "Karışım" : (r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"), xs[0] + 16, y + P(47), NAVY, 800, P(40), "left", kol[0] - 28);
+      yaz(r.no ? r.no : kar ? "Karışım" : (r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"), xs[0] + 16, y + P(47), NAVY, 800, P(40), "left", kol[0] - 28);
       yaz(fmtDateTR(r.numtar || r.anaTar), xs[0] + 16, y + P(84), MUTED, 600, P(30));
-      yaz(kar ? dolu(r.fisAlan) : dolu(malzAd(r.malzeme)), xs[1] + 16, y + P(47), TXT, 800, P(40), "left", kol[1] - 28);
-      yaz(kar ? "Hazırlanmış Karışım" : dolu(r.tedarikci), xs[1] + 16, y + P(84), MUTED, 600, P(31), "left", kol[1] - 28);
+      yaz(r.tur === "Deneme" ? "Karışım Denemesi" : kar ? dolu(r.fisAlan) : dolu(malzAd(r.malzeme)), xs[1] + 16, y + P(47), TXT, 800, P(40), "left", kol[1] - 28);
+      yaz(r.tur === "Deneme" ? `${(r.bilesen || []).length} malzeme` : kar ? "Hazırlanmış Karışım" : dolu(r.tedarikci), xs[1] + 16, y + P(84), MUTED, 600, P(31), "left", kol[1] - 28);
       ctx.font = `600 ${P(32)}px ${FONT}`;
       const ad = dolu(r.alan), kel = ad.split(" "), uzun = kel.length > 1 && ctx.measureText(ad).width > kol[2] - 28;
       if (uzun) { const b = Math.ceil(kel.length / 2); yaz(kel.slice(0, b).join(" "), xs[2] + 16, y + P(47), TXT, 600, P(30), "left", kol[2] - 28); yaz(kel.slice(b).join(" "), xs[2] + 16, y + P(82), TXT, 600, P(30), "left", kol[2] - 28); }
@@ -2407,6 +2492,7 @@ function renderDayReportCanvas(records, dayIso) {
   const y0 = y;
   bolum("GELEN MALZEME", g, "#d5e1ef", NAVY, "#f6f8fb", false);
   bolum("KARIŞIM", k, "#fde3bf", "#8a4b08", "#fff7ea", true);
+  bolum("KARIŞIM DENEMESİ", dn, "#ddd6fe", "#5b21b6", "#f7f5ff", true);
   ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.strokeRect(padX, y0, innerW, y - y0);
   return canvas;
 }
@@ -2429,7 +2515,7 @@ async function paylasTikla() {
 function openCard(id) {
   const r = loadAll().find(x => x.id === id);
   if (!r) return;
-  const png = buildTaggedPng(renderCardToCanvas(r), null), kisa = String(r.tur === "Karışım" ? "Karisim" : (r.fisAlan && r.fisAlan !== "-" ? "Fis_" + r.fisAlan : malzAd(r.malzeme))).replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_");
+  const png = buildTaggedPng(renderCardToCanvas(r), null), kisa = String(r.no ? r.no : r.tur === "Karışım" ? "Karisim" : (r.fisAlan && r.fisAlan !== "-" ? "Fis_" + r.fisAlan : malzAd(r.malzeme))).replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_");
   document.getElementById("shareOverlayTitle").textContent = "Analiz Kartı";
   const badge = document.getElementById("shareStateBadge");
   badge.textContent = "HAZIR"; badge.className = "draft-pill saved";
@@ -2448,12 +2534,13 @@ function renderCardToCanvas(r) {
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
   // Not satırları (uzun not sığana kadar alt satıra iner)
   ctx.font = `500 23px ${FONT}`;
-  const notlar = [];
-  notTxt.split(/\s+/).filter(Boolean).forEach(k => { const s = notlar.length ? notlar[notlar.length - 1] + " " + k : k; if (notlar.length && ctx.measureText(s).width <= innerW - 36) notlar[notlar.length - 1] = s; else notlar.push(k); });
+  const notlar = [], denm = r.tur === "Deneme";
+  [denm ? bilesenYaz(r) + (notTxt ? " ·" : "") : "", notTxt].join(" ").split(/\s+/).filter(Boolean).forEach(k => { const s = notlar.length ? notlar[notlar.length - 1] + " " + k : k; if (notlar.length && ctx.measureText(s).width <= innerW - 36) notlar[notlar.length - 1] = s; else notlar.push(k); });
   const analiz = ["Analiz Tarihi", fmtDateTR(r.anaTar) + (r.saat && r.saat !== "-" ? " · " + r.saat : "")], tarih = fmtDateTR(r.numtar || r.anaTar);
   const bilgi = gelen
     ? [[["Kantar Fiş No", r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"], ["Numuneyi Alan", dolu(r.alan)]], [["Tedarikçi", dolu(r.tedarikci)], ["Malzeme", dolu(malzAd(r.malzeme))]], [["Geliş Tarihi", tarih], analiz]]
-    : [[["Stok Alanı", dolu(r.fisAlan)], ["Numuneyi Alan", dolu(r.alan)]], [["Karıştırma Tarihi", tarih], analiz]];
+    : denm ? [[["Deneme No", dolu(r.no)], ["Numuneyi Alan", dolu(r.alan)]], [["Deneme Tarihi", tarih], analiz]]
+    : [[["Karışım No", dolu(r.no)], ["Stok Alanı", dolu(r.fisAlan)]], [["Karıştırma Tarihi", tarih], analiz], [["Numuneyi Alan", dolu(r.alan)], ["Malzeme", "Hazırlanmış Karışım"]]];
   const sonuc = [["Toplam Nem", `%${fmtTR(r.nem, 1)}`, ""], ["Orijinal Bazda Alt Isıl", isilYaz(r.alt), "kcal/kg"]];
   const ustH = 62, bH = 88, sH = 122, notH = notlar.length ? 16 + 30 + notlar.length * 31 + 22 : 0;
   const H = ustH + 14 + bilgi.length * bH + 16 + sonuc.length * sH + notH + 26;
@@ -2468,7 +2555,7 @@ function renderCardToCanvas(r) {
     ctx.drawImage(pirLogoImg, padX, 10 + (40 - lh) / 2, lw, lh);
   }
   yaz("Pir Enerji Kınık BES · Yakıt Laboratuvarı", padX + 56, 37, MUTED, 600, 17);
-  yaz(gelen ? "GELEN MALZEME ANALİZİ" : "KARIŞIM ANALİZİ", W - padX, 37, NAVY, 800, 19, "right");
+  yaz(gelen ? "GELEN MALZEME ANALİZİ" : denm ? "KARIŞIM DENEMESİ" : "KARIŞIM ANALİZİ", W - padX, 37, NAVY, 800, 19, "right");
   ctx.fillStyle = NAVY; ctx.fillRect(padX, ustH - 6, innerW, 4);
   let y = ustH + 14;
   bilgi.forEach((satir, i) => satir.forEach(([ad, v], k) => {
@@ -2487,7 +2574,7 @@ function renderCardToCanvas(r) {
   y += sonuc.length * sH;
   if (notlar.length) {
     y += 16; kutu(padX, y, innerW, 30 + notlar.length * 31 + 22);
-    yaz("Not", padX + 18, y + 27, MUTED, 600, 18);
+    yaz(denm ? "Karışım İçeriği" : "Not", padX + 18, y + 27, MUTED, 600, 18);
     notlar.forEach((s, i) => yaz(s, padX + 18, y + 58 + i * 31, TXT, 500, 23));
   }
   return canvas;
