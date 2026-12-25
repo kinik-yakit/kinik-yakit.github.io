@@ -1593,6 +1593,7 @@ function parseNum(v) {
 function escHtml(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+function isilYaz(n) { return (n == null || isNaN(n)) ? "-" : String(Math.round(n)); }
 function fmtTR(n, dec = 0) {
   return Number(n).toLocaleString("tr-TR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
@@ -1982,7 +1983,7 @@ function syncWizSummaries() {
   if (wv2) {
     const nem = parseNum(document.getElementById("f_nem")?.value);
     const alt = parseIsil(document.getElementById("f_alt")?.value);
-    wv2.textContent = (!isNaN(nem) && !isNaN(alt)) ? `%${fmtTR(nem, 1)} · ${fmtTR(alt, 0)}` : "-";
+    wv2.textContent = (!isNaN(nem) && !isNaN(alt)) ? `%${fmtTR(nem, 1)} · ${isilYaz(alt)}` : "-";
   }
 }
 
@@ -2110,7 +2111,7 @@ function renderLog() {
     <tr>
       <td><span class="tag-tur ${cls}">${shortTur}</span><b>${escHtml(titleMain)}</b>${saatTxt ? `<span style="color:var(--muted);font-size:11px;">${saatTxt}</span>` : ""}<div class="log-sub">${escHtml(detailParts.join(" · ") || "—")}</div>${notLine}</td>
       <td class="num" style="vertical-align:middle;"><b>%${fmtTR(r.nem, 1)}</b></td>
-      <td class="num" style="vertical-align:middle;"><b>${fmtTR(r.alt, 0)}</b></td>
+      <td class="num" style="vertical-align:middle;"><b>${isilYaz(r.alt)}</b></td>
       <td style="vertical-align:middle;">
         <div class="rec-acts">
           <button class="btn btn-sec" style="background:#fef9e7;color:#7e5109;" onclick="editRecord(${r.id})">Düz.</button>
@@ -2502,7 +2503,7 @@ function renderDayReportCanvas(records, dayIso) {
         r.malzeme || "—",
         r.alan && r.alan !== "-" ? r.alan : "—",
         fmtTR(r.nem, 1),
-        { t: fmtTR(r.alt, 0), color: NAVY, bold: true, size: 19 },
+        { t: isilYaz(r.alt), color: NAVY, bold: true, size: 19 },
         (r.not || "").trim() || "—"
       ];
     }),
@@ -2528,7 +2529,7 @@ function renderDayReportCanvas(records, dayIso) {
         { t: r.fisAlan || "—", color: "#155231", bold: true },
         r.alan && r.alan !== "-" ? r.alan : "—",
         fmtTR(r.nem, 1),
-        { t: fmtTR(r.alt, 0), color: NAVY, bold: true, size: 19 },
+        { t: isilYaz(r.alt), color: NAVY, bold: true, size: 19 },
         (r.not || "").trim() || "—"
       ];
     }),
