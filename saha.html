@@ -312,10 +312,7 @@
   }
 
   /* Otomatik tarih alanı */
-  .bugun-no { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #e7f3ec; border: 1.5px solid #1d6f42; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-  .bugun-no small { display: block; font-size: 11px; font-weight: 700; color: #155231; } .bugun-no b { font-size: 22px; color: #0d5c46; white-space: nowrap; }
-  .no-dug { display: flex; flex-direction: column; gap: 6px; } .no-dug button { min-height: 42px; padding: 8px 12px; font: 700 13.5px inherit; font-family: inherit; border-radius: 6px; border: 1.5px solid #d97706; background: #fffbeb; color: #92400e; } .no-dug .geri { min-height: 34px; border-color: #cbd5e1; background: #fff; color: #475569; }
-  .no-sec { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .no-chip { min-height: 42px; padding: 8px 12px; font-size: 14px; font-weight: 700; font-family: inherit; border: 1.5px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; white-space: nowrap; } .no-chip.on { background: #0d5c46; border-color: #0d5c46; color: #fff; } .no-chip.ekle { border-style: dashed; border-color: #d97706; color: #92400e; background: #fffbeb; }
+  .no-bilgi { border: 1px solid #a9dfbf; background: #f0f9f4; border-radius: 8px; padding: 9px 11px; margin-bottom: 10px; } .no-bilgi > b { display: block; font-size: 18px; color: #0d5c46; } .no-bilgi span { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.45; color: #475569; } .no-bilgi.ikinci { border-color: #e6c677; background: #fffbeb; } .no-bilgi.ikinci span { color: #78350f; }
   .td-kutu { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
   .td-kutu.elle { background: #fffbeb; border-color: #e6c677; }
   .td-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1963,45 +1960,21 @@ function loadRecipeHist() {
   } catch { return [DEFAULT_RECIPE]; }
 }
 /* ========== KARIŞIM NO ==========
-   O günün 1. reçetesi -01. "Reçete değişti"ye basılınca -02 açılır. Numune poşetine yazılır, lab aynı no ile girer. */
-const SIRA_KEY = "kinik_bes_orhan_recete_sira_v1";
+   O günün 1. kaydı -01. Aynı güne ikinci kayıt girilirse 2. reçete sayılır, -02 olur. Lab aynı no ile girer. */
 const karNo = (gun, sira) => `K${gun.slice(2)}-${String(sira).padStart(2, "0")}`;
-let formSira = 0; // 0: kendiliğinden seçilir
-function siraOku() { try { return JSON.parse(localStorage.getItem(SIRA_KEY) || "{}") || {}; } catch { return {}; } }
-function siraYaz(gun, n) {
-  const s = siraOku(); s[gun] = n;
-  const son = Object.keys(s).sort().slice(-40); localStorage.setItem(SIRA_KEY, JSON.stringify(Object.fromEntries(son.map(k => [k, s[k]]))));
-}
-function gunKayit(gun) { return loadProd().filter(x => x.tarih === gun && x.no); }
-function receteSay(gun) { return Math.max(1, Number(siraOku()[gun]) || 1, ...gunKayit(gun).map(x => Number(x.no.slice(-2)) || 1)); }
-function receteDegisti(gun) {
-  const n = receteSay(gun); if (n >= 9) return;
-  if (!confirm(`${fmtDateTR(gun)}: reçete değişti mi?\n\nYeni karışım no: ${karNo(gun, n + 1)}\nBundan sonraki numune poşetlerine bu no yazılacak.`)) return;
-  siraYaz(gun, n + 1);
-  if (editingId === null && gun === document.getElementById("p_tar")?.value) formSira = n + 1;
-  noCiz(); showToast(`Yeni karışım no: ${karNo(gun, n + 1)}`);
-}
-function receteGeri(gun) {
-  const n = receteSay(gun); if (n < 2 || gunKayit(gun).some(x => Number(x.no.slice(-2)) === n)) return;
-  siraYaz(gun, n - 1); if (formSira === n) formSira = 0; noCiz(); showToast("Geri alındı.");
-}
+function gunKayit(gun) { return loadProd().filter(x => x.tarih === gun && x.no && x.id !== editingId).sort((a, b) => a.no.localeCompare(b.no)); }
 function formNo() {
-  const gun = document.getElementById("p_tar")?.value || todayISO();
-  if (formSira > receteSay(gun)) formSira = 0;
-  if (formSira) return karNo(gun, formSira);
-  const girilen = new Set(gunKayit(gun).map(x => x.no)), n = receteSay(gun);
-  for (let i = 1; i <= n; i++) if (!girilen.has(karNo(gun, i))) return karNo(gun, i);
-  return karNo(gun, n);
+  const gun = document.getElementById("p_tar")?.value || todayISO(), ben = editingId !== null && loadProd().find(x => x.id === editingId);
+  if (ben && ben.no && ben.tarih === gun) return ben.no; // düzeltmede no değişmez
+  return karNo(gun, Math.max(0, ...gunKayit(gun).map(x => Number(x.no.slice(-2)) || 0)) + 1);
 }
 function noCiz() {
-  const b = document.getElementById("bugunNo"), bugun = todayISO();
-  if (b) {
-    const n = receteSay(bugun), geri = n > 1 && !gunKayit(bugun).some(x => Number(x.no.slice(-2)) === n);
-    b.innerHTML = `<div><small>BUGÜN KARIŞTIRILANIN NO’SU · poşete yazın</small><b>${karNo(bugun, n)}</b></div><div class="no-dug"><button type="button" onclick="receteDegisti('${bugun}')">Reçete değişti</button>${geri ? `<button type="button" class="geri" onclick="receteGeri('${bugun}')">Geri al</button>` : ""}</div>`;
-  }
   const f = document.getElementById("noSec"); if (!f) return;
-  const gun = document.getElementById("p_tar")?.value || bugun, n = receteSay(gun), sec = formNo(), girilen = new Set(gunKayit(gun).map(x => x.no));
-  f.innerHTML = Array.from({ length: n }, (_, i) => { const no = karNo(gun, i + 1); return `<button type="button" class="no-chip${no === sec ? " on" : ""}" onclick="formSira=${i + 1}; noCiz()">${no}${girilen.has(no) ? " ✓" : ""}</button>`; }).join("") + (gun === bugun ? "" : `<button type="button" class="no-chip ekle" onclick="receteDegisti('${gun}')">+ O gün reçete değişti</button>`);
+  const gun = document.getElementById("p_tar")?.value || todayISO(), K = gunKayit(gun), no = formNo(), dun = gun === shiftDateISO(todayISO(), -1) ? "Dün" : "O gün";
+  f.className = "no-bilgi" + (K.length ? " ikinci" : "");
+  f.innerHTML = `<b>${no}</b>` + (editingId !== null ? "" : K.length
+    ? `<span>Bu gün için <b>${K.map(x => `${x.no} (${x.toplamParti} parti)`).join(", ")}</b> kayıtlı. Şimdi gireceğiniz kayıt <b>${K.length + 1}. reçete</b> olarak eklenir; yalnız bu reçetenin parti sayısını yazın. Önceki kaydı düzeltmek için <b>2. Kayıtlar → Düz.</b></span>`
+    : `<span>${dun} gün içinde reçete değiştiyse: önce ilk reçeteyi kendi parti sayısıyla kaydedin, sonra aynı tarihle ikinci reçeteyi girin. Kendiliğinden <b>2. reçete</b> olarak kabul edilir.</span>`);
 }
 function loadProd() {
   try {
@@ -2042,7 +2015,7 @@ function setTab(t, btn) {
 
 function renderMain() {
   recEditing = false;
-  if (editingId === null) { editingRecipe = null; editingRapor = null; formSira = 0; }
+  if (editingId === null) { editingRecipe = null; editingRapor = null; }
   const panel = document.getElementById("mainPanel");
   const recipe = loadRecipe();
   if (currentTab === "uretim") {
@@ -2063,7 +2036,6 @@ function renderMain() {
       <input type="hidden" id="p_karisimYok" value="0">
       <input type="hidden" id="p_recSummary" value="${escHtml(ratioShort)}">
 
-      <div class="bugun-no" id="bugunNo"></div>
       <div class="wiz" id="wizWrap">
         <!-- ADIM 1 -->
         <div class="wiz-step open" id="ws1">
@@ -2074,7 +2046,7 @@ function renderMain() {
           <div class="wiz-body">
             <label>Tarih <span id="p_tarHint" style="font-weight:700; color:#155231; margin-left:4px;"></span></label>
             ${tarihAlani("p_tar", 1, [1, 2])}
-            <div id="noBox"><label>Karışım No <span style="font-weight:500; color:var(--muted);">(✓ girilmiş)</span></label><div id="noSec" class="no-sec"></div></div>
+            <div id="noBox"><label>Karışım No</label><div id="noSec" class="no-bilgi"></div></div>
             <button type="button" id="karisimYokBtn" onclick="toggleKarisimYok()" style="width:100%; padding:9px 12px; margin-bottom:10px; font-size:13px; font-weight:700; border:1.5px solid #d97706; background:#fffbeb; color:#92400e; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
               <span>O gün karışım yapılmadı</span><span id="karisimYokChk"></span>
             </button>
@@ -2505,9 +2477,8 @@ function syncWizSummaries() {
   const nextShort = fmtNextDayShortTR(tar);
   const isYestSel = tar === shiftDateISO(todayISO(), -1);
   noCiz();
-  // Bu günün bütün reçeteleri girildiyse söyle; eksik reçete varsa no'sunu yaz
-  const gk = loadProd().filter(x => x.tarih === tar), eksik = gk.some(x => x.no) ? Array.from({ length: receteSay(tar) }, (_, i) => karNo(tar, i + 1)).filter(no => !gk.some(x => x.no === no)) : [], tarHint = document.getElementById("p_tarHint");
-  if (tarHint) { tarHint.textContent = editingId !== null || !gk.length ? "" : eksik.length ? `Bekleyen: ${eksik.join(", ")}` : "✓ Bu günün kaydı girilmiş (2. Kayıtlar)"; }
+  const tarHint = document.getElementById("p_tarHint"), gk = editingId === null ? loadProd().filter(x => x.tarih === tar) : [];
+  if (tarHint) tarHint.textContent = gk.length ? `✓ ${gk.length} kayıt girilmiş` : "";
   const sBanner = document.getElementById("shiftDateBanner");
   if (sBanner) {
     sBanner.textContent = `${fmtDateTR(tar)} tarihinde${isYestSel ? " (Dün)" : ""} · 00.00 → 24.00`;
@@ -2638,10 +2609,10 @@ function saveProd() {
   let list = loadProd();
   // Aynı karışım no'ya tek kayıt; aynı günün farklı reçeteleri yan yana durur. "Karışım yapılmadı" günün tek kaydıdır
   const cakisan = list.filter(x => x.tarih === draft.tarih && x.id !== editingId && (draft.karisimYok || x.karisimYok || x.no === draft.no));
-  if (cakisan.length && !confirm(`${fmtDateTR(draft.tarih)} için zaten kayıt var: ${cakisan.map(c => c.karisimYok ? "karışım yapılmadı" : `${c.no}, ${c.toplamParti} parti · ${fmtTR(c.toplamKg, 0)} kg`).join("; ")}.\nÜzerine yazılsın mı? Eski kayıt silinir.${draft.karisimYok ? "" : "\n\nReçete değiştiyse İptal'e basın, 1. adımda “O gün reçete değişti”yi seçin."}`)) return;
+  if (cakisan.length && !confirm(`${fmtDateTR(draft.tarih)} için zaten kayıt var: ${cakisan.map(c => c.karisimYok ? "karışım yapılmadı" : `${c.no}, ${c.toplamParti} parti · ${fmtTR(c.toplamKg, 0)} kg`).join("; ")}.\nÜzerine yazılsın mı? Eski kayıt silinir.`)) return;
   const imza = r => (r.items || []).filter(x => Number(x.tonPerBatch) > 0).map(x => x.name + x.tonPerBatch).sort().join("|");
   const ayni = !draft.karisimYok && list.find(x => x.tarih === draft.tarih && x.id !== editingId && !cakisan.includes(x) && imza(x) === imza(draft));
-  if (ayni && !confirm(`${draft.no} reçetesi ${ayni.no} ile aynı görünüyor.\nReçeteyi değiştirmeyi unuttuysanız İptal'e basın. Yine de kaydedilsin mi?`)) return;
+  if (ayni && !confirm(`Bu günün ${ayni.no} kaydıyla reçete aynı (${ayni.toplamParti} parti).\n\nTamam: ${draft.no} olarak ayrıca eklenir, günün toplamı artar.\nİptal: önceki kaydı düzeltmek için 2. Kayıtlar → Düz.`)) return;
   const rec = { id: wasEdit ? editingId : (cakisan[0] ? cakisan[0].id : Math.max(Date.now(), ...list.map(x => Number(x.id) + 1 || 0))), ...draft };
   list = list.filter(x => x.id !== rec.id && !cakisan.includes(x));
   list.push(rec);
@@ -2673,7 +2644,7 @@ function editProd(id) {
   if (editingRecipe) document.getElementById("recTitle").textContent = `${fmtDateTR(r.tarih)} Reçetesi (${fmtTR(batch, 0)} t)`;
   document.getElementById("p_rapTar").textContent = fmtDateTR(editingRapor.tarih);
   document.getElementById("p_tar").value = r.tarih;
-  formSira = r.no ? Number(r.no.slice(-2)) : 0;
+  noCiz();
   setSelectedStokText(r.stokAlan || "");
   setDurumVal(r.karisimYok ? "Şu an yakılan" : (r.durum || "Şu an yakılan"));
   if (document.getElementById("p_recConf")) document.getElementById("p_recConf").value = r.karisimYok ? "0" : "1";
