@@ -2247,8 +2247,8 @@ function appendQrStrip(srcCanvas, meta, labelText) {
   const W = srcCanvas.width;
   const n = payloads.length;
   const isWide = W >= 1200;
-  const cols = Math.min(n, 3); // büyük modül: WhatsApp küçültmesinden sonra da okunur
-  const maxBox = isWide ? Math.min(620, Math.floor((W - 60) / cols) - 24) : Math.min(360, Math.floor((W - 120) / Math.max(n, 1)));
+  const cols = n > 4 ? 3 : 4; // tek sırada 4 QR; 5+ parçada büyür; WhatsApp küçültmesiyle okunurluğu denendi
+  const maxBox = isWide ? Math.min(n > 4 ? 510 : 372, Math.floor((W - 60) / cols) - 24) : Math.min(360, Math.floor((W - 120) / Math.max(n, 1)));
   const boxPx = Math.max(240, maxBox);
   const perRow = Math.max(1, Math.floor((W - 60) / (boxPx + 24)));
   const rows = Math.ceil(n / perRow);
@@ -2277,7 +2277,7 @@ function appendQrStrip(srcCanvas, meta, labelText) {
   ctx.fillText(labelText || "Pir Yakıt Otomatik Okuma QR", 28, y0 + bandPad + (isWide ? 20 : 16));
   ctx.fillStyle = "#64748b";
   ctx.font = `500 ${isWide ? 16 : 12.5}px -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif`;
-  ctx.fillText(`WhatsApp normal fotoğraf gönderiminde de kayıpsız okunur (${n} QR)`, 28, y0 + bandPad + (isWide ? 40 : 32));
+  ctx.fillText(`Panel buradan okur, kesmeyin (${n} QR)`, 28, y0 + bandPad + (isWide ? 40 : 32));
 
   payloads.forEach((p, idx) => {
     const r = Math.floor(idx / perRow);
@@ -2341,10 +2341,10 @@ function renderDayReportCanvas(records, dayIso) {
   const karisimRows = records.filter(r => r.tur === "Karışım").sort((a, b) => a.id - b.id);
 
   const secBarH = 44, thH = 44, rowH = 54, emptyH = 54, secGap = 36;
-  const topPad = 70, hdrH = 148, sigH = 188, footH = 66;
+  const topPad = 70, hdrH = 148, footH = 66;
   const calcTableH = (cnt) => secBarH + thH + (cnt > 0 ? cnt * rowH : emptyH);
   let neededH = topPad + hdrH + 34 + calcTableH(gelenRows.length) + secGap + calcTableH(karisimRows.length);
-  neededH += 56 + sigH + 36 + footH;
+  neededH += 40 + footH;
   const H = Math.max(minH, neededH);
 
   const canvas = document.createElement("canvas");
@@ -2535,42 +2535,11 @@ function renderDayReportCanvas(records, dayIso) {
     "Kayıt girilmedi."
   );
 
-  // İmza ve Dosyalama Bloğu (A4 alt kısmına sabitlenmiş)
-  const sigY = H - footH - 36 - sigH;
-  const boxW = innerW / 3;
-  ctx.strokeStyle = LINE; ctx.lineWidth = 1.5;
-  ctx.strokeRect(padX, sigY, innerW, sigH);
-  const sigCols = [
-    { role: "HAZIRLAYAN / ANALİZİ YAPAN", name: "Zeki Bey", sub: "İmza:" },
-    { role: "KONTROL EDEN", name: "Emir Ali Çoban", sub: "İmza:" },
-    { role: "TARİH / KLASÖR NO", name: fmtDateTR(dayIso), sub: "Dosya No:" }
-  ];
-  sigCols.forEach((sc, i) => {
-    const bx = padX + i * boxW;
-    if (i > 0) {
-      ctx.strokeStyle = LINE; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(bx, sigY); ctx.lineTo(bx, sigY + sigH); ctx.stroke();
-    }
-    ctx.fillStyle = "#f1f5f9";
-    ctx.fillRect(bx + 1, sigY + 1, boxW - 2, 42);
-    ctx.strokeStyle = LINE_SOFT; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(bx, sigY + 43); ctx.lineTo(bx + boxW, sigY + 43); ctx.stroke();
-    ctx.fillStyle = NAVY; ctx.font = `700 15px ${FONT}`; ctx.textAlign = "center";
-    ctx.fillText(sc.role, bx + boxW / 2, sigY + 27);
-    ctx.fillStyle = TXT; ctx.font = `700 19px ${FONT}`;
-    ctx.fillText(sc.name, bx + boxW / 2, sigY + 78);
-    ctx.textAlign = "left";
-    ctx.fillStyle = MUTED; ctx.font = `500 16px ${FONT}`;
-    ctx.fillText(sc.sub, bx + 22, sigY + 162);
-    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(bx + (i === 2 ? 102 : 76), sigY + 164); ctx.lineTo(bx + boxW - 24, sigY + 164); ctx.stroke();
-  });
-
   // Alt bilgi
   ctx.strokeStyle = LINE_SOFT; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(padX, H - footH - 8); ctx.lineTo(W - padX, H - footH - 8); ctx.stroke();
   ctx.fillStyle = MUTED; ctx.font = `500 17px ${FONT}`;
-  ctx.fillText("Pir Enerji Üretim A.Ş. · Kınık BES Yakıt Laboratuvarı · Baskı & İmza Nüshası (A4)", padX, H - 34);
+  ctx.fillText("Pir Enerji Üretim A.Ş. · Kınık BES Yakıt Laboratuvarı", padX, H - 34);
   ctx.textAlign = "right";
   ctx.fillText("Isıl değer birimi: kcal/kg", W - padX, H - 34);
   ctx.textAlign = "left";
