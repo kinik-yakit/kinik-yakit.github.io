@@ -1704,9 +1704,10 @@ function addToList(key, val) {
   const lists = loadLists();
   if (!lists[key].includes(val)) { lists[key].push(val); saveLists(lists); }
 }
-const LAB_AD = { "Talaş": "K. Talaşı" }, STOK_MALZ = "Stok";
+const LAB_AD = { "Talaş": "K. Talaşı" }, STOK_TED = "Stok";
 const malzAd = m => LAB_AD[m] || m;
-const labMalzemeler = () => { const l = loadLists().malzemeler; return l.includes(STOK_MALZ) ? l : [...l, STOK_MALZ]; };
+// "Stok" tedarikçi listesinin başında: stoktan alınan deneme numunesi için
+const labTedarikciler = () => [STOK_TED, ...loadLists().tedarikciler.filter(x => x !== STOK_TED)];
 function optHtmlAdd(arr, selected = "", newLabel = "+ Yeni ekle...") {
   const list = selected && !arr.includes(selected) ? [selected, ...arr] : arr;
   return `<option value="">-- Seçiniz --</option>`
@@ -1717,10 +1718,10 @@ function onListSelectChange(sel, listKey, promptLabel, nextId) {
   if (sel.value === "__NEW__") {
     let val = (prompt(promptLabel) || "").trim();
     if (listKey === "malzemeler" && /^(k\.?|kümes)\s*tala[sş][iı]?$/i.test(val)) val = "Talaş";
-    if (listKey === "malzemeler" && /^stok$/i.test(val)) val = STOK_MALZ;
+    if (listKey === "tedarikciler" && /^stok$/i.test(val)) val = STOK_TED;
     if (!val) { sel.value = sel.dataset.prev || ""; syncWizSummaries(); return; }
     addToList(listKey, val);
-    sel.innerHTML = optHtmlAdd(listKey === "malzemeler" ? labMalzemeler() : loadLists()[listKey], val);
+    sel.innerHTML = optHtmlAdd(listKey === "tedarikciler" ? labTedarikciler() : loadLists()[listKey], val);
     sel.value = val;
     sel.dataset.prev = val;
     showToast(`"${val}" eklendi.`);
@@ -1866,8 +1867,8 @@ function renderMain() {
         <div class="form-grid">
           <div class="full"><label>Geliş Tarihi</label>${tarihAlani("f_numtar", otoGun(), [0, 1, 2])}</div>
           <div><label>Kantar Fiş No <span style="font-weight:500;color:var(--muted);">(raftaki etiket)</span></label><input type="text" id="f_fis" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="Örn: 58722" onfocus="this.select()" onkeydown="onKeyNext(event,'f_ted')" oninput="syncWizSummaries()"></div>
-          <div><label>Tedarikçi <span class="req" id="tedZor">*</span></label><select id="f_ted" data-prev="" onchange="onListSelectChange(this,'tedarikciler','Yeni tedarikçi adı:','f_malz')">${optHtmlAdd(lists.tedarikciler, "", "+ Yeni tedarikçi ekle...")}</select></div>
-          <div><label>Malzeme Türü <span class="req">*</span></label><select id="f_malz" data-prev="" onchange="onListSelectChange(this,'malzemeler','Yeni malzeme adı:','f_nem')">${optHtmlAdd(labMalzemeler(), "", "+ Yeni malzeme ekle...")}</select></div>
+          <div><label>Tedarikçi <span class="req">*</span></label><select id="f_ted" data-prev="" onchange="onListSelectChange(this,'tedarikciler','Yeni tedarikçi adı:','f_malz')">${optHtmlAdd(labTedarikciler(), "", "+ Yeni tedarikçi ekle...")}</select></div>
+          <div><label>Malzeme Türü <span class="req">*</span></label><select id="f_malz" data-prev="" onchange="onListSelectChange(this,'malzemeler','Yeni malzeme adı:','f_nem')">${optHtmlAdd(lists.malzemeler, "", "+ Yeni malzeme ekle...")}</select></div>
         </div>
         <button type="button" class="wiz-next" onclick="goStep(2)">İleri</button>`;
       step2Title = "Ölçüm";
@@ -1983,9 +1984,8 @@ function renderDayReportPanel() {
 }
 
 function syncWizSummaries() {
-  const tz = document.getElementById("tedZor"), stokMu = document.getElementById("f_malz")?.value === STOK_MALZ;
-  if (tz) { tz.textContent = stokMu ? "(stokta boş kalabilir)" : "*"; tz.style.cssText = stokMu ? "font-weight:500;color:var(--muted);" : ""; }
-  const nt = document.getElementById("f_not"); if (nt) { if (nt.dataset.ph === undefined) nt.dataset.ph = nt.placeholder; nt.placeholder = stokMu ? "Hangi yığın / malzeme olduğunu yazın" : nt.dataset.ph; }
+  const stokMu = document.getElementById("f_ted")?.value === STOK_TED;
+  const nt = document.getElementById("f_not"); if (nt) { if (nt.dataset.ph === undefined) nt.dataset.ph = nt.placeholder; nt.placeholder = stokMu ? "Hangi yığından alındığını yazın" : nt.dataset.ph; }
   tarihYenile("f_numtar");
   const tar = document.getElementById("f_numtar")?.value || todayISO();
   const dShort = tar ? `${tar.slice(8,10)}.${tar.slice(5,7)}` : "";
@@ -2031,7 +2031,7 @@ function buildRecord() {
     const fis = (document.getElementById("f_fis")?.value || "").trim() || "-";
     const ted = (document.getElementById("f_ted")?.value || "").trim();
     const malz = (document.getElementById("f_malz")?.value || "").trim();
-    if (malz !== STOK_MALZ && (!ted || ted === "__NEW__")) { errs.push("Tedarikçi seçin."); document.getElementById("f_ted")?.classList.add("err"); }
+    if (!ted || ted === "__NEW__") { errs.push("Tedarikçi seçin."); document.getElementById("f_ted")?.classList.add("err"); }
     if (!malz || malz === "__NEW__") { errs.push("Malzeme türü seçin."); document.getElementById("f_malz")?.classList.add("err"); }
     const nem = parseNum(document.getElementById("f_nem")?.value);
     const alt = parseIsil(document.getElementById("f_alt")?.value);
@@ -2039,7 +2039,7 @@ function buildRecord() {
     if (!errs.length) {
       rec = {
         id: Date.now(), tur: "Gelen Malzeme", anaTar, saat, numtar, hafta,
-        fisAlan: fis, tedarikci: ted && ted !== "__NEW__" ? ted : "-", malzeme: malz, alan, nem, alt, not
+        fisAlan: fis, tedarikci: ted, malzeme: malz, alan, nem, alt, not
       };
     }
   } else {
@@ -2158,8 +2158,8 @@ function editRecord(id) {
   if (document.getElementById("f_not")) document.getElementById("f_not").value = r.not || "";
   if (mode === "gelen") {
     document.getElementById("f_fis").value = r.fisAlan && r.fisAlan !== "-" ? r.fisAlan : "";
-    const ts = document.getElementById("f_ted"); if (ts) { ts.innerHTML = optHtmlAdd(loadLists().tedarikciler, r.tedarikci || ""); ts.value = r.tedarikci || ""; ts.dataset.prev = ts.value; }
-    const ms = document.getElementById("f_malz"); if (ms) { ms.innerHTML = optHtmlAdd(labMalzemeler(), r.malzeme || ""); ms.value = r.malzeme || ""; ms.dataset.prev = ms.value; }
+    const ts = document.getElementById("f_ted"); if (ts) { ts.innerHTML = optHtmlAdd(labTedarikciler(), r.tedarikci || ""); ts.value = r.tedarikci || ""; ts.dataset.prev = ts.value; }
+    const ms = document.getElementById("f_malz"); if (ms) { ms.innerHTML = optHtmlAdd(loadLists().malzemeler, r.malzeme || ""); ms.value = r.malzeme || ""; ms.dataset.prev = ms.value; }
     document.getElementById("f_nem").value = String(r.nem ?? "").replace(".", ",");
     document.getElementById("f_alt").value = String(r.alt ?? "").replace(".", ",");
   } else if (mode === "karisim") {
