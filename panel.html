@@ -4477,7 +4477,7 @@ function matchLabForShipment(kRow, donem = null) {
       sourceShort: `Son ölçüm${dShort ? ` (${dShort})` : ""}`
     };
   }
-  const matMatch = list.find(l => (!donem || donem(l.analizTar)) && canon(l.malzeme) === cM);
+  const matMatch = list.find(l => (!donem || donem(l.analizTar)) && canon(l.malzeme) === cM && canon(l.tedarikci) !== "STOK");
   if (matMatch) {
     const dShort = matMatch.analizTar ? fmtDateTR(matMatch.analizTar).slice(0, 5) : "";
     return {
