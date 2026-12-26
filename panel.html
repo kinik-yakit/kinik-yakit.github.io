@@ -5633,7 +5633,7 @@ ${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-
         : `<input type="date" value="${rd.sel}" onchange="if(this.value) openReport('${mode}', ${mode === "weekly" ? "getFriPeriodEnd(this.value)" : "this.value"})">`}
       ${mode === "weekly" && !haftaLabOk(rd.sel) ? `<b style="width:100%; font-size:12.5px; color:#92400e; background:#fef3c7; border:1px solid #f59e0b; border-radius:7px; padding:7px 10px;">⚠ Taslak: ${fmtDateTR(shiftDateISO(rd.sel, 1))} Cumartesi 16.00 lab raporu bekleniyor. Gelince rapor çıkar.</b>` : ""}
       <button class="btn btn-primary" style="padding:9px 20px; font-size:14px;" onclick="ciktiAl()">📥 Çıktı Al (PDF + Excel)</button>
-      <button class="btn btn-sec btn-sm" onclick="copyEmailReport()">✉ E-posta Kopyala</button>
+      ${mode === "daily" ? `<button class="btn btn-navy btn-sm" onclick="gunlukEpostaAc()">✉ E-posta (kopyala ve zinciri aç)</button>${STATE.mailZincir ? `<button class="btn btn-sec btn-sm" onclick="epostaZinciri(1)">Zincir linki</button>` : ""}` : `<button class="btn btn-sec btn-sm" onclick="copyEmailReport()">✉ E-posta Kopyala</button>`}
       <button class="btn btn-sec btn-sm" onclick="copyWhatsappText()">💬 WP Metni</button>
     </div>
     ${filtreSatiri(mode)}
@@ -5663,6 +5663,31 @@ ${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-
 }
 function closeReportModal() { document.getElementById("reportModal").classList.remove("open"); }
 
+const gunAdli = g => `${fmtDateTR(g).slice(0, 5)} ${new Date(g + "T12:00:00").toLocaleDateString("tr-TR", { weekday: "long" })}`;
+function gunlukEposta(rd) {
+  const s = rd.sPeriod.length, L = [], lab = rd.labReportRows.length, den = (rd.denPeriod || []).length;
+  if (gor(rd, "dis")) L.push(`Gelen yakıt (${gunAdli(rd.sahaDate)}): ${rd.kantarVar ? rd.kPeriod.length ? `${kgT(rd.totKantarTon)} kg, ${rd.kPeriod.length} kamyon` : "yakıt aracı gelmedi" : "veri gelmedi"}`);
+  if (gor(rd, "saha")) L.push(`Karıştırılan (${gunAdli(rd.sahaDate)}): ${!s ? "veri gelmedi" : rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg, ${rd.totSahaParti} parti` : "karışım yapılmadı"}`);
+  if (gor(rd, "lab")) {
+    L.push(`Lab (${gunAdli(rd.sel)}): ${rd.labVar ? [lab && `${lab} gelen`, rd.karPeriod.length && `${rd.karPeriod.length} karışım`, den && `${den} deneme`].filter(Boolean).join(", ") + " analizi" : pazarMi(rd.sel) ? "pazar, analiz yapılmıyor" : "veri gelmedi"}`);
+    if (rd.labVar && !rd.karPeriod.length) L.push(`Karışım: ${KARYOK}`);
+    rd.karPeriod.forEach(k => L.push(`Karışım ${k.no || ""}`.trim() + `: toplam nem %${fmtTR(k.nem, 1)}, orijinal bazda alt ısıl ${isilYaz(k.aid)} kcal/kg`));
+  }
+  return `Merhaba,\n\n${fmtDateTR(rd.sel)} günlük yakıt raporu ektedir.\n\n${L.join("\n")}\n\nİyi çalışmalar,\nEmir Ali Çoban`;
+}
+function epostaZinciri(sor) {
+  let z = STATE.mailZincir || "";
+  if (z && !sor) return z;
+  const y = prompt("Günlük rapor mail zincirini Gmail'de açıp adres çubuğundaki linki buraya yapıştırın. Bir kez yeterli.", z);
+  if (y === null) return z;
+  z = /^https:\/\/\S+$/.test(y.trim()) ? y.trim() : ""; if (y.trim() && !z) alert("Link https:// ile başlamalı.");
+  STATE.mailZincir = z; saveState(); return z;
+}
+function gunlukEpostaAc() {
+  const rd = filtreliRapor(), txt = gunlukEposta(rd);
+  navigator.clipboard.writeText(ktAd(txt)).then(() => showToast("Metin kopyalandı. Zincirde Tümünü yanıtla deyip yapıştırın, PDF ve Excel'i ekleyin.")).catch(() => { prompt("Metni kopyalayın:", txt); });
+  const z = epostaZinciri(); if (z) window.open(z, "_blank", "noopener");
+}
 function copyEmailReport() {
   const rd = filtreliRapor(); if (haftaAcik(rd)) return;
   const sahaLogs = [...new Set(rd.sPeriod.map(s => s.logNo).filter(Boolean))];
