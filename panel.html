@@ -150,6 +150,7 @@
   /* HAFTALIK YATAY TAKVİM */
   .cal-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .cal-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cal-day.eksik { border-color: var(--red); background: #fff7f6; } .cal-check.yok { background: #fdecea; color: #8f1d14; font-weight: 700; }
   .cal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
   .cal-day {
     border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 10px; background: #fbfcfd;
@@ -166,7 +167,7 @@
     padding: 3px 5px; border-radius: 5px; cursor: pointer; user-select: none;
   }
   .cal-check:hover { background: rgba(13,92,70,0.08); }
-  .cal-check.ok { color: #64748b; text-decoration: line-through; }
+  .cal-check.ok { color: #0d5c46; font-weight: 600; }
   .cal-check.pend { color: var(--navy); font-weight: 700; background: #fff8e6; }
   .cal-badge-ok { background: var(--green); color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
   .cal-badge-part { background: #e8eff5; color: var(--navy); font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
@@ -3996,103 +3997,54 @@ function jumpCalDate(iso) {
 // Hafta Cmt–Cuma. Cuma numunesi cumartesi 16.00 labında çıkar; haftalık rapor o lab gelmeden kesinleşmez. Pazar lab çalışmaz.
 const pazarMi = g => !!g && new Date(g + "T12:00:00").getDay() === 0;
 const labGeldi = g => [STATE.labGelen, STATE.labKarisim, STATE.labDeneme].some(L => (L || []).some(x => x.analizTar === g));
-const haftaLabOk = cuma => { const c = shiftDateISO(cuma, 1); return labGeldi(c) || !!((STATE.calendarManual || {})[c] || {}).lab; };
+const haftaLabOk = cuma => { const c = shiftDateISO(cuma, 1); return labGeldi(c) || !!(STATE.labsizGun || {})[c]; };
 const labYok = rd => rd.mode === "daily" && pazarMi(rd.sel) ? "Pazar, lab çalışmıyor" : "veri gelmedi";
 function haftaAcik(rd) {
   if (rd.mode !== "weekly" || haftaLabOk(rd.sel)) return false;
-  const c = fmtDateTR(shiftDateISO(rd.sel, 1));
-  alert(`Haftalık rapor için ${c} Cumartesi 16.00 lab raporu bekleniyor. Cuma numuneleri o raporda.\n\nLab o gün çalışmadıysa takvimdeki "Hafta Kapanışı" kutusunda Lab satırına tıklayıp işaretleyin.`);
-  return true;
-}
-function toggleCalManual(dateISO, key) {
-  if (!STATE.calendarManual) STATE.calendarManual = {};
-  if (!STATE.calendarManual[dateISO]) STATE.calendarManual[dateISO] = {};
-  STATE.calendarManual[dateISO][key] = !STATE.calendarManual[dateISO][key];
-  saveState();
-  renderAll();
+  const g = shiftDateISO(rd.sel, 1), c = fmtDateTR(g);
+  if (todayISO() < g || !confirm(`Haftalık rapor için ${c} Cumartesi 16.00 lab raporu bekleniyor. Cuma numuneleri o raporda.\n\nİptal: raporu bekle.\nTamam: lab o gün çalışmadı, rapor labsız çıksın.`)) { showToast(`${c} lab raporu bekleniyor.`); return true; }
+  STATE.labsizGun = { ...(STATE.labsizGun || {}), [g]: 1 }; saveState(); renderAll(); return false;
 }
 
+// T günü rapor için gerekenler
+function raporGerek(T, kSet) {
+  const v = shiftDateISO(T, -1), kisa = g => fmtDateTR(g).slice(0, 5), cmt = new Date(T + "T12:00:00").getDay() === 6, L = [["Kantar", v, kSet.has(v)], ["Saha", v, (STATE.saha || []).some(r => r.tarih === v)]];
+  if (!pazarMi(T)) L.push((STATE.labsizGun || {})[T] && !labGeldi(T) ? ["Lab çalışmadı", T, true] : ["Lab", T, labGeldi(T)]);
+  if (cmt) L.push(["Stok", v, stokGirildi(v)]);
+  return L.map(([ad, g, ok]) => ({ ad, g, ok, yazi: `${ad} ${kisa(g)}` }));
+}
+const stokGirildi = cuma => (cuma === STATE.baseStock.baseDate && Object.values(STATE.baseStock.items || {}).some(v => Number(v))) || (STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === cuma);
 function buildWeeklyCalendarHtml(kAll) {
-  const kDates = new Set(kAll.map(r => r.kantarTarih || r.tarih));
-  const lDates = new Set([
-    ...(STATE.labGelen || []).map(r => r.analizTar),
-    ...(STATE.labKarisim || []).map(r => r.analizTar)
-  ]);
-  const sDates = new Set((STATE.saha || []).map(r => r.tarih));
-
-  if (!calAnchorDate || !window._calElle) {
-    const all = [...kDates, ...sDates].filter(Boolean).sort();
-    calAnchorDate = all.length ? all[all.length - 1] : todayISO();
-    const bugun = todayISO(), sonCuma = shiftDateISO(getWeekDates(bugun)[0], -1);
-    if (all.length && sonCuma > STATE.baseStock.baseDate && bugun <= shiftDateISO(sonCuma, 4) && (!haftaLabOk(sonCuma) || !(STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === sonCuma))) calAnchorDate = sonCuma;
-  }
-  const weekDays = getWeekDates(calAnchorDate);
-  const wkCode = getISOWeek(weekDays[6]);
-  const dayNames = ["Cmt", "Paz", "Pzt", "Sal", "Çar", "Per", "Cum"];
-  const tNow = todayISO();
-
-  const itemsDef = [
-    ["kantar", "Kantar", d => kDates.has(d)],
-    ["lab", "Lab (Zeki Bey)", d => lDates.has(d)],
-    ["saha", "Saha (Orhan Bey)", d => sDates.has(d)]
-  ];
-
-  let okDays = 0;
-  const cardsHtml = weekDays.map((d, i) => {
-    const man = (STATE.calendarManual && STATE.calendarManual[d]) || {};
-    const checks = itemsDef.filter(([k]) => k !== "lab" || i > 1).map(([k, lbl, fn]) => { // cumartesi labı önceki haftayı kapatır, pazar lab yok
-      const autoOk = fn(d);
-      const isOk = autoOk || !!man[k];
-      return { k, lbl, autoOk, isOk };
-    });
-    const doneCnt = checks.filter(c => c.isOk).length;
-    const allDone = doneCnt === checks.length;
-    if (allDone) okDays++;
-    const isFuture = d > tNow;
-    const isToday = d === tNow;
-    const extraTag = '';
-    const dayOfMonth = d.slice(8, 10) === "01" ? '<span style="font-size:9.5px; color:#9a6700; font-weight:800;">📊 Aylık</span>' : '';
-    return `
-      <div class="cal-day ${allDone ? 'done' : ''} ${isToday ? 'today' : ''} ${isFuture && doneCnt === 0 ? 'future' : ''}">
-        <div class="cal-dhead" style="cursor:pointer;" onclick="selectOverviewDay('${d}')" title="Bu günü üstteki Genel Bakış'ta aç">
-          <div><div class="cal-dname">${dayNames[i]} ${extraTag} ${dayOfMonth}</div><div class="cal-ddate">${fmtDateTR(d).slice(0,5)}</div></div>
-          ${allDone ? '<span class="cal-badge-ok">✓ Başarılı</span>' : `<span class="cal-badge-part">${doneCnt}/${checks.length}</span>`}
-        </div>
-        ${checks.map(c => `
-          <div class="cal-check ${c.isOk ? 'ok' : 'pend'}" onclick="toggleCalManual('${d}','${c.k}')" title="${c.autoOk ? 'Veri girildi (otomatik)' : 'Tıklayarak manuel tamamla/geri al'}">
-            <span>${c.lbl}</span>
-            <span>${c.isOk ? '✓' : '○'}</span>
-          </div>`).join("")}
+  const kSet = new Set(kAll.map(r => r.kantarTarih || r.tarih)), bugun = todayISO();
+  if (!calAnchorDate || !window._calElle) calAnchorDate = shiftDateISO(bugun, -1); // bugünün raporunu içeren hafta
+  const veri = getWeekDates(calAnchorDate), cuma = veri[6], gunler = veri.map(d => shiftDateISO(d, 1)), ad = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"], G = gunler.map(T => raporGerek(T, kSet));
+  const tamam = G.filter(L => L.every(x => x.ok)).length, ilk = [...kSet].sort()[0] || "", eksik = gunler.map((T, i) => T < bugun ? G[i].filter(x => !x.ok) : []).flat();
+  const once = gunler.includes(bugun) ? gunler.map(T => shiftDateISO(T, -7)).filter(T => ilk && T > ilk).flatMap(T => raporGerek(T, kSet).filter(x => !x.ok)) : [];
+  const kart = gunler.map((T, i) => {
+    const L = G[i], n = L.filter(x => x.ok).length, hepsi = n === L.length, gelecek = T > bugun;
+    return `<div class="cal-day ${hepsi ? "done" : !gelecek && T < bugun ? "eksik" : ""} ${T === bugun ? "today" : ""} ${gelecek && !n ? "future" : ""}" style="cursor:pointer;" onclick="openBuildReportModal('${T}')" title="${fmtDateTR(T)} raporunun veri girişini aç">
+        <div class="cal-dhead"><div><div class="cal-dname">${ad[i]}${T === bugun ? " · Bugün" : ""}</div><div class="cal-ddate">${fmtDateTR(T).slice(0, 5)} raporu</div></div>${hepsi ? '<span class="cal-badge-ok">✓</span>' : `<span class="cal-badge-part">${n}/${L.length}</span>`}</div>
+        ${L.map(x => `<div class="cal-check ${x.ok ? "ok" : gelecek ? "" : T < bugun ? "yok" : "pend"}" style="cursor:inherit;"><span>${x.yazi}</span><span>${x.ok ? "✓" : gelecek ? "" : T < bugun ? "✗" : "○"}</span></div>`).join("")}
+        ${i === 6 && T <= bugun && cuma > STATE.baseStock.baseDate ? `<button class="btn btn-sec btn-sm" style="width:100%; margin-top:6px;" onclick="event.stopPropagation(); openStockModal('${cuma}')">${stokGirildi(cuma) ? "Sayımı düzelt" : "Sayımı gir"}</button>` : ""}
       </div>`;
   }).join("");
-
-  // Haftayı kapatan sayım: cumartesi sabahı yapılır, cuma kapanışı olarak girilir
-  const cuma = weekDays[6], cmt = shiftDateISO(cuma, 1), baz = STATE.baseStock.baseDate;
-  const sayilan = new Set((STATE.stokHareket || []).filter(h => h.tur === "SAYIM" && h.tarih === cuma).map(h => h.malzeme)), bazMi = cuma === baz && Object.values(STATE.baseStock.items || {}).some(v => Number(v));
-  const sayimOk = bazMi || sayilan.size > 0, eskiMi = cuma < baz, girilir = !eskiMi && !bazMi && cuma <= tNow, labOk = haftaLabOk(cuma), kapandi = sayimOk && labOk;
-  const sayimHtml = `
-      <div class="cal-day ${kapandi ? "done" : ""} ${!kapandi && cuma > tNow ? "future" : ""}" style="border-style:dashed; border-color:${kapandi ? "#2f9e73" : "#d97706"}; background:${kapandi ? "#f2fbf7" : "#fffaf0"};">
-        <div class="cal-dhead"><div><div class="cal-dname">Hafta Kapanışı</div><div class="cal-ddate">Cmt ${fmtDateTR(cmt).slice(0, 5)}</div></div>${kapandi ? '<span class="cal-badge-ok">✓</span>' : `<span class="cal-badge-part">${Number(labOk) + Number(sayimOk)}/2</span>`}</div>
-        <div class="cal-check ${labOk ? "ok" : "pend"}" onclick="toggleCalManual('${cmt}','lab')" title="${labGeldi(cmt) ? "Veri girildi (otomatik)" : "Lab o gün çalışmadıysa tıklayıp işaretleyin"}"><span>Lab 16.00</span><span>${labOk ? "✓" : "○"}</span></div>
-        <div class="cal-check ${sayimOk ? "ok" : "pend"}" style="cursor:default;"><span>Stok Sayımı</span><span>${sayimOk ? "✓" : "○"}</span></div>
-        <div style="font-size:11.5px; line-height:1.45; color:#5b4a2c; padding:2px 2px 7px;">${bazMi ? "Baz sayım" : sayimOk ? `${sayilan.size} kalem sayıldı` : eskiMi ? "Baz öncesi" : "Bekleniyor"} · <b>${fmtDateTR(cuma).slice(0, 5)} cuma kapanışı</b></div>
-        ${girilir ? `<button class="btn ${sayimOk ? "btn-sec" : "btn-primary"} btn-sm" style="width:100%;" onclick="openStockModal('${cuma}')">${sayimOk ? "Düzelt" : "Sayımı Gir"}</button>` : ""}
-      </div>`;
   return `
     <div class="panel">
       <div class="cal-head">
         <div>
-          <h3>Haftalık Veri Takip Takvimi · ${wkCode} <span style="font-weight:500; color:var(--muted); font-size:12.5px;">(${fmtDateTR(weekDays[0])} – ${fmtDateTR(weekDays[6])})</span></h3>
-          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Kantar, saha ve stok cumadan cumaya. Haftayı cumartesi 16.00 lab raporu kapatır, pazar lab yok. İstisnada maddeye tıklayıp işaretleyin · <b>${okDays}/7 gün tamam${labOk ? "" : ` · ${fmtDateTR(cmt).slice(0, 5)} labı bekleniyor`}${eskiMi ? "" : sayimOk ? " · stok sayımı girildi" : " · stok sayımı bekleniyor"}</b></div>
+          <h3>Haftalık Veri Takip Takvimi · ${getISOWeek(cuma)} <span style="font-weight:500; color:var(--muted); font-size:12.5px;">(${fmtDateTR(gunler[0])} – ${fmtDateTR(gunler[6])} raporları)</span></h3>
+          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Her sütun, o günün raporu için gereken verileri gösterir. Tik, veri panele gelince kendiliğinden düşer. <b>${tamam}/7 gün tamam${eksik.length ? "" : tamam < 7 ? " · geçmiş günlerde eksik yok" : " · haftalık rapor çıkabilir"}</b></div>
+          ${eksik.length ? `<div style="font-size:12.5px; color:var(--red); font-weight:700; margin-top:4px;">Eksik: ${eksik.slice(0, 6).map(x => x.yazi).join(", ")}${eksik.length > 6 ? ` ve ${eksik.length - 6} veri daha` : ""}</div>` : ""}
+          ${once.length ? `<div style="font-size:12.5px; color:var(--red); font-weight:700; margin-top:4px;">Önceki haftadan eksik: ${once.slice(0, 6).map(x => x.yazi).join(", ")}${once.length > 6 ? ` ve ${once.length - 6} veri daha` : ""}</div>` : ""}
         </div>
         <div class="cal-nav">
           <button class="btn btn-sec btn-sm" onclick="shiftCalWeek(-1)">◀ Önceki</button>
-          <input type="date" value="${weekDays[0]}" onchange="jumpCalDate(this.value)" style="padding:4px 7px; font-size:12px;" title="Yıl içinde herhangi bir haftaya git">
+          <input type="date" value="${gunler[0]}" onchange="if(this.value) jumpCalDate(shiftDateISO(this.value, -1))" style="padding:4px 7px; font-size:12px;" title="Rapor gününe git">
           <button class="btn btn-sec btn-sm" onclick="shiftCalWeek(1)">Sonraki ▶</button>
-          <button class="btn btn-primary btn-sm" onclick="buildReportData('weekly','${weekDays[6]}').sel === '${weekDays[6]}' ? openReport('weekly','${weekDays[6]}') : showToast('Bu haftada veri yok.')">Bu Haftanın Raporu</button>
+          <button class="btn btn-primary btn-sm" onclick="buildReportData('weekly','${cuma}').sel === '${cuma}' ? openReport('weekly','${cuma}') : showToast('Bu haftada veri yok.')">Bu Haftanın Raporu</button>
         </div>
       </div>
-      <div class="cal-grid">${cardsHtml}${sayimHtml}</div>
+      <div class="cal-grid">${kart}</div>
     </div>`;
 }
 
