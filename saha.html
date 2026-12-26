@@ -1671,7 +1671,20 @@ const ESKI_MALZEME_ADLARI = {
   "Talaş (Odun)": "Odun Talaşı",
   "Mısır Sapı (Balya)": "Mısır Sapı"
 };
-function stdMatName(n) { const s = String(n ?? "").trim(); return ESKI_MALZEME_ADLARI[s] || s; }
+// Talaş ekranda ve raporda "K. Talaşı" yazılır; kayıtta kantardaki ad durur
+const ktAd = s => typeof s === "string" && s.includes("Talaş") ? s.replace(/(^|Odun |[^\p{L}])Talaş(?!\p{L})/gu, (m, a) => a === "Odun " ? m : a + "K. Talaşı") : s;
+const ktMi = s => /^(k\.?|kümes)\s*tala[sş][iıİI]?$/i.test(s);
+["fillText", "measureText"].forEach(f => { const P = CanvasRenderingContext2D.prototype, a = P[f]; P[f] = function (s, ...x) { return a.call(this, ktAd(s), ...x); }; });
+new MutationObserver(L => {
+  const yaz = n => {
+    const y = ktAd(n.data), p = n.parentElement; if (y === n.data || !p || p.closest("script,style,[data-ham],#satinalmaModal")) return;
+    if (p.tagName === "OPTION" && !p.hasAttribute("value")) p.setAttribute("value", n.data.trim());
+    n.data = y;
+  };
+  const gez = n => { if (n.nodeType === 3) yaz(n); else if (n.nodeType === 1) { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), T = []; while (w.nextNode()) T.push(w.currentNode); T.forEach(yaz); } };
+  L.forEach(m => m.type === "characterData" ? yaz(m.target) : m.addedNodes.forEach(gez));
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+function stdMatName(n) { const s = String(n ?? "").trim(); return ESKI_MALZEME_ADLARI[s] || (ktMi(s) ? "Talaş" : s); }
 // Adları ortak listeye çevirir; aynı malzeme iki satırdaysa tonaj/kg/yüzdeyi toplar
 function stdItems(items) {
   const out = [], byName = new Map();
@@ -1851,7 +1864,7 @@ function buildMatManagerInnerHtml() {
 }
 function addMatItem() {
   const inp = document.getElementById("newMatInp");
-  const val = (inp?.value || "").trim();
+  const val = stdMatName(inp?.value);
   if (!val) return;
   const mats = loadMatList();
   if (mats.includes(val)) { showToast("Bu malzeme zaten listede var."); return; }
@@ -1882,7 +1895,7 @@ function deleteMatItem(idx) {
 function onMatSelectChange(sel) {
   if (sel.value === "__NEW_MAT__") {
     const raw = prompt("Yeni malzeme adı:");
-    const val = (raw || "").trim();
+    const val = stdMatName(raw);
     if (!val) {
       sel.value = sel.dataset.prev || "";
       updateRecipeSum();
