@@ -2734,6 +2734,49 @@ function kaynakHatasi(slot, T) {
   const dun = shiftDateISO(T, -1), var_ = slot === "kantar" ? (STATE.kantarRaw || []).some(x => kGun(x) === dun) : slot === "saha" ? (STATE.saha || []).some(x => x.tarih === dun) : [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].some(x => x.analizTar === T);
   return var_ ? "" : tarihKutu(slot, s.gunler, "", T);
 }
+// Yüklenen veriyi gün gün silme
+const KAYNAK_LISTE = { kantar: [["kantarRaw", "tarih"]], saha: [["saha", "tarih"]], lab: [["labGelen", "analizTar"], ["labKarisim", "analizTar"], ["labDeneme", "analizTar"]] };
+function kaynakGunleri(slot) {
+  const g = {}; KAYNAK_LISTE[slot].forEach(([k, a]) => (STATE[k] || []).forEach(x => { g[x[a] || ""] = (g[x[a] || ""] || 0) + 1; }));
+  return Object.entries(g).sort((a, b) => b[0].localeCompare(a[0]));
+}
+const temizleDugme = slot => kaynakGunleri(slot).length ? `<button class="btn btn-danger btn-sm" onclick="temizleAc('${slot}')">Temizle</button>` : "";
+function temizleAc(slot) {
+  document.getElementById("temizleModal")?.remove();
+  const G = kaynakGunleri(slot); if (!G.length) return;
+  const ad = { kantar: ["Kantar", "fiş"], saha: ["Saha", "kayıt"], lab: ["Lab", "analiz"] }[slot], m = document.createElement("div");
+  m.id = "temizleModal"; m.className = "modal open"; m.style.zIndex = "1400"; m.onclick = e => { if (e.target === m) m.remove(); };
+  m.innerHTML = `<div class="modal-box" style="max-width:420px; max-height:85vh; overflow-y:auto;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><b style="font-size:15px; color:var(--navy);">${ad[0]} · Hangi gün silinsin?</b><button class="btn btn-sec btn-sm" onclick="this.closest('.modal').remove()">Kapat</button></div>
+    ${G.map(([g, n]) => `<div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding:7px 2px; font-size:13px;"><span><b>${g ? fmtDateTR(g) : "Tarihsiz"}</b> · ${n} ${ad[1]}</span><button class="btn btn-danger btn-sm" onclick="kaynakSil('${slot}','${g}')">Sil</button></div>`).join("")}
+    ${G.length > 1 ? `<button class="btn btn-danger" style="width:100%; margin-top:10px;" onclick="if(confirm('${ad[0]}: ${G.length} günün tamamı silinsin mi?')) kaynakSil('${slot}')">Hepsini sil (${G.length} gün)</button>` : ""}</div>`;
+  document.body.appendChild(m);
+}
+function kaynakSil(slot, gun) {
+  const kalir = (x, a) => gun !== undefined && (x[a] || "") !== gun;
+  if (slot === "kantar") { (STATE.kantarRaw || []).forEach(x => { if (!kalir(x, "tarih") && STATE.kantarOverrides) delete STATE.kantarOverrides[x.kayitNo]; }); STATE.kantarAtlanan = gun === undefined ? [] : (STATE.kantarAtlanan || []).filter(x => !x.gunler.includes(gun)); }
+  KAYNAK_LISTE[slot].forEach(([k, a]) => { STATE[k] = (STATE[k] || []).filter(x => kalir(x, a)); });
+  const s = (STATE.sourcePreview || {})[slot], kalan = kaynakGunleri(slot).map(x => x[0]);
+  if (s && !(s.gunler || []).some(g => kalan.includes(g))) delete STATE.sourcePreview[slot];
+  saveState(); renderAll(); document.getElementById("temizleModal")?.remove(); if (kalan.length) temizleAc(slot);
+  showToast(gun ? `${fmtDateTR(gun)} silindi.` : "Silindi.");
+}
+// Panelin herhangi bir yerine bırakılan dosya: yedek, stok, kantar, ara rapor dönüşü, saha ya da lab fotoğrafı
+const yedekMi = s => !!(s["2_Kantar_Ham"] || s["2_Ahmet_Bey_Ham"] || s["3_Saha_Ham"] || s["4_Lab_Ham"]);
+async function dosyaYonlendir(liste) {
+  const F = Array.from(liste || []), foto = F.filter(f => /^image\//.test(f.type)), yedek = []; let kantar = null, donus = null;
+  for (const f of F.filter(f => /\.xlsx$/i.test(f.name))) {
+    let s = {}; try { s = await parseXlsxSheets(await f.arrayBuffer()); } catch (e) {}
+    let stok = null; try { stok = stokExcelOku(s); } catch (e) {}
+    if (yedekMi(s) || stok || s["Rapor"]) yedek.push(f); else if (s["Doldurulacak"]) donus = f; else kantar = f;
+  }
+  kantar = kantar || F.find(f => /\.(csv|tsv|txt)$/i.test(f.name));
+  if (yedek.length) await importReportExcels(yedek);
+  if (donus) { openSatinalma(); await saYukle(donus); }
+  if (kantar) await handleKantarFile(kantar);
+  if (foto.length) await handleLabPhotoFiles(foto);
+}
+window.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
+window.addEventListener("drop", e => { if (e.defaultPrevented || !e.dataTransfer?.files?.length) return; e.preventDefault(); dosyaYonlendir(e.dataTransfer.files); });
 function setSourcePreview(slot, info) {
   if (!STATE.sourcePreview) STATE.sourcePreview = {};
   info.T = getDefaultReportTargetDate();
@@ -2943,7 +2986,9 @@ function metinCoz(b) {
 async function handleKantarFile(f) {
   if (!f) return;
   try {
-    const m = /\.xlsx$/i.test(f.name) ? kantarMatrisi(await parseXlsxSheets(await f.arrayBuffer())) : parseDelimitedText(metinCoz(new Uint8Array(await f.arrayBuffer())));
+    const sayfa = /\.xlsx$/i.test(f.name) ? await parseXlsxSheets(await f.arrayBuffer()) : null;
+    if (sayfa && yedekMi(sayfa)) { await importReportExcels([f]); return; }
+    const m = sayfa ? kantarMatrisi(sayfa) : parseDelimitedText(metinCoz(new Uint8Array(await f.arrayBuffer())));
     const p = m && onizleKantar(m, f.name);
     if (!p) { alert("Bu dosyada kantar kaydı bulunamadı.\nKAYIT NO, TARİH, FİRMA ve MALZEME sütunları olan kantar dosyasını seçin."); return; }
     openKantarPreview(p);
@@ -5972,7 +6017,7 @@ function renderBuildReportModal(dateIso) {
   const kDate = r => r.kantarTarih || r.tarih;
   const kIn = ext.filter(r => kDate(r) === prevD);
   const kEarlier = ext.filter(r => kDate(r) && kDate(r) < prevD);
-  const kNewer = ext.filter(r => kDate(r) && kDate(r) > prevD);
+  const gecmis = T < todayISO(), kNewer = gecmis ? [] : ext.filter(r => kDate(r) && kDate(r) > prevD);
   const kTon = kIn.reduce((s, r) => s + (r.netKg || 0), 0) / 1000;
   const kFireFis = kIn.filter(r => r.fireInfo && r.fireInfo.hasFire).length;
 
@@ -5985,11 +6030,11 @@ function renderBuildReportModal(dateIso) {
   const labKIn = labIn.filter(x => x.tip === "Karışım").length;
   const labOut = allLab.filter(x => x.tar && x.tar !== T);
   const labNoDate = allLab.filter(x => !x.tar);
-  const labNewer = labOut.filter(x => x.tar > T);
+  const labNewer = gecmis ? [] : labOut.filter(x => x.tar > T);
 
   const sIn = (STATE.saha || []).filter(r => r.tarih === prevD);
   const sOut = (STATE.saha || []).filter(r => r.tarih && r.tarih !== prevD);
-  const sNewer = sOut.filter(r => r.tarih > prevD);
+  const sNewer = gecmis ? [] : sOut.filter(r => r.tarih > prevD);
   const sParti = sIn.reduce((s, r) => s + (Number(r.parti) || 0), 0);
   const sTon = sIn.reduce((s, r) => s + (Number(r.toplamKg) || 0), 0) / 1000;
 
@@ -5998,8 +6043,7 @@ function renderBuildReportModal(dateIso) {
     const m = String(name || "").match(/(\d{4}-\d{2}-\d{2})/);
     return m ? m[1] : "";
   };
-  const labFileDate = extractIsoFromName(sp.lab?.name);
-  const sahaFileDate = extractIsoFromName(sp.saha?.name);
+  const labFileDate = "", sahaFileDate = "";
   const labNameMismatch = labFileDate && labFileDate !== T;
   const sahaNameMismatch = sahaFileDate && sahaFileDate !== prevD;
 
@@ -6057,7 +6101,7 @@ function renderBuildReportModal(dateIso) {
         <div class="drop-mini" id="dzKantar" style="padding:${kantarPrev ? '8px 10px' : '12px 10px'};" onclick="document.getElementById('inpKantar').click()" ondragover="event.preventDefault();this.style.background='#fff7ed';" ondragleave="this.style.background='';" ondrop="event.preventDefault();this.style.background='';handleKantarFile(event.dataTransfer.files[0]);">${kantarPrev ? 'Yeni Excel (.xlsx / .csv) Yükle' : 'Kantar Dosyası (.xlsx / .csv) Bırak veya Seç'}</div>
         <input type="file" id="inpKantar" accept=".xlsx,.csv,.tsv,.txt" style="display:none" onchange="handleKantarFile(this.files[0]); this.value='';">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${kAll.length?`<button class="btn btn-danger btn-sm" onclick="if(confirm('Kantar verileri temizlensin mi?')){STATE.kantarRaw=[];STATE.kantarOverrides={};if(STATE.sourcePreview)delete STATE.sourcePreview.kantar;saveState();renderAll();}">Temizle</button>`:""}
+          ${temizleDugme("kantar")}
         </div>
       </div>
 
@@ -6076,6 +6120,7 @@ function renderBuildReportModal(dateIso) {
         <input type="file" id="inpLab" accept="image/png,image/jpeg,image/webp" multiple style="display:none" onchange="handleLabPhotoFiles(this.files); this.value='';">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-sec btn-sm" onclick="openLabPhotoPastePrompt()">Fotoğraf Yapıştır (Cmd+V)</button>
+          ${temizleDugme("lab")}
         </div>
       </div>
 
@@ -6094,6 +6139,7 @@ function renderBuildReportModal(dateIso) {
         <input type="file" id="inpSaha" accept="image/png,image/jpeg,image/webp" multiple style="display:none" onchange="handleSahaPhotoFiles(this.files); this.value='';">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-sec btn-sm" onclick="openSahaPhotoPastePrompt()">Fotoğraf Yapıştır (Cmd+V)</button>
+          ${temizleDugme("saha")}
         </div>
       </div>
     </div>
@@ -6456,7 +6502,7 @@ async function importReportExcels(fileList, opts = {}) {
   let earliestBazDate = "", earliestBazItems = null, earliestAraItems = null;
   const dosyaAcilis = []; // zincir kontrolü: her dosyanın açılışı önceki kapanışa eşit olmalı
   const hareketMap = new Map((STATE.stokHareket || []).map(h => [h.id, h]));
-  const panelBos = !(STATE.kantarRaw || []).length && !(STATE.saha || []).length;
+  const panelBos = (!(STATE.kantarRaw || []).length && !(STATE.saha || []).length) || ![STATE.baseStock.items, STATE.baseStock.araItems].some(o => Object.values(o || {}).some(v => Number(v) > 0));
 
   for (const f of files) {
     try {
