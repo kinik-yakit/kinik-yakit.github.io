@@ -1911,7 +1911,7 @@ function onMatSelectChange(sel) {
     refreshMatManagers();
     sel.value = val;
     updateRecipeSum();
-    const tonInp = sel.closest("tr")?.querySelector(".rm-ton");
+    const tonInp = sel.closest("tr")?.querySelector(".rm-yuz");
     if (tonInp) tonInp.focus();
     return;
   }
@@ -1921,7 +1921,7 @@ function onMatSelectChange(sel) {
 function onRecTonKeydown(e, inp) {
   if (e.key !== "Enter") return;
   e.preventDefault();
-  const all = Array.from(document.querySelectorAll("#recViewTbody input.rm-ton"));
+  const all = Array.from(document.querySelectorAll("#recViewTbody input.rm-yuz"));
   const idx = all.indexOf(inp);
   if (idx >= 0 && idx < all.length - 1) {
     all[idx + 1].focus();
@@ -2035,12 +2035,12 @@ function renderMain() {
     const activeRows = recipe.items.filter(x => x.ton > 0).sort((a, b) => b.ton - a.ton)
       .map(x => `<tr>
         <td class="r-name">${escHtml(x.name)}</td>
-        <td class="r-ton">${fmtTR(x.ton, 1)} t</td>
-        <td class="r-pct">%${fmtTR((x.ton / recipe.batchTon) * 100, 1)}</td>
+        <td class="r-ton">%${yuzdeYaz(x.ton)}</td>
+        <td class="r-pct">${fmtTR(x.ton, 2)} t</td>
       </tr>`).join("");
     const lastRec = loadProd()[0] || null;
     const defaultDurum = "Şu an yakılan";
-    const ratioShort = recipe.items.filter(x => x.ton > 0).map(x => `${x.name.replace(" (Yeni Saha)","").replace(" (Kapalı Stok)","")} %${fmtTR((x.ton/recipe.batchTon)*100,0)}`).join(" · ");
+    const ratioShort = recipe.items.filter(x => x.ton > 0).map(x => `${x.name.replace(" (Yeni Saha)","").replace(" (Kapalı Stok)","")} %${yuzdeYaz(x.ton, 1)}`).join(" · ");
     panel.innerHTML = `
       <h2 style="margin:0 0 10px; border:none; padding:0;">Günlük İmalat</h2>
       <div id="editBanner" style="display:none; background:var(--amber-bg); border:1px solid #e6c677; color:var(--amber); padding:7px 10px; border-radius:0; font-size:12.5px; font-weight:700; margin-bottom:8px;"></div>
@@ -2194,7 +2194,7 @@ function renderSettings() {
   const histRowsHtml = hist.slice(0, 12).map(h => `
     <tr>
       <td style="vertical-align:top;"><b>${fmtDateTR(h.updatedAt)}</b></td>
-      <td class="wrap-cell">${(h.items || []).filter(x => x.ton > 0).map(x => `${escHtml(x.name)}: ${fmtTR(x.ton, 1)} t (%${fmtTR((x.ton/(h.batchTon||15))*100,0)})`).join(" · ")}</td>
+      <td class="wrap-cell">${(h.items || []).filter(x => x.ton > 0).map(x => `${escHtml(x.name)}: %${yuzdeYaz(x.ton)} (${fmtTR(x.ton, 2)} t)`).join(" · ")}</td>
     </tr>`).join("");
   box.innerHTML = `
     <div class="settings-sec">
@@ -2216,14 +2216,21 @@ function renderSettings() {
 
 let recEditing = false;
 
+// Yüzde: 13 → "13", 26,6667 → "26,67"
+const yuzdeYaz = (ton, h = 2) => Number((ton / 15 * 100).toFixed(h)).toLocaleString("tr-TR", { maximumFractionDigits: h });
+// Satırın tonu yüzdeden hesaplanır; dokunulmayan satırda kayıtlı ton aynen kalır (26,67 yazan 4,00 t değişmez)
+function satirTon(row) {
+  const i = row.querySelector(".rm-yuz"); if (!i || !i.value.trim()) return 0;
+  if (Number(i.dataset.ton) > 0 && i.value === i.defaultValue) return Number(i.dataset.ton);
+  const y = parseNum(i.value.replace("%", "")); return isNaN(y) || y < 0 ? NaN : Math.round(y * 1500) / 10000;
+}
 function buildRecEditRowHtml(name, ton) {
   const safeName = escHtml(name || "");
-  const tonStr = ton > 0 ? String(ton).replace(".", ",") : "";
-  const pctStr = ton > 0 ? "%" + fmtTR((ton / 15) * 100, 1) : "%0,0";
+  const yStr = ton > 0 ? yuzdeYaz(ton) : "";
   return `<tr class="rec-edit-row">
     <td class="r-name rec-edit-cell"><select class="rm-name rec-cell-inp" data-prev="${safeName}" onchange="onMatSelectChange(this)">${matOptionsHtml(name || "", true)}</select></td>
-    <td class="r-ton rec-edit-cell"><input type="text" class="rm-ton rec-cell-inp rec-cell-ton" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${tonStr}" placeholder="Ton" onfocus="this.select()" onkeydown="onRecTonKeydown(event, this)" oninput="updateRecipeSum()"></td>
-    <td class="r-pct rm-pct">${pctStr}</td>
+    <td class="r-ton rec-edit-cell"><input type="text" class="rm-yuz rec-cell-inp rec-cell-ton" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${yStr}" data-ton="${ton > 0 ? ton : ""}" placeholder="%" aria-label="Yüzde" onfocus="this.select()" onkeydown="onRecTonKeydown(event, this)" oninput="updateRecipeSum()"></td>
+    <td class="r-pct rm-pct">${fmtTR(ton || 0, 2)} t</td>
     <td class="r-del"><button type="button" class="rec-del-btn" onclick="this.closest('tr').remove(); updateRecipeSum();" title="Satırı kaldır">×</button></td>
   </tr>`;
 }
@@ -2239,27 +2246,27 @@ function addRecipeRow() {
 
 
 function updateRecipeSum() {
+  const hata = document.getElementById("recErrBox"); if (hata) hata.style.display = "none";
   const rows = Array.from(document.querySelectorAll("#recViewTbody tr.rec-edit-row"));
   let total = 0;
   const vals = rows.map(row => {
-    const t = parseNum(row.querySelector(".rm-ton")?.value);
-    const val = isNaN(t) || t < 0 ? 0 : t;
+    const val = satirTon(row) || 0;
     total += val;
     return val;
   });
   rows.forEach((row, i) => {
     const el = row.querySelector(".rm-pct");
-    if (el) el.textContent = total > 0 && vals[i] > 0 ? `%${fmtTR((vals[i] / total) * 100, 1)}` : "%0,0";
-    const tonEl = row.querySelector(".rm-ton");
+    if (el) el.textContent = `${fmtTR(vals[i], 2)} t`;
+    const tonEl = row.querySelector(".rm-yuz");
     if (tonEl) tonEl.setAttribute("enterkeyhint", i === rows.length - 1 ? "done" : "next");
   });
   const foot = document.getElementById("recFootRow");
   if (!foot) return;
   const diff = total - 15;
-  const ok = Math.abs(diff) < 0.01;
-  const hint = ok ? "%100" : (diff < 0 ? `${fmtTR(-diff, 2)} t eksik` : `${fmtTR(diff, 2)} t fazla`);
+  const ok = Math.abs(diff) < 0.003;
+  const hint = ok ? `${fmtTR(15, 2)} t` : `%${yuzdeYaz(Math.abs(diff))} ${diff < 0 ? "eksik" : "fazla"}`;
   foot.className = ok ? "rec-foot-ok" : "rec-foot-bad";
-  foot.innerHTML = `<tr><td>TOPLAM</td><td class="r-ton" style="color:inherit;">${fmtTR(total, 2)} t</td><td class="r-pct" style="color:inherit;" colspan="2">${hint}</td></tr>`;
+  foot.innerHTML = `<tr><td>TOPLAM</td><td class="r-ton" style="color:inherit;">%${ok ? 100 : yuzdeYaz(total)}</td><td class="r-pct" style="color:inherit;" colspan="2">${hint}</td></tr>`;
   foot.style.display = recEditing ? "" : "none";
 }
 
@@ -2295,8 +2302,8 @@ function renderRecipeReadOnly(recipe) {
   tbody.innerHTML = r.items.filter(x => x.ton > 0).sort((a, b) => b.ton - a.ton)
     .map(x => `<tr>
       <td class="r-name">${escHtml(x.name)}</td>
-      <td class="r-ton">${fmtTR(x.ton, 1)} t</td>
-      <td class="r-pct">%${fmtTR((x.ton / r.batchTon) * 100, 1)}</td>
+      <td class="r-ton">%${yuzdeYaz(x.ton)}</td>
+      <td class="r-pct">${fmtTR(x.ton, 2)} t</td>
     </tr>`).join("");
 }
 function openInlineRecipeEdit() {
@@ -2339,20 +2346,21 @@ function saveInlineRecipe() {
   let total = 0;
   for (const row of rows) {
     const name = (row.querySelector(".rm-name")?.value || "").trim();
-    const ton = parseNum(row.querySelector(".rm-ton")?.value);
+    const ton = satirTon(row);
     if (!name && (!ton || ton === 0)) continue;
     if (!name) { eb.textContent = "Malzeme seçin."; eb.style.display = "block"; return; }
     if (seen.has(name)) { eb.textContent = `"${name}" birden fazla satırda.`; eb.style.display = "block"; return; }
-    if (isNaN(ton) || ton <= 0) { eb.textContent = `"${name}" için tonaj girin.`; eb.style.display = "block"; return; }
+    if (isNaN(ton) || ton <= 0) { eb.textContent = `"${name}" için yüzde girin.`; eb.style.display = "block"; return; }
     seen.add(name);
-    items.push({ name, ton: Math.round(ton * 1000) / 1000 });
+    items.push({ name, ton });
     total += ton;
   }
-  if (Math.abs(total - 15) >= 0.01) {
-    eb.textContent = `Toplam 15 t olmalı (${fmtTR(total, 2)} t).`;
+  if (Math.abs(total - 15) >= 0.003) {
+    eb.textContent = `Yüzdelerin toplamı 100 olmalı (şu an %${yuzdeYaz(total)}).`;
     eb.style.display = "block";
     return;
   }
+  const enCok = items.reduce((a, b) => b.ton > a.ton ? b : a); enCok.ton = Math.round((enCok.ton + 15 - total) * 10000) / 10000;
   if (editingId !== null) {
     // Geçmiş kayıt düzenleniyor: yalnızca bu kaydın reçetesi değişir, aktif reçeteye dokunulmaz
     editingRecipe = { ...(editingRecipe || {}), batchTon: 15, items };
@@ -2369,7 +2377,7 @@ function saveInlineRecipe() {
   if (isChanged || !hist.length) hist.unshift(newRec); else hist[0] = newRec;
   localStorage.setItem(RECIPE_HIST_KEY, JSON.stringify(hist));
 
-  const ratioShort = newRec.items.filter(x => x.ton > 0).map(x => `${x.name.replace(" (Yeni Saha)","").replace(" (Kapalı Stok)","")} %${fmtTR((x.ton/15)*100,0)}`).join(" · ");
+  const ratioShort = newRec.items.filter(x => x.ton > 0).map(x => `${x.name.replace(" (Yeni Saha)","").replace(" (Kapalı Stok)","")} %${yuzdeYaz(x.ton, 1)}`).join(" · ");
   if (document.getElementById("p_recSummary")) document.getElementById("p_recSummary").value = ratioShort;
   if (document.getElementById("settingsDetails")?.open) renderSettings();
   closeInlineRecipeEdit();
@@ -3015,7 +3023,7 @@ function renderProdCardCanvas(r) {
     ctx.fillStyle = DARK; ctx.font = `500 26px ${FONT}`;
     ctx.fillText(fmtTR(it.kg, 0), colX[1] + cKgW - 20, cy);
     ctx.fillStyle = DARK; ctx.font = `500 26px ${FONT}`;
-    ctx.fillText(`%${fmtTR(it.pct, 0)}`, colX[2] + cPctW - 20, cy);
+    ctx.fillText(`%${Number(Number(it.pct).toFixed(1)).toLocaleString("tr-TR")}`, colX[2] + cPctW - 20, cy);
     ctx.textAlign = "left";
 
     ry += rowH;
