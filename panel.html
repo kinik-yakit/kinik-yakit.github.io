@@ -150,7 +150,7 @@
   /* HAFTALIK YATAY TAKVİM */
   .cal-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   .cal-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .cal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
   .cal-day {
     border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 10px; background: #fbfcfd;
     display: flex; flex-direction: column; gap: 6px; min-width: 125px;
@@ -2047,6 +2047,7 @@ function filtreUygula(rd) {
   if (!gor(rd, "lab")) k.querySelectorAll("[data-labsutun] tr").forEach(r => { if (r.children.length > 1) r.lastElementChild.remove(); });
 }
 async function ciktiAl() {
+  if (haftaAcik(buildReportData(repMode, repKey))) return;
   if (RAPOR_BOLUM[repMode].every(([id]) => repGizli.has(id))) { showToast("En az bir bölüm seçin."); return; }
   if (repMode === "daily") { const g = shiftDateISO(buildReportData("daily", repKey).sel, -1), n = saSorular(g).length; if (n && !confirm(`${fmtDateTR(g)} kantarında ${n} kayıt hâlâ çözülmedi (${saSorular(g).map(x => x.ham).slice(0, 3).join(", ")}).\n\nSorular doğrulanmadan günlük rapor çıkarılsın mı?`)) return; }
   await exportReportPdf();
@@ -2211,17 +2212,17 @@ function saSerit(gun, kantar, saha) {
 // Günün işi: dünün kantar ve sahası → ara rapor → bugünün labı → günlük rapor
 function gunIsi() {
   const T = todayISO(), dun = shiftDateISO(T, -1), k = getProcessedKantar().some(x => kGun(x) === dun), s = (STATE.saha || []).some(x => x.tarih === dun), d = (STATE.saDurum || {})[dun] || {}, n = saSorular(dun).length;
-  const lab = [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).length, ok = !!d.gonder && !n;
+  const lab = [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).length, ok = !!d.gonder && !n, pazar = !lab && pazarMi(T);
   const [kisa, uzun] = !k || !s ? ["veri bekliyor", `${[!k && "Kantar", !s && "Saha"].filter(Boolean).join(" ve ")} gelince çıkarılır`] : [n ? `${n} soru` : d.gonder ? "tamam ✓" : "çıkarılacak", `${d.gonder ? `Çıkarıldı (${d.gonder})` : "Çıkarılacak"} · ${n ? `${n} soru doğrulanacak` : "soru yok"}`];
-  return { T, dun, k, s, lab, ok, kisa, uzun };
+  return { T, dun, k, s, lab, pazar, ok, kisa, uzun };
 }
 function gunAkisHtml() {
   const g = gunIsi(), ad = x => fmtDateTR(x).slice(0, 5), v = (x, a) => `${a} ${x ? "✓" : "bekleniyor"}`;
   return `<div class="gun-akis">
     <button class="${g.k && g.s ? "ok" : ""}" onclick="setView('giris')"><b>1. Kantar ve Saha</b><span>${ad(g.dun)} · ${v(g.k, "Kantar")} · ${v(g.s, "Saha")}</span></button>
     <button class="ara ${g.ok ? "ok" : ""}" onclick="openSatinalma('${g.dun}')"><b>2. Ara Rapor · Ahmet Bey</b><span>${ad(g.dun)} · ${g.uzun}</span></button>
-    <button class="${g.lab ? "ok" : ""}" onclick="setView('giris')"><b>3. Lab</b><span>${ad(g.T)} · ${g.lab ? `${g.lab} analiz ✓` : "bekleniyor"}</span></button>
-    <button onclick="openReport('daily','${g.T}')"><b>4. Günlük Rapor</b><span>${ad(g.T)} · ${!g.k || !g.s || !g.lab ? "veri bekliyor" : g.ok ? "hazır" : "önce ara rapor"}</span></button>
+    <button class="${g.lab || g.pazar ? "ok" : ""}" onclick="setView('giris')"><b>3. Lab</b><span>${ad(g.T)} · ${g.lab ? `${g.lab} analiz ✓` : g.pazar ? "Pazar, analiz yok" : "bekleniyor"}</span></button>
+    <button onclick="openReport('daily','${g.T}')"><b>4. Günlük Rapor</b><span>${ad(g.T)} · ${!g.k || !g.s || !(g.lab || g.pazar) ? "veri bekliyor" : g.ok ? "hazır" : "önce ara rapor"}</span></button>
   </div>`;
 }
 function openSatinalma(gun) {
@@ -2363,7 +2364,7 @@ function karKutu(rd) {
   const o = karOzet(rd), R = [];
   if (rd.karDun.length) R.push(["Dünkü Karışım · Orij. Bazda Alt Isıl", o.dunIsi, 1], ["Dünkü Karışım · Toplam Nem", o.dunNem, 0]);
   if (o.bugun) R.push(["Bugünkü Karışım", o.bugun, 1]);
-  return R.length ? R : [["Karışım Analizi", !rd.labVar ? "veri gelmedi" : rd.karPeriod.length ? "önceki günlerin karışımı, lab tablosunda" : KARYOK, 0]];
+  return R.length ? R : [["Karışım Analizi", !rd.labVar ? labYok(rd) : rd.karPeriod.length ? "önceki günlerin karışımı, lab tablosunda" : KARYOK, 0]];
 }
 const KARYOK = "Bugün karışım analizi yapılmadı";
 const karMetin = L => `orijinal bazda alt ısıl *${isilYaz(karOrtal(L, x => x.aid))} kcal/kg* · toplam nem *%${fmtTR(karOrtal(L, x => x.nem), 1)}*${L.length > 1 ? ` (ortalama · ${numuneSay(L)})` : ""}`;
@@ -2411,7 +2412,7 @@ function labBirlesik(rd) {
   if (rd.labVar && !rd.karPeriod.length) rows.push({ bant: KARYOK, uyari: true });
   [[`DÜN KARIŞTIRILAN · ${g(rd.sahaDate)}`, dun], [`BUGÜN KARIŞTIRILAN · ${g(rd.sel)}`, bugun], ["DAHA ÖNCE KARIŞTIRILAN", diger]].forEach(([ad, K]) => { if (K.length) rows.push({ bant: `${ad} · ${K.length} analiz`, kar: true }, ...karSatirlari(rd, K)); });
   rows.push(...denSatirlari(rd));
-  return { baslik: `${bno(rd, "lab")}Lab Raporu (${L.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)})`, rows, bos: "Lab: veri gelmedi" };
+  return { baslik: `${bno(rd, "lab")}Lab Raporu (${L.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)})`, rows, bos: "Lab: " + labYok(rd) };
 }
 function isilYaz(n) { return (n == null || isNaN(n)) ? "-" : String(Math.round(n)); }
 function fmtTR(n, dec=0) { return (n==null||isNaN(n)) ? "-" : Number(n).toLocaleString("tr-TR",{minimumFractionDigits:dec, maximumFractionDigits:dec}); }
@@ -3887,7 +3888,7 @@ function renderAll() {
   const repNav = document.getElementById("reportNav");
   if (repNav) {
     repNav.innerHTML = `
-      <button class="sb-item" onclick="openReport('weekly')"><span>📅 Haftalık Rapor</span><span class="sb-sub">${rdWk.dayCount} gün</span></button>
+      <button class="sb-item" onclick="openReport('weekly')"><span>📅 Haftalık Rapor</span><span class="sb-sub">${rdWk.dayCount && !haftaLabOk(rdWk.sel) ? "lab bekliyor" : rdWk.dayCount + " gün"}</span></button>
       <button class="sb-item" onclick="openReport('monthly')"><span>📈 Aylık Rapor</span><span class="sb-sub">${String(rdMo.label).replace(/^(\d{4})-(\d{2}).*$/, "$2.$1")}</span></button>`;
   }
 
@@ -3992,6 +3993,17 @@ function jumpCalDate(iso) {
   calAnchorDate = iso;
   renderAll();
 }
+// Hafta Cmt–Cuma. Cuma numunesi cumartesi 16.00 labında çıkar; haftalık rapor o lab gelmeden kesinleşmez. Pazar lab çalışmaz.
+const pazarMi = g => !!g && new Date(g + "T12:00:00").getDay() === 0;
+const labGeldi = g => [STATE.labGelen, STATE.labKarisim, STATE.labDeneme].some(L => (L || []).some(x => x.analizTar === g));
+const haftaLabOk = cuma => { const c = shiftDateISO(cuma, 1); return labGeldi(c) || !!((STATE.calendarManual || {})[c] || {}).lab; };
+const labYok = rd => rd.mode === "daily" && pazarMi(rd.sel) ? "Pazar, lab çalışmıyor" : "veri gelmedi";
+function haftaAcik(rd) {
+  if (rd.mode !== "weekly" || haftaLabOk(rd.sel)) return false;
+  const c = fmtDateTR(shiftDateISO(rd.sel, 1));
+  alert(`Haftalık rapor için ${c} Cumartesi 16.00 lab raporu bekleniyor. Cuma numuneleri o raporda.\n\nLab o gün çalışmadıysa takvimdeki "Hafta Kapanışı" kutusunda Lab satırına tıklayıp işaretleyin.`);
+  return true;
+}
 function toggleCalManual(dateISO, key) {
   if (!STATE.calendarManual) STATE.calendarManual = {};
   if (!STATE.calendarManual[dateISO]) STATE.calendarManual[dateISO] = {};
@@ -4012,7 +4024,7 @@ function buildWeeklyCalendarHtml(kAll) {
     const all = [...kDates, ...sDates].filter(Boolean).sort();
     calAnchorDate = all.length ? all[all.length - 1] : todayISO();
     const bugun = todayISO(), sonCuma = shiftDateISO(getWeekDates(bugun)[0], -1);
-    if (all.length && sonCuma > STATE.baseStock.baseDate && bugun <= shiftDateISO(sonCuma, 4) && !(STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === sonCuma)) calAnchorDate = sonCuma;
+    if (all.length && sonCuma > STATE.baseStock.baseDate && bugun <= shiftDateISO(sonCuma, 4) && (!haftaLabOk(sonCuma) || !(STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === sonCuma))) calAnchorDate = sonCuma;
   }
   const weekDays = getWeekDates(calAnchorDate);
   const wkCode = getISOWeek(weekDays[6]);
@@ -4028,7 +4040,7 @@ function buildWeeklyCalendarHtml(kAll) {
   let okDays = 0;
   const cardsHtml = weekDays.map((d, i) => {
     const man = (STATE.calendarManual && STATE.calendarManual[d]) || {};
-    const checks = itemsDef.map(([k, lbl, fn]) => {
+    const checks = itemsDef.filter(([k]) => k !== "lab" || i > 1).map(([k, lbl, fn]) => { // cumartesi labı önceki haftayı kapatır, pazar lab yok
       const autoOk = fn(d);
       const isOk = autoOk || !!man[k];
       return { k, lbl, autoOk, isOk };
@@ -4038,7 +4050,7 @@ function buildWeeklyCalendarHtml(kAll) {
     if (allDone) okDays++;
     const isFuture = d > tNow;
     const isToday = d === tNow;
-    const extraTag = i === 6 ? '<span style="font-size:9.5px; color:#0d5c46; font-weight:800;">📅 Kapanış</span>' : '';
+    const extraTag = '';
     const dayOfMonth = d.slice(8, 10) === "01" ? '<span style="font-size:9.5px; color:#9a6700; font-weight:800;">📊 Aylık</span>' : '';
     return `
       <div class="cal-day ${allDone ? 'done' : ''} ${isToday ? 'today' : ''} ${isFuture && doneCnt === 0 ? 'future' : ''}">
@@ -4057,11 +4069,13 @@ function buildWeeklyCalendarHtml(kAll) {
   // Haftayı kapatan sayım: cumartesi sabahı yapılır, cuma kapanışı olarak girilir
   const cuma = weekDays[6], cmt = shiftDateISO(cuma, 1), baz = STATE.baseStock.baseDate;
   const sayilan = new Set((STATE.stokHareket || []).filter(h => h.tur === "SAYIM" && h.tarih === cuma).map(h => h.malzeme)), bazMi = cuma === baz && Object.values(STATE.baseStock.items || {}).some(v => Number(v));
-  const sayimOk = bazMi || sayilan.size > 0, eskiMi = cuma < baz, girilir = !eskiMi && !bazMi && cuma <= tNow;
+  const sayimOk = bazMi || sayilan.size > 0, eskiMi = cuma < baz, girilir = !eskiMi && !bazMi && cuma <= tNow, labOk = haftaLabOk(cuma), kapandi = sayimOk && labOk;
   const sayimHtml = `
-      <div class="cal-day ${sayimOk ? "done" : ""} ${!sayimOk && !girilir ? "future" : ""}" style="border-style:dashed; border-color:${sayimOk ? "#2f9e73" : "#d97706"}; background:${sayimOk ? "#f2fbf7" : "#fffaf0"};">
-        <div class="cal-dhead"><div><div class="cal-dname">Stok Sayımı</div><div class="cal-ddate">Cmt ${fmtDateTR(cmt).slice(0, 5)} sabahı</div></div>${sayimOk ? '<span class="cal-badge-ok">✓</span>' : ""}</div>
-        <div style="font-size:11.5px; line-height:1.45; color:#5b4a2c; padding:2px 2px 7px;">${bazMi ? "Baz sayım" : sayimOk ? `${sayilan.size} kalem sayıldı` : eskiMi ? "Baz öncesi" : "Bekleniyor"} · <b>${fmtDateTR(cuma).slice(0, 5)} cuma kapanışı</b>. Cumartesi kantarı girmez.</div>
+      <div class="cal-day ${kapandi ? "done" : ""} ${!kapandi && cuma > tNow ? "future" : ""}" style="border-style:dashed; border-color:${kapandi ? "#2f9e73" : "#d97706"}; background:${kapandi ? "#f2fbf7" : "#fffaf0"};">
+        <div class="cal-dhead"><div><div class="cal-dname">Hafta Kapanışı</div><div class="cal-ddate">Cmt ${fmtDateTR(cmt).slice(0, 5)}</div></div>${kapandi ? '<span class="cal-badge-ok">✓</span>' : `<span class="cal-badge-part">${Number(labOk) + Number(sayimOk)}/2</span>`}</div>
+        <div class="cal-check ${labOk ? "ok" : "pend"}" onclick="toggleCalManual('${cmt}','lab')" title="${labGeldi(cmt) ? "Veri girildi (otomatik)" : "Lab o gün çalışmadıysa tıklayıp işaretleyin"}"><span>Lab 16.00</span><span>${labOk ? "✓" : "○"}</span></div>
+        <div class="cal-check ${sayimOk ? "ok" : "pend"}" style="cursor:default;"><span>Stok Sayımı</span><span>${sayimOk ? "✓" : "○"}</span></div>
+        <div style="font-size:11.5px; line-height:1.45; color:#5b4a2c; padding:2px 2px 7px;">${bazMi ? "Baz sayım" : sayimOk ? `${sayilan.size} kalem sayıldı` : eskiMi ? "Baz öncesi" : "Bekleniyor"} · <b>${fmtDateTR(cuma).slice(0, 5)} cuma kapanışı</b></div>
         ${girilir ? `<button class="btn ${sayimOk ? "btn-sec" : "btn-primary"} btn-sm" style="width:100%;" onclick="openStockModal('${cuma}')">${sayimOk ? "Düzelt" : "Sayımı Gir"}</button>` : ""}
       </div>`;
   return `
@@ -4069,7 +4083,7 @@ function buildWeeklyCalendarHtml(kAll) {
       <div class="cal-head">
         <div>
           <h3>Haftalık Veri Takip Takvimi · ${wkCode} <span style="font-weight:500; color:var(--muted); font-size:12.5px;">(${fmtDateTR(weekDays[0])} – ${fmtDateTR(weekDays[6])})</span></h3>
-          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Cumadan cumaya: cuma kapanışından cuma kapanışına (Cmt–Cuma), haftalık raporla aynı · Veri girildikçe üstü otomatik çizilir · İstisna günler için maddeye tıklayıp manuel işaretleyebilirsiniz · <b>${okDays}/7 gün tamam${eskiMi ? "" : sayimOk ? " · stok sayımı girildi" : " · stok sayımı bekleniyor"}</b></div>
+          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Kantar, saha ve stok cumadan cumaya. Haftayı cumartesi 16.00 lab raporu kapatır, pazar lab yok. İstisnada maddeye tıklayıp işaretleyin · <b>${okDays}/7 gün tamam${labOk ? "" : ` · ${fmtDateTR(cmt).slice(0, 5)} labı bekleniyor`}${eskiMi ? "" : sayimOk ? " · stok sayımı girildi" : " · stok sayımı bekleniyor"}</b></div>
         </div>
         <div class="cal-nav">
           <button class="btn btn-sec btn-sm" onclick="shiftCalWeek(-1)">◀ Önceki</button>
@@ -5219,7 +5233,7 @@ function buildReportData(mode, key) {
     : {
         kantar: mode === "weekly" ? `${fmtDateTR(wkRange.start)}–${fmtDateTR(wkRange.end)} (00–24)` : `${sel} (00–24)`,
         saha: mode === "weekly" ? `${fmtDateTR(wkRange.start)}–${fmtDateTR(wkRange.end)} (00–24)` : `${sel} (00–24)`,
-        lab: mode === "weekly" ? `${fmtDateTR(wkRange.start)}–${fmtDateTR(wkRange.end)}` : sel
+        lab: mode === "weekly" ? `${fmtDateTR(wkRange.start)}–${fmtDateTR(shiftDateISO(wkRange.end, 1))} (Cmt labı dahil)` : sel
       };
   // İç saha kırılmış malzeme taşıması (Uzay Çatıya çekilen — dış yakıt & maliyet toplamına dahil edilmez)
   const icSahaPeriod = mode === "daily"
@@ -5392,7 +5406,7 @@ function openReport(mode, key = "") {
               <tr data-kutu="saha"><td style="color:#64748b; font-weight:700;">Saha İmalatı (Dün 00–24)</td><td>${!sRowDay ? '<b>veri gelmedi</b>' : (rd.totSahaTon > 0 ? `<b>${kgT(rd.totSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)}</span>` : '<b>Karışım yapılmadı</b>')}</td></tr>
               ${(() => { const o = karOzet(rd), S = (ad, s, renk) => { const [a, b] = ikiyeBol(s); return `<tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">${ad}</td><td><b${renk ? ' style="color:var(--green);"' : ""}>${a}</b>${b ? `<span style="float:right; color:#475569;">${b}</span>` : ""}</td></tr>`; };
                 return karKutu(rd).map(x => S(...x)).join(""); })()}
-              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${denSay(rd)}${rd.exactMatchCount>0 ? `<span style="float:right; color:#475569;">${rd.exactMatchCount} birebir fiş</span>` : ''}` : '<b>veri gelmedi</b>'}</td></tr>
+              <tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">Lab Analizleri</td><td>${rd.labVar ? `<b>${rd.labReportRows.length}</b> gelen + <b>${rd.karPeriod.length}</b> karışım${denSay(rd)}${rd.exactMatchCount>0 ? `<span style="float:right; color:#475569;">${rd.exactMatchCount} birebir fiş</span>` : ''}` : `<b>${labYok(rd)}</b>`}</td></tr>
             </tbody>
           </table>
         </div>
@@ -5665,6 +5679,7 @@ ${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-
       ${mode === "monthly"
         ? `<input type="month" value="${rd.sel}" onchange="if(this.value) openReport('monthly', this.value)">`
         : `<input type="date" value="${rd.sel}" onchange="if(this.value) openReport('${mode}', ${mode === "weekly" ? "getFriPeriodEnd(this.value)" : "this.value"})">`}
+      ${mode === "weekly" && !haftaLabOk(rd.sel) ? `<b style="width:100%; font-size:12.5px; color:#92400e; background:#fef3c7; border:1px solid #f59e0b; border-radius:7px; padding:7px 10px;">⚠ Taslak: ${fmtDateTR(shiftDateISO(rd.sel, 1))} Cumartesi 16.00 lab raporu bekleniyor. Gelince rapor çıkar.</b>` : ""}
       <button class="btn btn-primary" style="padding:9px 20px; font-size:14px;" onclick="ciktiAl()">📥 Çıktı Al (PDF + Excel)</button>
       <button class="btn btn-sec btn-sm" onclick="copyEmailReport()">✉ E-posta Kopyala</button>
       <button class="btn btn-sec btn-sm" onclick="copyWhatsappText()">💬 WP Metni</button>
@@ -5697,7 +5712,7 @@ ${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-
 function closeReportModal() { document.getElementById("reportModal").classList.remove("open"); }
 
 function copyEmailReport() {
-  const rd = filtreliRapor();
+  const rd = filtreliRapor(); if (haftaAcik(rd)) return;
   const sahaLogs = [...new Set(rd.sPeriod.map(s => s.logNo).filter(Boolean))];
   let no = 0; const g = id => gor(rd, id), dG = rd.mode === "daily" ? "dis" : "malzeme", sG = rd.mode === "daily" ? "saha" : "karisim";
   const txt = [
@@ -5708,7 +5723,7 @@ function copyEmailReport() {
     ...(!g("lab") ? [] : [`${++no}) Lab Raporu (${rd.labReportRows.length} gelen malzeme + ${rd.karPeriod.length} karışım${denSay(rd)} analizi):`,
     ...(rd.labReportRows.length
       ? rd.labReportRows.map(l=>`   - ${l.fisNo?'Fiş #'+l.fisNo:'Fişsiz'} (${l.numuneTar?fmtDateTR(l.numuneTar):'-'}): ${l.tedarikci||'-'} – ${l.malzeme||'-'} → Toplam nem %${fmtTR(l.nem,1)}, orijinal bazda alt ısıl ${isilYaz(l.aid)} kcal/kg${l.kantarMatch?` [Kantar ${l.kantarMatch.tahmini ? `tahmini eşleşti: fiş ${l.kantarMatch.kayitNo}, ` : "eşleşti: "}${fmtTR(l.kantarMatch.netKg,0)} kg]`:''}`)
-      : [rd.karPeriod.length ? '   - Gelen malzeme analizi yok' : '   - Lab: veri gelmedi']),
+      : [rd.karPeriod.length ? '   - Gelen malzeme analizi yok' : '   - Lab: ' + labYok(rd)]),
     ...(rd.mode === "daily" ? [...new Set([...rd.karDun, ...rd.karPeriod])] : rd.karPeriod).map(k=>{
       const bi = resolveBurnInfoForKarisim(k);
       const bTxt = bi.yakilanTar ? `, Yakılan ${fmtDateTR(bi.yakilanTar)} (${bi.durum})` : (bi.durum ? `, ${bi.durum}` : '');
@@ -5722,8 +5737,8 @@ function copyEmailReport() {
   navigator.clipboard.writeText(ktAd(txt)).then(()=>showToast("E-posta gövdesi kopyalandı!"));
 }
 function copyWhatsappText() {
-  const rd = filtreliRapor();
-  const txt = [`*KINIK BES · ${rd.label} ${rd.modeTitle} ÖZET*`, gor(rd, rd.mode === "daily" ? "dis" : "malzeme") && (`• Dış Yakıt (firesiz): ${rd.kantarVar ? `*${kgT(rd.totKantarTon)} kg* (${rd.kPeriod.length} tır)` : 'veri gelmedi'}`), gor(rd, rd.mode === "daily" ? "saha" : "karisim") && (`• Saha İmalat: ${!rd.sPeriod.length ? 'veri gelmedi' : (rd.totSahaTon > 0 ? `*${kgT(rd.totSahaTon)} kg* (${rd.totSahaParti} parti)` : 'Karışım yapılmadı')}`), gor(rd, "lab") && rd.mode === "daily" && rd.karDun.length + rd.karBugun.length > 0 ? [rd.karDun.length && `• Dünkü karışım (${fmtDateTR(rd.sahaDate)}): ${karMetin(rd.karDun)}`, rd.karBugun.length && `• Bugünkü karışım (${fmtDateTR(rd.sel)}): ${karMetin(rd.karBugun)}`].filter(Boolean).join("\n") : gor(rd, "lab") && (rd.karPeriod.length?`• Karışım: ${karMetin(rd.karPeriod)}`:`• Lab: ${rd.labVar ? `${rd.labReportRows.length} gelen analizi, karışım ölçümü yok` : 'veri gelmedi'}`)].filter(Boolean).join("\n");
+  const rd = filtreliRapor(); if (haftaAcik(rd)) return;
+  const txt = [`*KINIK BES · ${rd.label} ${rd.modeTitle} ÖZET*`, gor(rd, rd.mode === "daily" ? "dis" : "malzeme") && (`• Dış Yakıt (firesiz): ${rd.kantarVar ? `*${kgT(rd.totKantarTon)} kg* (${rd.kPeriod.length} tır)` : 'veri gelmedi'}`), gor(rd, rd.mode === "daily" ? "saha" : "karisim") && (`• Saha İmalat: ${!rd.sPeriod.length ? 'veri gelmedi' : (rd.totSahaTon > 0 ? `*${kgT(rd.totSahaTon)} kg* (${rd.totSahaParti} parti)` : 'Karışım yapılmadı')}`), gor(rd, "lab") && rd.mode === "daily" && rd.karDun.length + rd.karBugun.length > 0 ? [rd.karDun.length && `• Dünkü karışım (${fmtDateTR(rd.sahaDate)}): ${karMetin(rd.karDun)}`, rd.karBugun.length && `• Bugünkü karışım (${fmtDateTR(rd.sel)}): ${karMetin(rd.karBugun)}`].filter(Boolean).join("\n") : gor(rd, "lab") && (rd.karPeriod.length?`• Karışım: ${karMetin(rd.karPeriod)}`:`• Lab: ${rd.labVar ? `${rd.labReportRows.length} gelen analizi, karışım ölçümü yok` : labYok(rd)}`)].filter(Boolean).join("\n");
   navigator.clipboard.writeText(ktAd(txt)).then(()=>showToast("WhatsApp metni kopyalandı!"));
 }
 /* ========== EXCEL & JSON ========== */
@@ -5834,7 +5849,7 @@ function raporSayfasi(rd, burn) {
     ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
     ...(gunluk ? karKutu(rd).map(x => x.slice(0, 2))
       : [["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"], ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"]]),
-    ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : VG]
+    ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : labYok(rd)]
   ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim"][i] || "lab"));
   if (gunluk) {
     const kar = !sG || !(sG.toplamKg > 0) ? [] : [["Pirina", sG.yasPirina], ["Talaş", sG.kumes], ["Kırılmış Malzeme (Yeni Saha)", sG.yeniSaha], ["Kırılmış Malzeme (Kapalı Stok)", sG.kapaliStok], ["Zeytin Yaprağı", sG.zeytinYapragi], ["Pamuk Tozu", sG.pamukTozu], ["Kekik", sG.kekik], ["Gün Kurusu Pirina", sG.gunKurusu], ["Odun Talaşı", sG.odunTalasi], ["Mısır Sapı", sG.misirSapi], ...(sG.eslesmeyen || []).map(e => [e.ad, e.kg])]
@@ -6041,7 +6056,7 @@ function renderBuildReportModal(dateIso) {
   const missingWarnings = [];
   if (!kIn.length) missingWarnings.push(`Kantar: <b>${fmtDateTR(prevD)} (00–24)</b> gününe ait dış yakıt fişi yok (raporda “veri gelmedi” yazılır).`);
   if (kNewer.length) missingWarnings.push(`Kantar: ${fmtDateTR(prevD)} sonrasında <b>${kNewer.length} fiş</b> (${summarizeOtherDates(kNewer.map(kDate))}) var — rapora alınmaz.`);
-  if (!labIn.length) missingWarnings.push(`Zeki Bey (Pir Lab): <b>${fmtDateTR(T)}</b> tarihli analiz kaydı yok (raporda “veri gelmedi” yazılır).`);
+  if (!labIn.length && !pazarMi(T)) missingWarnings.push(`Zeki Bey (Pir Lab): <b>${fmtDateTR(T)}</b> tarihli analiz kaydı yok (raporda “veri gelmedi” yazılır).`);
   if (!sIn.length) missingWarnings.push(`Orhan Bey (Pir Saha): <b>${fmtDateTR(prevD)} (00–24)</b> vardiya kaydı yok (raporda “veri gelmedi” yazılır).`);
   if (saSorular(prevD).length) missingWarnings.push(`Ara rapor: <b>${saSorular(prevD).length} soru</b> doğrulanacak.`);
   noUyari(prevD).forEach(u => missingWarnings.push(`Karışım no: ${u}.`));
@@ -6096,13 +6111,13 @@ function renderBuildReportModal(dateIso) {
         </div>
       </div>
 
-      <div style="order:3" class="src-card lab-card ${lH ? 'brm-bad' : (labIn.length && !labNameMismatch) ? 'brm-ok' : 'brm-warn'}">
+      <div style="order:3" class="src-card lab-card ${lH ? 'brm-bad' : ((labIn.length || pazarMi(T)) && !labNameMismatch) ? 'brm-ok' : 'brm-warn'}">
         <div>
-          <h4>3. Lab (Zeki Bey) <span class="pill">Akşamüstü</span> ${labNameMismatch ? '<span class="pill pill-warn" style="white-space:nowrap;">⚠ Farklı Tarih</span>' : rowBadge(labIn.length > 0)}</h4>
+          <h4>3. Lab (Zeki Bey) <span class="pill">Akşamüstü</span> ${labNameMismatch ? '<span class="pill pill-warn" style="white-space:nowrap;">⚠ Farklı Tarih</span>' : labIn.length || !pazarMi(T) ? rowBadge(labIn.length > 0) : '<span class="pill pill-ok">Pazar</span>'}</h4>
           <div class="brm-target">Hedef: <b>${fmtDateTR(T)}</b></div>
         </div>
-        <div class="brm-verdict ${(labIn.length && !labNameMismatch) ? 'ok' : 'warn'}">
-          ${labIn.length ? `✓ <b>${labIn.length} analiz</b> (${labGIn} gelen / ${labKIn} karışım)` : `⚠ ${fmtDateTR(T)} tarihli analiz yok`}
+        <div class="brm-verdict ${((labIn.length || pazarMi(T)) && !labNameMismatch) ? 'ok' : 'warn'}">
+          ${labIn.length ? `✓ <b>${labIn.length} analiz</b> (${labGIn} gelen / ${labKIn} karışım)` : pazarMi(T) ? "Pazar günü lab çalışmıyor. Rapor lab olmadan çıkar." : `⚠ ${fmtDateTR(T)} tarihli analiz yok`}
           ${labNameMismatch ? `<div class="brm-sub-warn">⚠ Son dosya <b>${fmtDateTR(labFileDate)}</b> tarihli görünüyor (hedef ${fmtDateTR(T)}).</div>` : ""}
           ${(labOut.length || labNoDate.length) ? `<div style="margin-top:2px; font-size:10.5px; color:#64748b;">${labOut.length ? `${labOut.length} analiz arşivde (${summarizeOtherDates(labOut.map(x => x.tar))})` : ""}${labOut.length && labNoDate.length ? " · " : ""}${labNoDate.length ? `${labNoDate.length} tarihsiz` : ""}</div>` : ""}
         </div>
@@ -6447,6 +6462,7 @@ function renderPeriodBuildModal() {
 
     ${(() => { const T = Object.keys(stokHaftalari()).sort(), var_ = isWk ? T.includes(key) : T.some(d => d.startsWith(key)); return `<div class="drop-mini" id="dzStok" style="padding:15px 14px; margin-bottom:12px; border-color:${var_ ? "#2f9e73" : "#d97706"}; background:${var_ ? "#f2fbf7" : "#fffaf0"}; font-size:13px;" onclick="document.getElementById('stokXlsInp').click()" ondragover="event.preventDefault();" ondrop="event.preventDefault(); event.stopPropagation(); stokExcelYukle(event.dataTransfer.files);">${var_ ? `✓ <b>Stok sayımı yüklendi</b> (${isWk ? fmtDateTR(key) + " cuma kapanışı" : T.filter(d => d.startsWith(key)).map(d => fmtDateTR(d).slice(0, 5)).join(", ")}). Değiştirmek için yeni Excel'i bırakın` : "📦 <b>Haftalık stok Excel'ini</b> (BES STOK TAKİP) buraya bırakın veya seçin"}</div><input type="file" id="stokXlsInp" accept=".xlsx" style="display:none" onchange="stokExcelYukle(this.files); this.value='';">`; })()}
 
+    ${isWk ? `<div style="background:${haftaLabOk(key) ? "#f2fbf7" : "#fef3c7"}; border:1px solid ${haftaLabOk(key) ? "#2f9e73" : "#f59e0b"}; border-radius:8px; padding:9px 12px; margin-bottom:10px; font-size:13px; color:${haftaLabOk(key) ? "#0d5c46" : "#92400e"};">${haftaLabOk(key) ? "✓ <b>Cumartesi labı tamam</b>" : "⚠ <b>Cumartesi 16.00 lab raporu bekleniyor</b>"} (${fmtDateTR(shiftDateISO(key, 1))}). ${haftaLabOk(key) ? "" : "O gelince rapor çıkar; şimdi yalnız taslak görünür."}</div>` : ""}
     ${missRows.length ? `<div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:8px 11px; margin-bottom:8px; font-size:11.8px; color:#92400e;">
       <b>⚠ Eksik günler (${missRows.length}):</b> ${missRows.slice(0, 12).map(x => fmtDateTR(x.d).slice(0, 5)).join(", ")}${missRows.length > 12 ? ` (+${missRows.length - 12} gün)` : ""}
     </div>` : ""}
@@ -7231,7 +7247,7 @@ async function exportReportPdf() {
       ["Uzay Çatıya Çekilen (İç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer · kırılmış)` : "veri gelmedi"],
       ["Saha İmalatı (Dün 00–24)", !sRowDay ? "veri gelmedi" : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : "Karışım yapılmadı")],
       ...karKutu(rd).map(([ad, s, renk]) => [ad, { text: s, bold: true, ...(renk ? { color: "#0d5c46" } : {}) }]),
-      ["Lab Analizleri", !rd.labVar ? "veri gelmedi" : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
+      ["Lab Analizleri", !rd.labVar ? labYok(rd) : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
     ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha"][i] || "lab")).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
     const dailyPieParts = (() => {
       if (!sRowDay || !(sRowDay.toplamKg > 0)) return [];
