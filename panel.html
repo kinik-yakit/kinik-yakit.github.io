@@ -2035,10 +2035,10 @@ function getISOWeek(iso) {
 /* Rapor bölümleri: önizlemede kapatılan bölüm PDF'e, Excel'e ve kopyalanan metne girmez */
 const RAPOR_BOLUM = {
   daily: [["ozet", "Özet"], ["saha", "Saha imalatı"], ["gelen", "Gelen yakıt özeti"], ["fis", "Kantar fişleri"], ["icsaha", "İç saha taşıması"], ["lab", "Lab"]],
-  weekly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Gün gün tablo"], ["malzeme", "Malzeme tedariği"], ["fis", "Kantar fişleri"], ["lab", "Lab"]],
+  weekly: [["ritim", "Gün gün tablo"], ["malzeme", "Malzeme tedariği"], ["karisim", "Karıştırılan yakıt"], ["fis", "Kantar fişleri"], ["lab", "Lab"]],
   monthly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Hafta hafta tablo"], ["malzeme", "Malzeme tedariği"], ["icsaha", "İç saha taşıması"], ["odun", "Kırılacak odun"], ["stok", "Stok"], ["lab", "Lab"]]
 };
-const RAPOR_NO = { daily: ["gelen", "fis", "lab"], weekly: ["ritim", "malzeme", "graf1", "graf2", "fis", "lab"], monthly: ["ritim", "malzeme", "odun", "stok", "lab"] };
+const RAPOR_NO = { daily: ["gelen", "fis", "lab"], weekly: ["ritim", "malzeme", "graf1", "karisim", "graf2", "fis", "lab"], monthly: ["ritim", "malzeme", "odun", "stok", "lab"] };
 let repGizli = new Set(), repGizliKey = "";
 function gor(rd, id) { if (id.startsWith("graf")) id = "lab"; return !rd.gizli || (id === "dis" ? !(rd.gizli.has("gelen") && rd.gizli.has("fis")) : !rd.gizli.has(id)); }
 function bno(rd, id) { // haftalıkta kantar fişleri en sonda: lab tabloları önce numaralanır
@@ -2378,7 +2378,7 @@ const fisBaslik = (rd, H, lab) => `${bno(rd, "fis")}Kantar Fişleri (${H.n} fiş
 const sonrakiNo = (rd, id, ek) => { const n = parseInt(bno(rd, id)); return n ? `${n + ek}. ` : ""; };
 const yokBaslik = (rd, H) => `${sonrakiNo(rd, "graf2", 1)}Eşleşmeyen Malzeme Analizleri (${H.yok.length})`;
 const karBaslikNo = rd => `${sonrakiNo(rd, "graf2", 1 + (haftaFisleri(rd).yok.length ? 1 : 0))}${donemKarBaslik(rd)}`;
-function haftaHtml(rd) {
+function haftaHtml(rd, karTablo) {
   const H = haftaFisleri(rd), lab = gor(rd, "lab"), n = lab ? 6 : 4;
   const fis = `<div class="a4-sec" data-b="fis">${fisBaslik(rd, H, lab)}</div>
     <table><thead><tr><th>Fiş No</th><th>Firma</th><th>Malzeme</th><th class="num">Net (kg)</th>${lab ? '<th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th>' : ""}</tr></thead><tbody>
@@ -2390,7 +2390,8 @@ function haftaHtml(rd) {
     <table><thead><tr><th>Analiz</th><th>Geliş</th><th>Fiş No</th><th>Tedarikçi</th><th>Malzeme</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Not</th></tr></thead><tbody>
     ${H.yok.map(l => `<tr><td>${fmtDateTR(l.analizTar)}</td><td>${l.numuneTar ? fmtDateTR(l.numuneTar) : "-"}</td><td>${escHtml(l.fisNo || "-")}</td><td>${escHtml(l.tedarikci || "-")}</td><td><b>${escHtml(l.malzeme || "-")}</b></td><td class="num">${nemYaz(l.nem)}</td><td class="num"><b>${isilYaz(l.aid)}</b></td><td style="font-size:10px;">${escHtml(l.not || "-")}</td></tr>`).join("")}
     </tbody></table>`;
-  return (lab ? grafikHtml(rd) : "") + yok + (lab ? donemKarHtml(rd).replace(`data-b="lab">${donemKarBaslik(rd)}`, `data-son>${karBaslikNo(rd)}`).replace('<table data-b="lab">', "<table>") : "") + fis;
+  const [graf1, graf2] = lab ? grafikHtml(rd) : ["", ""];
+  return graf1 + karTablo + graf2 + yok + (lab ? donemKarHtml(rd).replace(`data-b="lab">${donemKarBaslik(rd)}`, `data-son>${karBaslikNo(rd)}`).replace('<table data-b="lab">', "<table>") : "") + fis;
 }
 // Haftalık grafikler. Isıl/nem noktası o gün karıştırılan yığının numunesidir (karıştırma gününe göre); çubuk o günün karıştırılan kg'ı
 const GRUP_RENK = { "Pirina": "#3f8a68", "K. Talaşı": "#cc8033", "Zeytin Yaprağı": "#4b7fd1", "Kekik": "#7a5fb5", "Mısır Koçanı": "#9ca3a8", "Karışım": "#111111", "Hurda Odun": "#c2506b", "Kırılmış Malzeme": "#8a6d3b", "Pamuk Tozu": "#d4a017", "Gün Kurusu Pirina": "#8fbf6f", "Mısır Sapı": "#2f9aa0", "Odun Talaşı": "#e4a672" };
@@ -2474,7 +2475,7 @@ function grafikHtml(rd) {
     const c = document.createElement("canvas"), W = 880, H = grafikBoy(V, tip); c.width = W * 2; c.height = H * 2;
     const ctx = c.getContext("2d"); ctx.scale(2, 2); grafikCiz(ctx, tip, V, 0, 0, W);
     return `<div class="a4-sec" data-son>${grafikBaslik(rd, tip)}</div><img alt="" style="display:block; width:100%; border:1px solid #cbd5e1; border-top:none; background:#fff;" src="${c.toDataURL("image/png")}">`;
-  }).join("");
+  });
 }
 // Excel: gerçek grafikler; her noktanın adı bilgi kartıdır, üstüne gelince görünür
 function grafikExcel(rd) {
@@ -5591,7 +5592,7 @@ function openReport(mode, key = "") {
   } else {
     const burn = computePeriodBurnedBreakdown(rd), wk = rd.mode === "weekly";
     topSummaryTablesHtml = `
-      <div class="a4-sec" data-b="karisim" style="margin-top:0;">${rd.mode==='weekly'?'Haftalık':'Aylık'} Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)</div>
+      <div class="a4-sec" data-b="karisim"${wk?"":' style="margin-top:0;"'}>${bno(rd,"karisim")}${wk?'Haftalık':'Aylık'} Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)</div>
       <table>
         <thead><tr><th>Bileşen</th><th class="num">Karıştırılan (kg)</th><th class="num">Pay %</th>${wk?"":'<th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th>'}</tr></thead>
         <tbody>
@@ -5702,6 +5703,7 @@ function openReport(mode, key = "") {
   } else if (rd.mode === "weekly") {
     const mAvgNem = weightedAvg(rd.matSummary, m=>m.nem, m=>m.ton);
     const mAvgAid = weightedAvg(rd.matSummary, m=>m.aid, m=>m.ton);
+    const karTablo = topSummaryTablesHtml; topSummaryTablesHtml = ""; // haftalıkta karıştırılan yakıt, karışım grafiğinin altında
     const R = ritimSatirlari(rd), huc = v => { const [kg, adet] = String(v).split(" · "); return adet ? `<b>${kg}</b> <span style="color:#64748b; font-weight:500;">· ${adet}</span>` : kg; };
     bodySectionsHtml = `
       <div class="a4-sec" data-b="ritim">1. Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)</div>
@@ -5724,7 +5726,7 @@ function openReport(mode, key = "") {
           <td class="num">${mAvgAid!=null?isilYaz(mAvgAid):'-'}</td>
         </tr>` : ''}
       </tbody></table>
-      ${haftaHtml(rd)}`;
+      ${haftaHtml(rd, karTablo)}`;
   } else {
     // AYLIK — hafta hafta trend + malzeme payı + ay sonu stok
     const wAvgAid = weightedAvg(rd.weeklyBreakdown, w=>w.aid, w=>w.sahaTon>0?w.sahaTon:w.days);
@@ -5923,6 +5925,7 @@ function buildSheetXml(h, rows, opts = {}) {
 }
 /* ========== EXCEL RAPOR SAYFASI (PDF düzeni, 12 sütunluk ızgara, A4 dikey) ========== */
 function raporSayfasi(rd, burn) {
+  let haftaKar = () => {}; // haftalıkta karıştırılan yakıt tablosu, karışım grafiğinin altına yazılır
   const satir = [], birlesik = [], barlar = [], stiller = [], anahtar = new Map();
   const RENK = { yesil: "FF0D5C46", lacivert: "FF183049", gri: "FF64748B", amber: "FF92400E" };
   const S = o => { const k = JSON.stringify(o); if (!anahtar.has(k)) { anahtar.set(k, stiller.length); stiller.push(o); } return anahtar.get(k); };
@@ -6024,8 +6027,8 @@ function raporSayfasi(rd, burn) {
       rd.kShipments.map(s => ({ h: [/^\d+$/.test(s.kayitNo) ? Number(s.kayitNo) : s.kayitNo, (s.saat || "").slice(0, 5), s.plaka, s.tedarikci, s.malzeme, Number(s.netKg) || 0, s.fire.text || "-", s.exactMatch ? yv(s.nem, 1) : "-", s.exactMatch ? yv(s.aid, 0) : "-"].slice(0, fLab ? 9 : 7), dolgu: s.exactMatch && fLab ? "FFE9F9EF" : (s.fire.hasFire ? "FFFFFBEB" : null) })),
       ["TOPLAM", "", "", "", "", top(rd.kShipments, s => s.netKg), rd.fireFis ? `${rd.fireFis} fişte fire` : "-", "", ""].slice(0, fLab ? 9 : 7), (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
   } else {
-    if (burn && burn.rows.length && rd.mode === "weekly") ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 6, b: 1 }, { t: "Karıştırılan (kg)", en: 4, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }], burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct]), ["TOPLAM", burn.burnedTon, 100]);
-    else if (burn && burn.rows.length) ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
+    haftaKar = () => { if (burn && burn.rows.length) ciz("karisim")(bno(rd, "karisim") + "KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 6, b: 1 }, { t: "Karıştırılan (kg)", en: 4, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }], burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct]), ["TOPLAM", burn.burnedTon, 100]); };
+    if (burn && burn.rows.length && rd.mode !== "weekly") ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct, r.nem, r.aid]), ["TOPLAM / ORT.", burn.burnedTon, 100, rd.avgKarNem ?? "-", rd.avgKarAid ?? "-"]);
     const hf = rd.mode === "weekly", kir = hf ? rd.dailyBreakdown : rd.weeklyBreakdown, ag = (f, w) => { const v = weightedAvg(kir, f, w); return v == null ? "-" : v; };
     if (hf) { const R = ritimSatirlari(rd); ciz("ritim")(bno(rd, "ritim") + "GÜN GÜN HAFTA", R.basliklar.map((t, i) => ({ t, en: 3, b: i ? 0 : 1, sag: i ? 1 : 0 })), R.rows, R.top); }
@@ -6050,6 +6053,7 @@ function raporSayfasi(rd, burn) {
     bolum(grafikBaslik(rd, "karisim").toLocaleUpperCase("tr-TR")); const RR = Object.entries(E.rRenk);
     for (let i = 0; i < RR.length; i += 4) ekle(RR.slice(i, i + 4).map(([ad, r]) => [`■ ${ad}`, 3, { k: 1, b: 1, renk: "FF" + r.slice(1).toUpperCase() }]), 16);
     E.karisim.forEach(x => { yer(x, 26); bosluk(); });
+    haftaKar();
     if (E.dagilim) {
       bolum(grafikBaslik(rd, "dagilim").toLocaleUpperCase("tr-TR"));
       const R = Object.entries(E.renk);
@@ -6058,6 +6062,7 @@ function raporSayfasi(rd, burn) {
       yer(E.dagilim, 22); bosluk();
     }
   }
+  if (rd.mode === "weekly" && !grafikVerisi) haftaKar(); // grafik yoksa malzeme özetinin altında
   if (rd.mode === "weekly") {
     const H = haftaFisleri(rd), n = fLab ? 6 : 4, no = v => /^\d+$/.test(String(v)) ? Number(v) : v;
     if (H.yok.length) ciz("lab")(yokBaslik(rd, H).toLocaleUpperCase("tr-TR"), [{ t: "Analiz", en: 1 }, { t: "Geliş", en: 1 }, { t: "Fiş No", en: 1 }, { t: "Tedarikçi", en: 3 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }, { t: "Not", en: 2 }],
@@ -7443,9 +7448,9 @@ async function exportReportPdf() {
   } else {
     // Weekly & Monthly full parity
     const burn = computePeriodBurnedBreakdown(rd);
-    if (rd.mode === "weekly") ciz("karisim")(`Haftalık Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [{ t: "Bileşen", w: 60, bold: true }, { t: "Karıştırılan (kg)", w: 25, align: "right", bold: true }, { t: "Pay %", w: 15, align: "right" }],
+    const haftaKar = () => ciz("karisim")(`${bno(rd, "karisim")}Haftalık Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [{ t: "Bileşen", w: 60, bold: true }, { t: "Karıştırılan (kg)", w: 25, align: "right", bold: true }, { t: "Pay %", w: 15, align: "right" }],
       burn.rows.map(r => [r.lbl, kgT(r.yakilanTon), `%${fmtTR(r.pct, 1)}`]), ["TOPLAM", `${kgT(burn.burnedTon)} kg`, "%100"], M, CW, { rowH: 23, padY: 4, emptyText: "Dönem içinde karıştırma kaydı yok" });
-    else ciz("karisim")(`Aylık Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [
+    if (rd.mode !== "weekly") ciz("karisim")(`Aylık Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [
       { t: "Bileşen", w: 25, bold: true },
       { t: "Karıştırılan (kg)", w: 14, align: "right", bold: true },
       { t: "Pay %", w: 9, align: "right" },
@@ -7523,7 +7528,8 @@ async function exportReportPdf() {
     if (rd.mode === "weekly") {
       const H = haftaFisleri(rd), n = fLab ? 6 : 4;
       const duz = (t, o) => ({ text: t, bold: true, ...o });
-      if (fLab) { const V = grafikVeri(rd); ["karisim", "dagilim"].forEach(tip => { const h = grafikBoy(V, tip); ensure(26 + h + 10); drawSec(grafikBaslik(rd, tip), M, CW); grafikCiz(ctx, tip, V, M, y, CW); y += h + 12; }); }
+      if (fLab) { const V = grafikVeri(rd); ["karisim", "dagilim"].forEach(tip => { const h = grafikBoy(V, tip); ensure(26 + h + 10); drawSec(grafikBaslik(rd, tip), M, CW); grafikCiz(ctx, tip, V, M, y, CW); y += h + 12; if (tip === "karisim") haftaKar(); }); }
+      else haftaKar();
       if (H.yok.length) ciz("lab")(yokBaslik(rd, H), [{ t: "Analiz", w: 10 }, { t: "Geliş", w: 10 }, { t: "Fiş No", w: 7 }, { t: "Tedarikçi", w: 20 }, { t: "Malzeme", w: 19, bold: true }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 13, align: "right", bold: true }, { t: "Not", w: 11, wrap: true }],
         H.yok.map(l => [fmtDateTR(l.analizTar), l.numuneTar ? fmtDateTR(l.numuneTar) : "-", l.fisNo || "-", l.tedarikci || "-", l.malzeme || "-", nemYaz(l.nem), isilYaz(l.aid), { text: l.not || "-", size: 9.6, wrap: true }]), null, M, CW, { rowH: 21, padY: 3.5 });
     }
