@@ -295,6 +295,26 @@
   .brm-verdict.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
   .src-card.brm-bad { border: 2px solid var(--red); background: #fff7f6; }
   .tarih-hata { background: #fdecea; border: 2px solid var(--red); color: #8f1d14; border-radius: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+  .brm-tarih { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; font-weight: 800; color: var(--navy); }
+  .brm-tarih input { font-weight: 800; border: 1.5px solid #0d5c46; }
+  .brm-eski { color: #9a3412; font-size: 12px; }
+  .brm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 700px) { .brm-grid { grid-template-columns: 1fr; } }
+  .brm-kart { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+  .brm-kart.ok { border-color: #86efac; background: #f0fdf4; }
+  .brm-kart.yok { background: #f8fafc; }
+  .brm-kart.bad { border: 2px solid var(--red); background: #fff7f6; }
+  .brm-bas { display: flex; justify-content: space-between; font-size: 14px; color: var(--navy); }
+  .brm-bas span { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .brm-durum { font-size: 14px; font-weight: 700; color: #64748b; min-height: 20px; }
+  .brm-kart.ok .brm-durum { color: #14532d; }
+  .brm-birak { margin-top: auto; border: 2px dashed #b9ccd8; border-radius: 9px; padding: 12px 8px; text-align: center; background: #fff; cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--navy); }
+  .brm-kart.ok .brm-birak { border-width: 1px; padding: 6px; font-weight: 600; color: #475569; }
+  .brm-birak.drag { background: var(--green-bg); border-color: var(--green); }
+  .brm-alt { display: flex; justify-content: space-between; gap: 8px; min-height: 18px; }
+  .brm-alt button { background: none; border: none; padding: 0; cursor: pointer; font-size: 11.5px; color: #475569; text-decoration: underline; }
+  .brm-alt button.sil { margin-left: auto; color: var(--red); }
+  .brm-uyari { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 7px 11px; margin-bottom: 10px; font-size: 12px; color: #92400e; }
   .brm-verdict .brm-sub-warn { margin-top: 2px; font-size: 10.5px; color: #9a3412; }
   .modal.open { display: flex; }
   .modal-box { background: #fff; border-radius: 14px; max-width: 960px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px 20px; }
@@ -5916,13 +5936,8 @@ function ensureBuildReportModal() {
     m.id = "buildReportModal";
     m.className = "modal";
     m.onclick = e => { if (e.target === m) closeBuildReportModal(); };
-    m.innerHTML = `<div class="modal-box" style="max-width:1060px; width:96%; max-height:94vh; overflow-y:auto; padding:16px 20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:10px;">
-        <div>
-          <b style="font-size:15.5px; color:var(--navy);">Rapor Hazırla · 3 Kaynak Girişi &amp; Tarih Doğruluğu</b>
-          <div style="font-size:11.2px; color:var(--muted);">Rapor tarihi <b>T</b> için faaliyet günü <b>T−1 (00–24)</b> kantar + saha · <b>T</b> lab.</div>
-        </div>
-      </div>
+    m.innerHTML = `<div class="modal-box" style="max-width:760px; width:96%; max-height:94vh; overflow-y:auto; padding:18px 20px;">
+      <b style="display:block; font-size:16px; color:var(--navy); margin-bottom:12px;">Günün verileri</b>
       <div id="brmBody"></div>
     </div>`;
     document.body.appendChild(m);
@@ -5956,198 +5971,56 @@ function summarizeOtherDates(dateList) {
   if (clean.length === 1) return fmtDateTR(clean[0]).slice(0, 5);
   return `${fmtDateTR(clean[0]).slice(0, 5)}–${fmtDateTR(clean[clean.length - 1]).slice(0, 5)} (${clean.length} gün)`;
 }
+// Pencere yalnız seçili günün verisini gösterir; ertesi gün tarih bugüne geçer, kutular boş açılır.
 function renderBuildReportModal(dateIso) {
   const T = (dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)) ? dateIso : getDefaultReportTargetDate();
   window._repTargetDate = T;
   const topInp = document.getElementById("repTargetDate");
   if (topInp) topInp.value = T;
-  const prevD = shiftDateISO(T, -1);
-  const kAll = getProcessedKantar();
-  const sp = STATE.sourcePreview || {};
-  const renderCardPreview = (slot, cls) => {
-    const info = sp[slot];
-    if (!info) return "";
-    const media = info.thumb
-      ? `<img src="${info.thumb}" class="src-thumb" title="Büyütmek için tıkla" onclick="openSourcePreviewLightbox('${slot}')">`
-      : `<div class="src-xlsx-ic">${escHtml(info.tag || "XLSX")}</div>`;
-    return `<div class="src-preview ${cls}">
-      ${media}
-      <div class="src-prev-meta">
-        <div class="src-prev-name">✓ ${escHtml(info.name || "Yüklendi")}</div>
-        <div class="src-prev-sub">${escHtml(info.summary || "")}</div>
-        <div class="src-prev-time">Son yükleme: ${escHtml(info.time || "-")}</div>
-      </div>
-    </div>`;
-  };
-  const kantarPrev = renderCardPreview("kantar", "ok-kantar") || (kAll.length ? (() => {
-    const ds = [...new Set(kAll.map(r => r.kantarTarih || r.tarih))].filter(Boolean).sort();
-    const rng = ds.length ? `${fmtDateTR(ds[0]).slice(0,5)}–${fmtDateTR(ds[ds.length-1]).slice(0,5)}` : "";
-    return `<div class="src-preview ok-kantar"><div class="src-xlsx-ic">XLSX</div><div class="src-prev-meta"><div class="src-prev-name">✓ Veri yüklü</div><div class="src-prev-sub">${rng ? rng + " · " : ""}${kAll.length} fiş</div></div></div>`;
-  })() : "");
-  const labPrev = renderCardPreview("lab", "ok-lab");
-  const sahaPrev = renderCardPreview("saha", "ok-saha");
-
-  const ext = kAll.filter(r => r.cat === "DIS_YAKIT");
-  // Rapor Tarihi T (ör. 21.12) -> Kantar ve Saha T-1 (20.12, 00–24); Lab ve Beklenen Malzeme T (21.12)
-  const kDate = r => r.kantarTarih || r.tarih;
-  const kIn = ext.filter(r => kDate(r) === prevD);
-  const kEarlier = ext.filter(r => kDate(r) && kDate(r) < prevD);
-  const gecmis = T < todayISO(), kNewer = gecmis ? [] : ext.filter(r => kDate(r) && kDate(r) > prevD);
-  const kTon = kIn.reduce((s, r) => s + (r.netKg || 0), 0) / 1000;
-  const kFireFis = kIn.filter(r => r.fireInfo && r.fireInfo.hasFire).length;
-
-  const allLab = [
-    ...(STATE.labGelen || []).map(x => ({ tip: "Gelen", tar: x.analizTar || "", numTar: x.numuneTar || "" })),
-    ...(STATE.labKarisim || []).map(x => ({ tip: "Karışım", tar: x.analizTar || "", numTar: x.numuneTar || "" }))
-  ];
-  const labIn = allLab.filter(x => x.tar === T);
-  const labGIn = labIn.filter(x => x.tip === "Gelen").length;
-  const labKIn = labIn.filter(x => x.tip === "Karışım").length;
-  const labOut = allLab.filter(x => x.tar && x.tar !== T);
-  const labNoDate = allLab.filter(x => !x.tar);
-  const labNewer = gecmis ? [] : labOut.filter(x => x.tar > T);
-
-  const sIn = (STATE.saha || []).filter(r => r.tarih === prevD);
-  const sOut = (STATE.saha || []).filter(r => r.tarih && r.tarih !== prevD);
-  const sNewer = gecmis ? [] : sOut.filter(r => r.tarih > prevD);
-  const sParti = sIn.reduce((s, r) => s + (Number(r.parti) || 0), 0);
-  const sTon = sIn.reduce((s, r) => s + (Number(r.toplamKg) || 0), 0) / 1000;
-
-  // Dosya adındaki YYYY-AA-GG tarihi varsa seçili hedef tarihle karşılaştır (hızlı ön uyarı)
-  const extractIsoFromName = name => {
-    const m = String(name || "").match(/(\d{4}-\d{2}-\d{2})/);
-    return m ? m[1] : "";
-  };
-  const labFileDate = "", sahaFileDate = "";
-  const labNameMismatch = labFileDate && labFileDate !== T;
-  const sahaNameMismatch = sahaFileDate && sahaFileDate !== prevD;
-
-  const missingWarnings = [];
-  if (!kIn.length) missingWarnings.push(`Kantar: <b>${fmtDateTR(prevD)} (00–24)</b> gününe ait dış yakıt fişi yok (raporda “veri gelmedi” yazılır).`);
-  if (kNewer.length) missingWarnings.push(`Kantar: ${fmtDateTR(prevD)} sonrasında <b>${kNewer.length} fiş</b> (${summarizeOtherDates(kNewer.map(kDate))}) var — rapora alınmaz.`);
-  if (!labIn.length && !pazarMi(T)) missingWarnings.push(`Zeki Bey (Pir Lab): <b>${fmtDateTR(T)}</b> tarihli analiz kaydı yok (raporda “veri gelmedi” yazılır).`);
-  if (!sIn.length) missingWarnings.push(`Orhan Bey (Pir Saha): <b>${fmtDateTR(prevD)} (00–24)</b> vardiya kaydı yok (raporda “veri gelmedi” yazılır).`);
-  if (saSorular(prevD).length) missingWarnings.push(`Ara rapor: <b>${saSorular(prevD).length} soru</b> doğrulanacak.`);
-  noUyari(prevD).forEach(u => missingWarnings.push(`Karışım no: ${u}.`));
-  if (labNameMismatch) missingWarnings.push(`Zeki Bey (Pir Lab) yüklenen dosya adı (${fmtDateTR(labFileDate)}) seçili rapor tarihiyle (${fmtDateTR(T)}) uyuşmuyor.`);
-  if (sahaNameMismatch) missingWarnings.push(`Orhan Bey (Pir Saha) yüklenen dosya adı (${fmtDateTR(sahaFileDate)}) hedef saha tarihiyle (${fmtDateTR(prevD)}) uyuşmuyor.`);
-
-  const archiveNotes = [];
-  if (kEarlier.length) archiveNotes.push(`Kantar arşivi: ${kEarlier.length} fiş (${summarizeOtherDates(kEarlier.map(kDate))}) — bu günün raporuna girmez.`);
-  if (labOut.length) archiveNotes.push(`Lab arşivi: ${labOut.length} analiz ${fmtDateTR(T).slice(0,5)} dışında (${summarizeOtherDates(labOut.map(x => x.tar))})${labNewer.length ? ` — <b>${labNewer.length} analiz daha yeni tarihte</b>` : ""}.`);
-  if (labNoDate.length) archiveNotes.push(`Lab: ${labNoDate.length} analizde <b>analiz tarihi boş</b> (günlük rapora alınmaz).`);
-  if (sOut.length) archiveNotes.push(`Saha arşivi: ${sOut.length} gün ${fmtDateTR(prevD).slice(0,5)} dışında (${summarizeOtherDates(sOut.map(x => x.tarih))})${sNewer.length ? ` — <b>${sNewer.length} gün daha yeni tarihte</b>` : ""}.`);
-
-  const hasNewerOrFileMismatch = kNewer.length > 0 || labNewer.length > 0 || sNewer.length > 0 || labNameMismatch || sahaNameMismatch;
-  const requiresAck = missingWarnings.length > 0 || hasNewerOrFileMismatch;
-  const panelIssuesT = computeLabKantarDiscrepancies(false).filter(x => x.lab.analizTar === T || x.lab.numuneTar === T || x.lab.numuneTar === prevD);
-
-  const kantarOk = kIn.length > 0 && kNewer.length === 0;
-  const kH = kaynakHatasi("kantar", T), lH = kaynakHatasi("lab", T), sH = kaynakHatasi("saha", T);
-  const rowBadge = (ok, warnText = "⚠ Veri Yok") => ok
-    ? `<span class="pill pill-ok" style="white-space:nowrap;">✓ Tarih Uygun</span>`
-    : `<span class="pill pill-warn" style="white-space:nowrap;">${warnText}</span>`;
-
   const body = document.getElementById("brmBody");
   if (!body) return;
+  const D = shiftDateISO(T, -1), kisa = g => fmtDateTR(g).slice(0, 5);
+  const kGunu = getProcessedKantar().filter(r => (r.kantarTarih || r.tarih) === D), kDis = kGunu.filter(r => r.cat === "DIS_YAKIT");
+  const kTon = kDis.reduce((s, r) => s + (r.netKg || 0), 0) / 1000;
+  const saha = (STATE.saha || []).filter(r => r.tarih === D);
+  const parti = saha.reduce((s, r) => s + (Number(r.parti) || 0), 0), sTon = saha.reduce((s, r) => s + (Number(r.toplamKg) || 0), 0) / 1000;
+  const lab = [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T);
+
+  const kart = k => `<div class="brm-kart ${k.hata ? "bad" : k.var ? "ok" : k.gerekmez ? "yok" : ""}">
+    <div class="brm-bas"><b>${k.ad}</b><span>${kisa(k.gun)}</span></div>
+    <div class="brm-durum">${k.var ? `✓ ${k.ozet}` : k.gerekmez ? k.gerekmez : "Bekleniyor"}</div>
+    ${k.hata}
+    <div class="brm-birak" id="${k.dz}" onclick="document.getElementById('${k.inp}').click()" ondragover="event.preventDefault();this.classList.add('drag');" ondragleave="this.classList.remove('drag');" ondrop="event.preventDefault();this.classList.remove('drag');${k.birak}">${k.var ? k.yeni : k.ekle}</div>
+    <input type="file" id="${k.inp}" accept="${k.tur}" ${k.coklu ? "multiple" : ""} style="display:none" onchange="${k.sec} this.value='';">
+    <div class="brm-alt">${k.yapistir ? `<button onclick="${k.yapistir}">Yapıştır (Cmd+V)</button>` : ""}${k.var ? `<button class="sil" onclick="brmGunSil('${k.slot}','${k.gun}')">Sil</button>` : ""}</div>
+  </div>`;
+
+  const K = [
+    { slot: "kantar", ad: "Kantar", gun: D, var: kGunu.length > 0, ozet: `${kDis.length} kamyon · ${fmtTR(kTon, 1)} t`, ekle: "Kantar Excel'i ekle", yeni: "Yeni dosya yükle", dz: "dzKantar", inp: "inpKantar", tur: ".xlsx,.csv,.tsv,.txt", birak: "handleKantarFile(event.dataTransfer.files[0]);", sec: "handleKantarFile(this.files[0]);" },
+    { slot: "saha", ad: "Saha imalatı", gun: D, var: saha.length > 0, ozet: saha.every(r => !Number(r.parti)) ? "Karışım yapılmadı" : `${parti} parti · ${fmtTR(sTon, 1)} t`, ekle: "Saha fotoğrafı ekle", yeni: "Yeni fotoğraf ekle", dz: "dzSahaPhoto", inp: "inpSaha", tur: "image/png,image/jpeg,image/webp", coklu: true, birak: "handleSahaPhotoFiles(event.dataTransfer.files);", sec: "handleSahaPhotoFiles(this.files);", yapistir: "openSahaPhotoPastePrompt()" },
+    { slot: "lab", ad: "Lab", gun: T, var: lab.length > 0, ozet: `${lab.length} analiz`, gerekmez: pazarMi(T) ? "Pazar, lab yok" : "", ekle: "Lab fotoğrafı ekle", yeni: "Yeni fotoğraf ekle", dz: "dzLabPhoto", inp: "inpLab", tur: "image/png,image/jpeg,image/webp", coklu: true, birak: "handleLabFile(event.dataTransfer.files[0]);", sec: "handleLabPhotoFiles(this.files);", yapistir: "openLabPhotoPastePrompt()" }
+  ].map(k => ({ ...k, hata: kaynakHatasi(k.slot, T) }));
+
+  const eksik = K.filter(k => !k.var && !k.gerekmez).map(k => k.ad);
+  const uyari = noUyari(D).map(u => `Karışım no: ${u}.`);
   body.innerHTML = `
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; margin-bottom:10px;">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <label for="brmDate" style="font-size:12.5px; font-weight:800; color:var(--navy);">1. Rapor Tarihi:</label>
-        <input type="date" id="brmDate" value="${escHtml(T)}" onchange="renderBuildReportModal(this.value)" style="padding:5px 9px; font-size:13px; border:1.5px solid #0d5c46; border-radius:6px; font-weight:800; color:var(--navy); background:#fff;">
-      </div>
-      <div style="font-size:11.2px; color:#334155;">
-        Konu günü: <b>${fmtDateTR(prevD).slice(0,5)} (00–24)</b> kantar + saha · <b>${fmtDateTR(T).slice(0,5)}</b> lab
-      </div>
+    <div class="brm-tarih">
+      <label for="brmDate">Rapor günü</label>
+      <input type="date" id="brmDate" value="${escHtml(T)}" onchange="renderBuildReportModal(this.value)">
+      ${T !== todayISO() ? `<b class="brm-eski">Bugün değil</b><button class="btn btn-sec btn-sm" onclick="renderBuildReportModal(todayISO())">Bugüne dön</button>` : ""}
     </div>
-
-    <div class="src-grid" style="margin-bottom:10px; gap:12px;">
-      <div class="src-card kantar-card ${kH ? 'brm-bad' : kantarOk ? 'brm-ok' : 'brm-warn'}" style="padding:12px;">
-        <div>
-          <h4>1. Kantar <span class="pill">Sabah</span> ${rowBadge(kantarOk, !kIn.length ? "⚠ Kantar Yok" : "⚠ Yeni Tarih")}</h4>
-          <div class="brm-target">Kantar: <b>${fmtDateTR(prevD).slice(0,5)} (00–24)</b></div>
-        </div>
-        <div class="brm-verdict ${kantarOk ? 'ok' : 'warn'}">
-          ${kIn.length ? `✓ Kantar (${fmtDateTR(prevD).slice(0,5)}): <b>${kIn.length} kamyon</b> · <span style="white-space:nowrap;">${fmtTR(kTon, 1)} t</span> ${kFireFis ? `<span style="font-size:10.5px;white-space:nowrap;">· ${kFireFis} fişte fire var</span>` : ""}` : `⚠ ${fmtDateTR(prevD)} dış yakıt fişi yok`}
-          ${kEarlier.length ? `<div style="margin-top:2px; font-size:10.5px; color:#64748b;">Aylık arşiv: ${summarizeOtherDates(kEarlier.map(kDate))} (${kEarlier.length} fiş · rapora alınmaz)</div>` : ""}
-          ${kNewer.length ? `<div class="brm-sub-warn">⚠ ${fmtDateTR(prevD).slice(0,5)} sonrası <b>${kNewer.length} fiş</b> tespit edildi!</div>` : ""}
-        </div>
-        ${kH}${kantarPrev}
-        <div class="drop-mini" id="dzKantar" style="padding:${kantarPrev ? '8px 10px' : '12px 10px'};" onclick="document.getElementById('inpKantar').click()" ondragover="event.preventDefault();this.style.background='#fff7ed';" ondragleave="this.style.background='';" ondrop="event.preventDefault();this.style.background='';handleKantarFile(event.dataTransfer.files[0]);">${kantarPrev ? 'Yeni Excel (.xlsx / .csv) Yükle' : 'Kantar Dosyası (.xlsx / .csv) Bırak veya Seç'}</div>
-        <input type="file" id="inpKantar" accept=".xlsx,.csv,.tsv,.txt" style="display:none" onchange="handleKantarFile(this.files[0]); this.value='';">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${temizleDugme("kantar")}
-        </div>
-      </div>
-
-      <div style="order:3" class="src-card lab-card ${lH ? 'brm-bad' : ((labIn.length || pazarMi(T)) && !labNameMismatch) ? 'brm-ok' : 'brm-warn'}">
-        <div>
-          <h4>3. Lab (Zeki Bey) <span class="pill">Akşamüstü</span> ${labNameMismatch ? '<span class="pill pill-warn" style="white-space:nowrap;">⚠ Farklı Tarih</span>' : labIn.length || !pazarMi(T) ? rowBadge(labIn.length > 0) : '<span class="pill pill-ok">Pazar</span>'}</h4>
-          <div class="brm-target">Hedef: <b>${fmtDateTR(T)}</b></div>
-        </div>
-        <div class="brm-verdict ${((labIn.length || pazarMi(T)) && !labNameMismatch) ? 'ok' : 'warn'}">
-          ${labIn.length ? `✓ <b>${labIn.length} analiz</b> (${labGIn} gelen / ${labKIn} karışım)` : pazarMi(T) ? "Pazar günü lab çalışmıyor. Rapor lab olmadan çıkar." : `⚠ ${fmtDateTR(T)} tarihli analiz yok`}
-          ${labNameMismatch ? `<div class="brm-sub-warn">⚠ Son dosya <b>${fmtDateTR(labFileDate)}</b> tarihli görünüyor (hedef ${fmtDateTR(T)}).</div>` : ""}
-          ${(labOut.length || labNoDate.length) ? `<div style="margin-top:2px; font-size:10.5px; color:#64748b;">${labOut.length ? `${labOut.length} analiz arşivde (${summarizeOtherDates(labOut.map(x => x.tar))})` : ""}${labOut.length && labNoDate.length ? " · " : ""}${labNoDate.length ? `${labNoDate.length} tarihsiz` : ""}</div>` : ""}
-        </div>
-        ${lH}${labPrev}
-        <div class="drop-mini" id="dzLabPhoto" style="padding:${labPrev ? '8px 10px' : '12px 10px'};" onclick="document.getElementById('inpLab').click()" ondragover="event.preventDefault();this.style.background='#e6ecf5';" ondragleave="this.style.background='';" ondrop="event.preventDefault();this.style.background='';handleLabFile(event.dataTransfer.files[0]);">${labPrev ? 'Yeni Lab Fotoğrafı Yükle' : 'Lab Rapor Fotoğrafı (.png / .jpg)'}</div>
-        <input type="file" id="inpLab" accept="image/png,image/jpeg,image/webp" multiple style="display:none" onchange="handleLabPhotoFiles(this.files); this.value='';">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-sec btn-sm" onclick="openLabPhotoPastePrompt()">Fotoğraf Yapıştır (Cmd+V)</button>
-          ${temizleDugme("lab")}
-        </div>
-      </div>
-
-      <div style="order:2" class="src-card saha-card ${sH ? 'brm-bad' : (sIn.length && !sahaNameMismatch) ? 'brm-ok' : 'brm-warn'}">
-        <div>
-          <h4>2. Saha (Orhan Bey) <span class="pill">Sabah</span> ${sahaNameMismatch ? '<span class="pill pill-warn" style="white-space:nowrap;">⚠ Farklı Tarih</span>' : rowBadge(sIn.length > 0)}</h4>
-          <div class="brm-target">Hedef: <b>${fmtDateTR(prevD)} (00–24)</b></div>
-        </div>
-        <div class="brm-verdict ${(sIn.length && !sahaNameMismatch) ? 'ok' : 'warn'}">
-          ${sIn.length ? `✓ <b>${sParti} parti</b> · ${fmtTR(sTon, 1)} t${sIn[0].durum ? ` (${escHtml(sIn[0].durum)})` : ""}` : `⚠ ${fmtDateTR(prevD)} vardiya kaydı yok`}
-          ${sahaNameMismatch ? `<div class="brm-sub-warn">⚠ Son dosya <b>${fmtDateTR(sahaFileDate)}</b> tarihli görünüyor (hedef ${fmtDateTR(prevD)}).</div>` : ""}
-          ${sOut.length ? `<div style="margin-top:2px; font-size:10.5px; color:#64748b;">${sOut.length} gün arşivde (${summarizeOtherDates(sOut.map(x => x.tarih))})${sNewer.length ? ` · <b style="color:#9a3412;">${sNewer.length} daha yeni</b>` : ""}</div>` : ""}
-        </div>
-        ${sH}${sahaPrev}
-        <div class="drop-mini" id="dzSahaPhoto" style="padding:${sahaPrev ? '8px 10px' : '12px 10px'};" onclick="document.getElementById('inpSaha').click()" ondragover="event.preventDefault();this.style.background='#e6f2eb';" ondragleave="this.style.background='';" ondrop="event.preventDefault();this.style.background='';handleSahaPhotoFiles(event.dataTransfer.files);">${sahaPrev ? 'Yeni Saha Fotoğrafı Yükle' : 'Günlük Rapor Fotoğrafı (.png / .jpg)'}</div>
-        <input type="file" id="inpSaha" accept="image/png,image/jpeg,image/webp" multiple style="display:none" onchange="handleSahaPhotoFiles(this.files); this.value='';">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-sec btn-sm" onclick="openSahaPhotoPastePrompt()">Fotoğraf Yapıştır (Cmd+V)</button>
-          ${temizleDugme("saha")}
-        </div>
-      </div>
-    </div>
-
-    ${saSerit(prevD, kAll.some(r => kDate(r) === prevD), sIn.length > 0)}
-    ${missingWarnings.length ? `
-      <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:7px 11px; margin-bottom:8px; font-size:11.5px; color:#92400e;">
-        <b>⚠ Seçili rapor (${fmtDateTR(T)} · konu günü ${fmtDateTR(prevD)}) için kontrol gerekenler:</b>
-        ${missingWarnings.join(" · ")}
-      </div>` : ""}
-
-    ${archiveNotes.length ? `
-      <div style="background:${hasNewerOrFileMismatch ? '#fff7ed' : '#f0f7ff'}; border:1px solid ${hasNewerOrFileMismatch ? '#fb923c' : '#93c5fd'}; border-radius:8px; padding:7px 11px; margin-bottom:8px; font-size:11.2px; color:${hasNewerOrFileMismatch ? '#9a3412' : '#1e40af'}; line-height:1.45;">
-        <b>${hasNewerOrFileMismatch ? "⚠ Tarih Uyarısı:" : "ℹ Arşiv Bilgisi (Normal):"}</b> ${archiveNotes.join(" · ")}
-        <div style="margin-top:3px; font-weight:700;">✓ Günlük rapora ve Excel'e yalnızca ${fmtDateTR(prevD)} kantar/saha ve ${fmtDateTR(T)} lab verisi alınır.</div>
-      </div>` : ""}
-
-    ${panelIssuesT.length ? `
-      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 11px; margin-bottom:8px; font-size:11.2px; color:#334155;">
-        <b>Panel Notu:</b> Bu güne değen <b>${panelIssuesT.length}</b> açık Lab–Kantar uyuşmazlığı var (sadece panelde görünür, rapora yazılmaz).
-      </div>` : ""}
-
-    ${requiresAck ? `
-      <label style="display:flex; align-items:flex-start; gap:8px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:7px 11px; margin-bottom:8px; font-size:11.5px; color:#78350f; cursor:pointer;">
-        <input type="checkbox" id="brmAck" onchange="toggleBuildReportConfirm(this.checked)" style="margin-top:2px;">
-        <span>Uyarıları inceledim. Raporu yalnızca <b>${fmtDateTR(T)}</b> (konu günü ${fmtDateTR(prevD)}) verileriyle oluşturmayı onaylıyorum.</span>
-      </label>` : ""}
-
-    <div style="display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:wrap; border-top:1px solid #e2e8f0; padding-top:8px;">
-      <button class="btn btn-sec btn-sm" onclick="closeBuildReportModal()">Vazgeç</button>
-      <button class="btn btn-primary" id="brmCreateBtn" ${requiresAck ? "disabled" : ""} onclick="confirmBuildReport()">✓ Raporu Oluştur</button>
-    </div>
-  `;
+    <div class="brm-grid">${K.map(kart).join("")}</div>
+    ${saSerit(D, kGunu.length > 0, saha.length > 0)}
+    ${uyari.length ? `<div class="brm-uyari">⚠ ${uyari.join(" · ")}</div>` : ""}
+    <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; flex-wrap:wrap;">
+      ${eksik.length ? `<span style="font-size:12px; color:#92400e; margin-right:auto;">Eksik: ${eksik.join(", ")}. Girdiklerin kalır, sonra devam edebilirsin.</span>` : ""}
+      <button class="btn btn-sec btn-sm" onclick="closeBuildReportModal()">Kapat</button>
+      <button class="btn btn-primary" id="brmCreateBtn" onclick="${eksik.length ? `if(confirm('Eksik: ${eksik.join(", ")}. Rapor bu haliyle oluşturulsun mu?')) confirmBuildReport()` : "confirmBuildReport()"}">Raporu Oluştur</button>
+    </div>`;
+}
+function brmGunSil(slot, gun) {
+  if (!confirm(`${fmtDateTR(gun)} ${KAYNAK_AD[slot]} silinsin mi?`)) return;
+  kaynakSil(slot, gun); document.getElementById("temizleModal")?.remove();
 }
 
 function createReportBundle() {
