@@ -4553,7 +4553,7 @@ function renderGiris(body, kAll) {
   const sOpts = getSupplierList().map(s=>`<option value="${escHtml(s)}">${escHtml(s)}</option>`).join("");
   const defDate = getDefaultReportTargetDate();
   const prevD = shiftDateISO(defDate, -1);
-  const defWkEnd = (window._wkTargetEnd && /^\d{4}-\d{2}-\d{2}$/.test(window._wkTargetEnd)) ? window._wkTargetEnd : getFriPeriodEnd(prevD);
+  const defWkEnd = (window._wkTargetEnd && /^\d{4}-\d{2}-\d{2}$/.test(window._wkTargetEnd)) ? window._wkTargetEnd : getFriPeriodEnd(shiftDateISO(todayISO(), -7));
   const defWkRange = getFriPeriodRange(defWkEnd);
   const defMo = (window._moTargetMonth && /^\d{4}-\d{2}$/.test(window._moTargetMonth)) ? window._moTargetMonth : prevD.slice(0, 7);
   const labCnt = (STATE.labGelen || []).length + (STATE.labKarisim || []).length + (STATE.labDeneme || []).length;
@@ -5027,7 +5027,7 @@ function buildReportData(mode, key) {
       const m = dates.find(d => getISOWeek(d) === sel);
       if (m) sel = getFriPeriodEnd(m);
     }
-    if (!sel || !weeks.includes(sel)) sel = weeks[weeks.length - 1] || getFriPeriodEnd(todayISO());
+    if (!sel || !weeks.includes(sel)) sel = weeks.filter(w => w < todayISO()).pop() || weeks[weeks.length - 1] || getFriPeriodEnd(todayISO()); /* son kapanan hafta */
   }
   if (mode === "monthly" && (!sel || !months.includes(sel))) sel = months[months.length - 1] || todayISO().slice(0,7);
 
