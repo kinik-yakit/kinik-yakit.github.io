@@ -2428,7 +2428,7 @@ function grafikCiz(ctx, tip, V, x, y, w) {
   if (tip === "karisim") {
     const G = V.gunler, sol = x + 14, x0 = x + 128, dil = (w - 142) / Math.max(1, G.length), maxKg = Math.max(1, ...G.map(g => g.kg || 0)), taban = y + 245, orta = i => x0 + dil * (i + 0.5);
     let lx = sol;
-    [["Alt ısıl (kcal/kg)", "#111827"], ["Toplam nem", "#dc2626"]].forEach(([ad, r]) => { daire(lx + 5, y + 14, 4.5, r); yazi(ad, lx + 15, y + 17.5, { b: 10.5, k: 700 }); lx += ctx.measureText(ad).width + 36; });
+    [["Toplam nem", "#dc2626"], ["Alt ısıl (kcal/kg)", "#111827"]].forEach(([ad, r]) => { daire(lx + 5, y + 14, 4.5, r); yazi(ad, lx + 15, y + 17.5, { b: 10.5, k: 700 }); lx += ctx.measureText(ad).width + 36; });
     yazi("Çubuk: karıştırılan miktar, renkler reçete oranı", x + w - 14, y + 17.5, { h: "right", r: "#94a3b8" });
     cizgi(sol, taban, x + w - 14, taban, "#cbd5e1");
     G.forEach((g, i) => {
@@ -2437,8 +2437,8 @@ function grafikCiz(ctx, tip, V, x, y, w) {
       if (!g.pay.length) { ctx.fillStyle = "#dbe5f0"; ctx.fillRect(orta(i) - bw / 2, taban - bh, bw, bh); }
       V.receteAd.forEach(ad => { const c = g.pay.find(z => z.ad === ad); if (!c) return; const h = bh * c.pct / 100; ctx.fillStyle = V.rRenk[ad]; ctx.fillRect(orta(i) - bw / 2, alt - h, bw, h); alt -= h; });
     });
-    // iki çizgi ayrı bantta: üstte ısıl, ortada nem
-    [["isi", "#111827", 52, v => String(v)], ["nem", "#dc2626", 118, v => "%" + fmtTR(v, 1)]].forEach(([a, renk, bas, yaz]) => {
+    // iki çizgi ayrı bantta: üstte nem, altta ısıl; çizgiler yaklaştıkça yakıt iyileşir
+    [["nem", "#dc2626", 52, v => "%" + fmtTR(v, 1)], ["isi", "#111827", 118, v => String(v)]].forEach(([a, renk, bas, yaz]) => {
       const D = G.map(g => g[a]).filter(v => v != null), mn = Math.min(...D), mx = Math.max(...D), py = v => y + bas + (mx === mn ? 0.5 : (mx - v) / (mx - mn)) * 36;
       G.forEach((g, i) => { const o = G[i - 1]; if (o && o[a] != null && g[a] != null) cizgi(orta(i - 1), py(o[a]), orta(i), py(g[a]), renk, 2); });
       G.forEach((g, i) => { if (g[a] == null) return; daire(orta(i), py(g[a]), 4.5, renk); yazi(yaz(g[a]), orta(i), py(g[a]) - 9, { h: "center", b: 11, k: 700, r: renk }); });
@@ -2479,15 +2479,15 @@ function grafikHtml(rd) {
 // Excel: gerçek grafikler; her noktanın adı bilgi kartıdır, üstüne gelince görünür
 function grafikExcel(rd) {
   const V = grafikVeri(rd), G = V.gunler, N = V.noktalar, ng = G.length, SAYFA = "Grafik Verisi";
-  const basliklar = ["Nokta bilgisi", "Toplam nem (%)", "Alt ısıl (kcal/kg)", "", "Gün", "Karıştırılan (kg)", "Alt ısıl", "Toplam nem", ...G.map(g => g.kart), ...G.map(g => g.kart + " "), ...G.flatMap(g => g.pay.map(c => `${g.ad} · ${c.ad} ${yuzdeYaz(c.pct)} · ${fmtTR((g.kg || 0) * c.pct / 100, 0)} kg`))];
-  // Excel iki eksen verir: ısıl kendi ekseninde; nem ve çubuk (yüksekliğe ölçeklenmiş) diğerinde, gerçek kg etikette yazar
-  const nemler = G.map(g => g.nem).filter(v => v != null), nemUst = +((nemler.length ? Math.max(...nemler) : 50) / 0.56).toFixed(1), enCok = Math.max(1, ...G.map(g => g.kg || 0));
-  const boy = G.map(g => g.kg ? +(nemUst * 0.29 * g.kg / enCok).toFixed(2) : null);
+  const basliklar = ["Nokta bilgisi", "Toplam nem (%)", "Alt ısıl (kcal/kg)", "", "Gün", "Karıştırılan (kg)", "Alt ısıl", "Toplam nem", ...G.map(g => g.kart), ...G.map(g => g.kart + " "), ...G.flatMap(g => g.pay.map(c => `${g.ad} · ${c.ad} ${yuzdeYaz(c.pct)} · ${fmtTR((g.kg || 0) * c.pct / 100, 0)} kg`)), "Toplam nem (çizim)"];
+  // Excel iki eksen verir: ısıl kendi ekseninde; nem ve çubuk diğerinde (0–100). Nem üst banda ölçeklenir, gerçek değeri etikette yazar
+  const nemler = G.map(g => g.nem).filter(v => v != null), nMin = Math.min(...nemler), nMax = Math.max(...nemler), nemCiz = G.map(g => g.nem == null ? null : +(70 + (nMax === nMin ? 0.5 : (g.nem - nMin) / (nMax - nMin)) * 20).toFixed(2)), enCok = Math.max(1, ...G.map(g => g.kg || 0));
+  const boy = G.map(g => g.kg ? +(29 * g.kg / enCok).toFixed(2) : null);
   const parca = G.flatMap((g, j) => g.pay.map(c => ({ j, ad: c.ad, v: boy[j] == null ? "" : +(boy[j] * c.pct / 100).toFixed(3) })));
   const gunEtiket = G.map(g => [g.ad, g.kg ? `${fmtTR(g.kg, 0)} kg` : "karışım yok", ...g.pay.map(c => `${c.ad} ${yuzdeYaz(c.pct)}`)].join("\n"));
   const rows = Array.from({ length: Math.max(N.length, ng) }, (_, i) => {
     const p = N[i], g = G[i];
-    return [p ? p.kart : "", p ? p.nem : "", p ? p.isi : "", "", g ? gunEtiket[i] : "", g ? g.kg ?? "" : "", g ? g.isi ?? "" : "", g ? g.nem ?? "" : "", ...G.map((_, j) => g && i === j ? g.isi ?? "" : ""), ...G.map((_, j) => g && i === j ? g.nem ?? "" : ""), ...parca.map(z => g && i === z.j ? z.v : "")];
+    return [p ? p.kart : "", p ? p.nem : "", p ? p.isi : "", "", g ? gunEtiket[i] : "", g ? g.kg ?? "" : "", g ? g.isi ?? "" : "", g ? g.nem ?? "" : "", ...G.map((_, j) => g && i === j ? g.isi ?? "" : ""), ...G.map((_, j) => g && i === j ? nemCiz[j] ?? "" : ""), ...parca.map(z => g && i === z.j ? z.v : ""), g ? nemCiz[i] ?? "" : ""];
   });
   const ref = (c, a, b) => `'${SAYFA}'!$${colLetter(c)}$${a}${b ? `:$${colLetter(c)}$${b}` : ""}`;
   const onbellek = (L, sayi) => `<c:${sayi ? "num" : "str"}Cache><c:ptCount val="${L.length}"/>${L.map((v, i) => v == null || v === "" ? "" : `<c:pt idx="${i}"><c:v>${xmlEsc(String(v))}</c:v></c:pt>`).join("")}</c:${sayi ? "num" : "str"}Cache>`;
@@ -2503,14 +2503,14 @@ function grafikExcel(rd) {
     const seri = (i, sutun, L, ek, cizgi) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${yazili(ref(sutun, 1), [basliklar[sutun]])}</c:tx>${ek}<c:cat>${gunRef}</c:cat><c:val>${sayili(ref(sutun, 2, ng + 1), L)}</c:val>${cizgi ? '<c:smooth val="0"/>' : ""}</c:ser>`;
     const tek = (j, L) => G.map((_, i) => i === j ? L[i] : null);
     const cubuk = `<c:barChart><c:barDir val="col"/><c:grouping val="stacked"/><c:varyColors val="0"/>${parca.map((z, k) => seri(k, 8 + 2 * ng + k, G.map((_, i) => i === z.j && z.v !== "" ? z.v : null), `<c:spPr>${dolgu(V.rRenk[z.ad])}</c:spPr><c:invertIfNegative val="0"/>`)).join("")}<c:gapWidth val="90"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>`;
-    const cizgiler = (alan, sutun, ilk, sira, renk, bicim, eks) => {
-      const L = G.map(g => g[alan]);
+    const cizgiler = (L, sutun, ilk, sira, renk, bicim, eks) => {
       const hat = seri(sira, sutun, L, `<c:spPr><a:ln w="28575">${dolgu(renk)}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>`, 1);
-      const nk = G.map((g, j) => seri(sira + 1 + j, ilk + j, tek(j, L), `<c:spPr>${cizgisiz}</c:spPr>${isaret(renk)}${etiket("t", bicim, 1000)}`, 1)).join("");
+      const nk = G.map((g, j) => seri(sira + 1 + j, ilk + j, tek(j, L), `<c:spPr>${cizgisiz}</c:spPr>${isaret(renk)}${etiket("t", bicim(j), 1000)}`, 1)).join("");
       return `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${hat}${nk}<c:marker val="1"/><c:axId val="${eks[0]}"/><c:axId val="${eks[1]}"/></c:lineChart>`;
     };
-    const D = G.map(g => g.isi).filter(v => v != null), mn = D.length ? Math.min(...D) : 0, mx = D.length ? Math.max(...D) : 1, aralik = Math.max(mx - mn, 100) / 0.2, alt = Math.round(mn - 0.7 * aralik);
-    return uzay("● Alt ısıl (siyah, kcal/kg)   ● Toplam nem (kırmızı)   ■ Çubuk: karıştırılan, renkler reçete oranı", `${cubuk}${cizgiler("nem", 7, 8 + ng, parca.length, "#dc2626", '"%"0.0', [1, 2])}${cizgiler("isi", 6, 8, parca.length + ng + 1, "#111827", "0", [3, 4])}${eksen("catAx", 1, 2, "b")}${eksen("valAx", 2, 1, "l", { min: 0, max: nemUst, etiketsiz: 1 })}${eksen("catAx", 3, 4, "b", { sil: 1 })}${eksen("valAx", 4, 3, "r", { min: alt, max: Math.round(alt + aralik), etiketsiz: 1, crosses: '<c:crosses val="max"/>' })}`);
+    const D = G.map(g => g.isi).filter(v => v != null), mn = D.length ? Math.min(...D) : 0, mx = D.length ? Math.max(...D) : 1, aralik = (mx - mn || 100) / 0.2, alt = Math.round(mn - (mx === mn ? 0.52 : 0.42) * aralik);
+    const nemYaz = j => G[j].nem == null ? "General" : `"%${fmtTR(G[j].nem, 1)}"`;
+    return uzay("● Toplam nem (kırmızı)   ● Alt ısıl (siyah, kcal/kg)   ■ Çubuk: karıştırılan, renkler reçete oranı", `${cubuk}${cizgiler(nemCiz, 8 + 2 * ng + parca.length, 8 + ng, parca.length, "#dc2626", nemYaz, [1, 2])}${cizgiler(G.map(g => g.isi), 6, 8, parca.length + ng + 1, "#111827", () => "0", [3, 4])}${eksen("catAx", 1, 2, "b")}${eksen("valAx", 2, 1, "l", { min: 0, max: 100, etiketsiz: 1 })}${eksen("catAx", 3, 4, "b", { sil: 1 })}${eksen("valAx", 4, 3, "r", { min: alt, max: Math.round(alt + aralik), etiketsiz: 1, crosses: '<c:crosses val="max"/>' })}`);
   };
   const aMin = N.length ? Math.floor((Math.min(...N.map(p => p.nem)) - 1) / 10) * 10 : 0, aMax = N.length ? Math.ceil((Math.max(...N.map(p => p.nem)) + 1) / 10) * 10 : 100;
   const bMin = N.length ? Math.floor((Math.min(...N.map(p => p.isi)) - 50) / 500) * 500 : 0, bMax = N.length ? Math.ceil((Math.max(...N.map(p => p.isi)) + 50) / 500) * 500 : 3000;
