@@ -2393,50 +2393,65 @@ function haftaHtml(rd) {
   return (lab ? grafikHtml(rd) : "") + yok + (lab ? donemKarHtml(rd).replace(`data-b="lab">${donemKarBaslik(rd)}`, `data-son>${karBaslikNo(rd)}`).replace('<table data-b="lab">', "<table>") : "") + fis;
 }
 // Haftalık grafikler. Isıl/nem noktası o gün karıştırılan yığının numunesidir (karıştırma gününe göre); çubuk o günün karıştırılan kg'ı
-const GRUP_RENK = { "Pirina": "#3f8a68", "K. Talaşı": "#cc8033", "Zeytin Yaprağı": "#4b7fd1", "Kekik": "#7a5fb5", "Mısır Koçanı": "#9ca3a8", "Karışım": "#111111" };
+const GRUP_RENK = { "Pirina": "#3f8a68", "K. Talaşı": "#cc8033", "Zeytin Yaprağı": "#4b7fd1", "Kekik": "#7a5fb5", "Mısır Koçanı": "#9ca3a8", "Karışım": "#111111", "Hurda Odun": "#c2506b", "Kırılmış Malzeme": "#8a6d3b", "Pamuk Tozu": "#d4a017", "Gün Kurusu Pirina": "#8fbf6f", "Mısır Sapı": "#2f9aa0", "Odun Talaşı": "#e4a672" };
+const RECETE_ALAN = [["Pirina", "yasPirina"], ["K. Talaşı", "kumes"], ["Kırılmış Malzeme", "yeniSaha"], ["Kırılmış Malzeme", "kapaliStok"], ["Zeytin Yaprağı", "zeytinYapragi"], ["Pamuk Tozu", "pamukTozu"], ["Kekik", "kekik"], ["Mısır Sapı", "misirSapi"], ["Gün Kurusu Pirina", "gunKurusu"], ["Odun Talaşı", "odunTalasi"]];
+const yuzdeYaz = v => "%" + fmtTR(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
 function grafikVeri(rd) {
   const G = ["Pazar", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"].map((g, i) => i ? g : "Paz"), gunAd = d => `${G[new Date(d + "T12:00:00").getDay()]} ${fmtDateTR(d).slice(0, 5)}`;
   const gunler = rd.dailyBreakdown.map(d => {
     const L = (STATE.labKarisim || []).filter(k => karGun(k) === d.tarih), kg = d.sahaVar ? Math.round(d.sahaTon * 1000) : null;
     const no = [...new Set(L.map(k => k.no).filter(Boolean))].join(", ");
-    return { ad: gunAd(d.tarih), tarih: d.tarih, isi: d.aid == null || isNaN(d.aid) ? null : Math.round(d.aid), nem: d.nem == null || isNaN(d.nem) ? null : Math.round(d.nem * 10) / 10, kg,
-      kart: [gunAd(d.tarih), no, kg == null ? "saha verisi yok" : `karıştırılan ${fmtTR(kg, 0)} kg`, `${L.length} numune`].filter(Boolean).join(" · ") };
+    const T = {};
+    rd.sPeriod.filter(r => r.tarih === d.tarih).forEach(r => [...RECETE_ALAN.map(([ad, f]) => [ad, r[f]]), ...(r.eslesmeyen || []).map(e => [ktAd(e.ad), e.kg])].forEach(([ad, v]) => { if (Number(v) > 0) T[ad] = (T[ad] || 0) + Number(v); }));
+    const tt = Object.values(T).reduce((a, b) => a + b, 0), pay = Object.entries(T).map(([ad, v]) => ({ ad, pct: v / tt * 100 }));
+    return { ad: gunAd(d.tarih), pay, tarih: d.tarih, isi: d.aid == null || isNaN(d.aid) ? null : Math.round(d.aid), nem: d.nem == null || isNaN(d.nem) ? null : Math.round(d.nem * 10) / 10, kg,
+      kart: [gunAd(d.tarih), d.aid == null || isNaN(d.aid) ? "" : `alt ısıl ${isilYaz(d.aid)} kcal/kg`, d.nem == null || isNaN(d.nem) ? "" : `nem %${fmtTR(d.nem, 1)}`, kg == null ? "saha verisi yok" : `karıştırılan ${fmtTR(kg, 0)} kg`, pay.map(c => `${c.ad} ${yuzdeYaz(c.pct)}`).join(", "), no, `${L.length} numune`].filter(Boolean).join(" · ") };
   });
   const gecerli = x => x.nem != null && x.aid != null && !isNaN(x.nem) && !isNaN(x.aid), nokta = (grup, x, parca) => ({ grup, nem: Math.round(x.nem * 10) / 10, isi: Math.round(x.aid), kart: parca.filter(Boolean).join(" · ") });
   const noktalar = [
     ...rd.labReportRows.filter(gecerli).map(l => nokta(ktAd(l.malzeme || "Diğer"), l, [l.fisNo ? `Fiş ${l.fisNo}` : "Fişsiz", l.tedarikci, ktAd(l.malzeme || ""), fmtDateTR(l.analizTar)])),
     ...(STATE.labKarisim || []).filter(k => gunler.some(g => g.tarih === karGun(k)) && gecerli(k)).map(k => nokta("Karışım", k, [`Karışım ${k.no || ""}`, `karıştırma ${fmtDateTR(karGun(k))}`, `analiz ${fmtDateTR(k.analizTar)}`]))
   ].slice(0, 250);
-  const renk = {}, yedek = ["#c2506b", "#2f9aa0", "#8a6d3b", "#5b8c2a", "#d4a017", "#64748b"]; let n = 0;
-  noktalar.forEach(p => { if (!renk[p.grup]) renk[p.grup] = GRUP_RENK[p.grup] || yedek[n++ % yedek.length]; });
-  return { gunler, noktalar, renk };
+  const renk = {}, yedek = ["#5b8c2a", "#64748b", "#b45309", "#0f766e", "#7c2d12", "#94a3b8"]; let n = 0;
+  const rRenk = {}, ver = ad => GRUP_RENK[ad] || renk[ad] || yedek[n++ % yedek.length];
+  noktalar.forEach(p => { if (!renk[p.grup]) renk[p.grup] = ver(p.grup); });
+  const tum = {}; gunler.forEach(g => g.pay.forEach(c => { tum[c.ad] = (tum[c.ad] || 0) + c.pct * (g.kg || 0); }));
+  Object.keys(tum).sort((a, b) => tum[b] - tum[a]).forEach(ad => { rRenk[ad] = ver(ad); });
+  return { gunler, noktalar, renk, rRenk, receteAd: Object.keys(rRenk) };
 }
-const GRAFIK_BOY = { karisim: 330, dagilim: 340 };
+const grafikBoy = (V, tip) => tip === "karisim" ? 296 + 16 * V.receteAd.length : 340;
 function grafikCiz(ctx, tip, V, x, y, w) {
   const yazi = (t, px, py, o = {}) => { ctx.font = `${o.k || 600} ${o.b || 10}px Inter, system-ui, sans-serif`; ctx.textAlign = o.h || "left"; ctx.fillStyle = o.r || "#475569"; ctx.fillText(t, px, py); };
   const cizgi = (a, b, c, d, renk, kalin = 1) => { ctx.strokeStyle = renk; ctx.lineWidth = kalin; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
   const daire = (px, py, r, renk, kare) => { ctx.fillStyle = renk; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.beginPath(); if (kare) { ctx.moveTo(px, py - r - 1); ctx.lineTo(px + r + 1, py); ctx.lineTo(px, py + r + 1); ctx.lineTo(px - r - 1, py); ctx.closePath(); } else ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); };
   ctx.save();
   if (tip === "karisim") {
-    const G = V.gunler, x0 = x + 14, dil = (w - 28) / Math.max(1, G.length), maxKg = Math.max(1, ...G.map(g => g.kg || 0)), H = 155;
-    [["isi", "Orijinal bazda alt ısıl (kcal/kg)", "#2f8565", v => String(v)], ["nem", "Toplam nem", "#cc8033", v => "%" + fmtTR(v, 1)]].forEach(([a, bas, renk, yaz], p) => {
-      const ust = y + p * H, taban = ust + H - 8, D = G.map(g => g[a]).filter(v => v != null), mn = Math.min(...D), mx = Math.max(...D), py = v => ust + 36 + (mx === mn ? 0.5 : (mx - v) / (mx - mn)) * 40;
-      yazi(bas, x0, ust + 13, { b: 10.5, k: 700 }); yazi("Çubuk: o gün karıştırılan (kg)", x + w - 14, ust + 13, { h: "right", r: "#94a3b8" });
-      cizgi(x0, taban, x + w - 14, taban, "#e2e8f0");
-      G.forEach((g, i) => {
-        const cx = x0 + dil * (i + 0.5); if (!g.kg) return;
-        const bh = g.kg / maxKg * 56, bw = Math.min(54, dil * 0.56);
-        ctx.fillStyle = "#dbe5f0"; ctx.fillRect(cx - bw / 2, taban - bh, bw, bh);
-        yazi(fmtTR(g.kg, 0), cx, taban - 5, { h: "center", b: 9.5, r: "#334155" });
-      });
-      G.forEach((g, i) => { const o = G[i - 1]; if (o && o[a] != null && g[a] != null) cizgi(x0 + dil * (i - 0.5), py(o[a]), x0 + dil * (i + 0.5), py(g[a]), renk, 2); });
-      G.forEach((g, i) => {
-        const cx = x0 + dil * (i + 0.5);
-        if (g[a] == null) return yazi("ölçüm yok", cx, ust + 58, { h: "center", r: "#94a3b8" });
-        daire(cx, py(g[a]), 4.5, renk); yazi(yaz(g[a]), cx, py(g[a]) - 9, { h: "center", b: 11, k: 700, r: "#1b2a38" });
-      });
+    const G = V.gunler, sol = x + 14, x0 = x + 128, dil = (w - 142) / Math.max(1, G.length), maxKg = Math.max(1, ...G.map(g => g.kg || 0)), taban = y + 245, orta = i => x0 + dil * (i + 0.5);
+    let lx = sol;
+    [["Alt ısıl (kcal/kg)", "#111827"], ["Toplam nem", "#dc2626"]].forEach(([ad, r]) => { daire(lx + 5, y + 14, 4.5, r); yazi(ad, lx + 15, y + 17.5, { b: 10.5, k: 700 }); lx += ctx.measureText(ad).width + 36; });
+    yazi("Çubuk: karıştırılan miktar, renkler reçete oranı", x + w - 14, y + 17.5, { h: "right", r: "#94a3b8" });
+    cizgi(sol, taban, x + w - 14, taban, "#cbd5e1");
+    G.forEach((g, i) => {
+      if (!g.kg) return;
+      const bh = g.kg / maxKg * 70, bw = Math.min(46, dil * 0.5); let alt = taban;
+      if (!g.pay.length) { ctx.fillStyle = "#dbe5f0"; ctx.fillRect(orta(i) - bw / 2, taban - bh, bw, bh); }
+      V.receteAd.forEach(ad => { const c = g.pay.find(z => z.ad === ad); if (!c) return; const h = bh * c.pct / 100; ctx.fillStyle = V.rRenk[ad]; ctx.fillRect(orta(i) - bw / 2, alt - h, bw, h); alt -= h; });
     });
-    G.forEach((g, i) => yazi(g.ad, x0 + dil * (i + 0.5), y + 2 * H + 10, { h: "center" }));
+    // iki çizgi ayrı bantta: üstte ısıl, ortada nem
+    [["isi", "#111827", 52, v => String(v)], ["nem", "#dc2626", 118, v => "%" + fmtTR(v, 1)]].forEach(([a, renk, bas, yaz]) => {
+      const D = G.map(g => g[a]).filter(v => v != null), mn = Math.min(...D), mx = Math.max(...D), py = v => y + bas + (mx === mn ? 0.5 : (mx - v) / (mx - mn)) * 36;
+      G.forEach((g, i) => { const o = G[i - 1]; if (o && o[a] != null && g[a] != null) cizgi(orta(i - 1), py(o[a]), orta(i), py(g[a]), renk, 2); });
+      G.forEach((g, i) => { if (g[a] == null) return; daire(orta(i), py(g[a]), 4.5, renk); yazi(yaz(g[a]), orta(i), py(g[a]) - 9, { h: "center", b: 11, k: 700, r: renk }); });
+    });
+    G.forEach((g, i) => { if (g.isi == null && g.nem == null) yazi("ölçüm yok", orta(i), y + 108, { h: "center", r: "#94a3b8" }); yazi(g.ad, orta(i), taban + 15, { h: "center", k: 700, r: "#1b2a38" }); });
+    // tarihlerin altında miktar ve reçete oranları
+    let ry = taban + 31;
+    yazi("Karıştırılan (kg)", sol, ry); G.forEach((g, i) => yazi(g.kg ? fmtTR(g.kg, 0) : "—", orta(i), ry, { h: "center" }));
+    V.receteAd.forEach(ad => {
+      ry += 16; cizgi(sol, ry - 11.5, x + w - 14, ry - 11.5, "#eef2f7");
+      ctx.fillStyle = V.rRenk[ad]; ctx.fillRect(sol, ry - 8, 9, 9); yazi(ad, sol + 14, ry);
+      G.forEach((g, i) => { const c = g.pay.find(z => z.ad === ad); yazi(c ? yuzdeYaz(c.pct) : "—", orta(i), ry, { h: "center", r: c ? "#1b2a38" : "#cbd5e1", k: c ? 700 : 500 }); });
+    });
   } else {
     const N = V.noktalar;
     let lx = x + 14, ly = y + 14;
@@ -2456,7 +2471,7 @@ const grafikBaslik = (rd, tip) => `${bno(rd, tip === "karisim" ? "graf1" : "graf
 function grafikHtml(rd) {
   const V = grafikVeri(rd);
   return ["karisim", "dagilim"].map(tip => {
-    const c = document.createElement("canvas"), W = 880, H = GRAFIK_BOY[tip]; c.width = W * 2; c.height = H * 2;
+    const c = document.createElement("canvas"), W = 880, H = grafikBoy(V, tip); c.width = W * 2; c.height = H * 2;
     const ctx = c.getContext("2d"); ctx.scale(2, 2); grafikCiz(ctx, tip, V, 0, 0, W);
     return `<div class="a4-sec" data-son>${grafikBaslik(rd, tip)}</div><img alt="" style="display:block; width:100%; border:1px solid #cbd5e1; border-top:none; background:#fff;" src="${c.toDataURL("image/png")}">`;
   }).join("");
@@ -2464,10 +2479,15 @@ function grafikHtml(rd) {
 // Excel: gerçek grafikler; her noktanın adı bilgi kartıdır, üstüne gelince görünür
 function grafikExcel(rd) {
   const V = grafikVeri(rd), G = V.gunler, N = V.noktalar, ng = G.length, SAYFA = "Grafik Verisi";
-  const basliklar = ["Nokta bilgisi", "Toplam nem (%)", "Alt ısıl (kcal/kg)", "", "Gün", "Karıştırılan (kg)", "Alt ısıl", "Toplam nem", ...G.map(g => g.kart), ...G.map(g => g.kart + " ")];
+  const basliklar = ["Nokta bilgisi", "Toplam nem (%)", "Alt ısıl (kcal/kg)", "", "Gün", "Karıştırılan (kg)", "Alt ısıl", "Toplam nem", ...G.map(g => g.kart), ...G.map(g => g.kart + " "), ...G.flatMap(g => g.pay.map(c => `${g.ad} · ${c.ad} ${yuzdeYaz(c.pct)} · ${fmtTR((g.kg || 0) * c.pct / 100, 0)} kg`))];
+  // Excel iki eksen verir: ısıl kendi ekseninde; nem ve çubuk (yüksekliğe ölçeklenmiş) diğerinde, gerçek kg etikette yazar
+  const nemler = G.map(g => g.nem).filter(v => v != null), nemUst = +((nemler.length ? Math.max(...nemler) : 50) / 0.56).toFixed(1), enCok = Math.max(1, ...G.map(g => g.kg || 0));
+  const boy = G.map(g => g.kg ? +(nemUst * 0.29 * g.kg / enCok).toFixed(2) : null);
+  const parca = G.flatMap((g, j) => g.pay.map(c => ({ j, ad: c.ad, v: boy[j] == null ? "" : +(boy[j] * c.pct / 100).toFixed(3) })));
+  const gunEtiket = G.map(g => [g.ad, g.kg ? `${fmtTR(g.kg, 0)} kg` : "karışım yok", ...g.pay.map(c => `${c.ad} ${yuzdeYaz(c.pct)}`)].join("\n"));
   const rows = Array.from({ length: Math.max(N.length, ng) }, (_, i) => {
     const p = N[i], g = G[i];
-    return [p ? p.kart : "", p ? p.nem : "", p ? p.isi : "", "", g ? g.ad : "", g ? g.kg ?? "" : "", g ? g.isi ?? "" : "", g ? g.nem ?? "" : "", ...G.map((_, j) => g && i === j ? g.isi ?? "" : ""), ...G.map((_, j) => g && i === j ? g.nem ?? "" : "")];
+    return [p ? p.kart : "", p ? p.nem : "", p ? p.isi : "", "", g ? gunEtiket[i] : "", g ? g.kg ?? "" : "", g ? g.isi ?? "" : "", g ? g.nem ?? "" : "", ...G.map((_, j) => g && i === j ? g.isi ?? "" : ""), ...G.map((_, j) => g && i === j ? g.nem ?? "" : ""), ...parca.map(z => g && i === z.j ? z.v : "")];
   });
   const ref = (c, a, b) => `'${SAYFA}'!$${colLetter(c)}$${a}${b ? `:$${colLetter(c)}$${b}` : ""}`;
   const onbellek = (L, sayi) => `<c:${sayi ? "num" : "str"}Cache><c:ptCount val="${L.length}"/>${L.map((v, i) => v == null || v === "" ? "" : `<c:pt idx="${i}"><c:v>${xmlEsc(String(v))}</c:v></c:pt>`).join("")}</c:${sayi ? "num" : "str"}Cache>`;
@@ -2478,21 +2498,26 @@ function grafikExcel(rd) {
   const etiket = (konum, bicim, b = 900) => `<c:dLbls><c:numFmt formatCode="${xmlEsc(bicim)}" sourceLinked="0"/><c:spPr><a:noFill/>${cizgisiz}</c:spPr>${metin(b)}<c:dLblPos val="${konum}"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`;
   const eksen = (tur, id, capraz, yer, o = {}) => `<c:${tur}><c:axId val="${id}"/><c:scaling><c:orientation val="minMax"/>${o.max != null ? `<c:max val="${o.max}"/>` : ""}${o.min != null ? `<c:min val="${o.min}"/>` : ""}</c:scaling><c:delete val="${o.sil ? 1 : 0}"/><c:axPos val="${yer}"/>${o.izgara ? `<c:majorGridlines><c:spPr><a:ln w="6350">${dolgu("#e2e8f0")}</a:ln></c:spPr></c:majorGridlines>` : ""}${o.ad ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900"/></a:pPr><a:r><a:rPr lang="tr-TR" sz="900" b="0"/><a:t>${xmlEsc(o.ad)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ""}<c:numFmt formatCode="${xmlEsc(o.bicim || "General")}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${o.etiketsiz ? "none" : "nextTo"}"/><c:spPr><a:ln w="6350">${dolgu("#cbd5e1")}</a:ln></c:spPr>${metin(900)}<c:crossAx val="${capraz}"/>${o.crosses || '<c:crosses val="autoZero"/>'}${tur === "catAx" ? '<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>' : `<c:crossBetween val="${o.arada || "between"}"/>${o.adim ? `<c:majorUnit val="${o.adim}"/>` : ""}`}</c:${tur}>`;
   const uzay = (baslik, ic) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="tr-TR" sz="1100" b="1"/><a:t>${xmlEsc(baslik)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${ic}</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${dolgu("#ffffff")}<a:ln w="9525">${dolgu("#cbd5e1")}</a:ln></c:spPr></c:chartSpace>`;
-  const gunRef = yazili(ref(4, 2, ng + 1), G.map(g => g.ad)), maxKg = Math.max(1, ...G.map(g => g.kg || 0));
-  const cizgiGrafik = (alan, sutun, ilkKart, baslik, renk, bicim, adim) => {
-    const D = G.map(g => g[alan]).filter(v => v != null), mn = D.length ? Math.min(...D) : 0, mx = D.length ? Math.max(...D) : 1, ac = Math.max(mx - mn, adim * 2);
-    const seri = (i, ad, L, c, ek) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${ad}</c:tx>${ek}<c:cat>${gunRef}</c:cat><c:val>${sayili(ref(c, 2, ng + 1), L)}</c:val><c:smooth val="0"/></c:ser>`;
-    const cubuk = `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx>${yazili(ref(5, 1), [basliklar[5]])}</c:tx><c:spPr>${dolgu("#dbe5f0")}</c:spPr><c:invertIfNegative val="0"/>${etiket("inBase", "#,##0")}<c:cat>${gunRef}</c:cat><c:val>${sayili(ref(5, 2, ng + 1), G.map(g => g.kg))}</c:val></c:ser><c:gapWidth val="70"/><c:axId val="1"/><c:axId val="2"/></c:barChart>`;
-    const hat = seri(1, yazili(ref(sutun, 1), [basliklar[sutun]]), G.map(g => g[alan]), sutun, `<c:spPr><a:ln w="28575">${dolgu(renk)}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>`);
-    const noktalar = G.map((g, j) => seri(j + 2, yazili(ref(ilkKart + j, 1), [basliklar[ilkKart + j]]), G.map((x, i) => i === j ? x[alan] : null), ilkKart + j, `<c:spPr>${cizgisiz}</c:spPr>${isaret(renk)}${etiket("t", bicim, 1000)}`)).join("");
-    return uzay(baslik, `${cubuk}<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${hat}${noktalar}<c:marker val="1"/><c:axId val="3"/><c:axId val="4"/></c:lineChart>${eksen("catAx", 1, 2, "b")}${eksen("valAx", 2, 1, "r", { min: 0, max: Math.ceil(maxKg * 2.2), bicim: "#,##0", ad: "Karıştırılan (kg)", crosses: '<c:crosses val="max"/>' })}${eksen("catAx", 3, 4, "b", { sil: 1 })}${eksen("valAx", 4, 3, "l", { min: +(mn - ac * 1.3).toFixed(1), max: +(mx + ac * 0.3).toFixed(1), etiketsiz: 1 })}`);
+  const gunRef = yazili(ref(4, 2, ng + 1), gunEtiket);
+  const karisimGrafik = () => {
+    const seri = (i, sutun, L, ek, cizgi) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${yazili(ref(sutun, 1), [basliklar[sutun]])}</c:tx>${ek}<c:cat>${gunRef}</c:cat><c:val>${sayili(ref(sutun, 2, ng + 1), L)}</c:val>${cizgi ? '<c:smooth val="0"/>' : ""}</c:ser>`;
+    const tek = (j, L) => G.map((_, i) => i === j ? L[i] : null);
+    const cubuk = `<c:barChart><c:barDir val="col"/><c:grouping val="stacked"/><c:varyColors val="0"/>${parca.map((z, k) => seri(k, 8 + 2 * ng + k, G.map((_, i) => i === z.j && z.v !== "" ? z.v : null), `<c:spPr>${dolgu(V.rRenk[z.ad])}</c:spPr><c:invertIfNegative val="0"/>`)).join("")}<c:gapWidth val="90"/><c:overlap val="100"/><c:axId val="1"/><c:axId val="2"/></c:barChart>`;
+    const cizgiler = (alan, sutun, ilk, sira, renk, bicim, eks) => {
+      const L = G.map(g => g[alan]);
+      const hat = seri(sira, sutun, L, `<c:spPr><a:ln w="28575">${dolgu(renk)}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>`, 1);
+      const nk = G.map((g, j) => seri(sira + 1 + j, ilk + j, tek(j, L), `<c:spPr>${cizgisiz}</c:spPr>${isaret(renk)}${etiket("t", bicim, 1000)}`, 1)).join("");
+      return `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${hat}${nk}<c:marker val="1"/><c:axId val="${eks[0]}"/><c:axId val="${eks[1]}"/></c:lineChart>`;
+    };
+    const D = G.map(g => g.isi).filter(v => v != null), mn = D.length ? Math.min(...D) : 0, mx = D.length ? Math.max(...D) : 1, aralik = Math.max(mx - mn, 100) / 0.2, alt = Math.round(mn - 0.7 * aralik);
+    return uzay("● Alt ısıl (siyah, kcal/kg)   ● Toplam nem (kırmızı)   ■ Çubuk: karıştırılan, renkler reçete oranı", `${cubuk}${cizgiler("nem", 7, 8 + ng, parca.length, "#dc2626", '"%"0.0', [1, 2])}${cizgiler("isi", 6, 8, parca.length + ng + 1, "#111827", "0", [3, 4])}${eksen("catAx", 1, 2, "b")}${eksen("valAx", 2, 1, "l", { min: 0, max: nemUst, etiketsiz: 1 })}${eksen("catAx", 3, 4, "b", { sil: 1 })}${eksen("valAx", 4, 3, "r", { min: alt, max: Math.round(alt + aralik), etiketsiz: 1, crosses: '<c:crosses val="max"/>' })}`);
   };
   const aMin = N.length ? Math.floor((Math.min(...N.map(p => p.nem)) - 1) / 10) * 10 : 0, aMax = N.length ? Math.ceil((Math.max(...N.map(p => p.nem)) + 1) / 10) * 10 : 100;
   const bMin = N.length ? Math.floor((Math.min(...N.map(p => p.isi)) - 50) / 500) * 500 : 0, bMax = N.length ? Math.ceil((Math.max(...N.map(p => p.isi)) + 50) / 500) * 500 : 3000;
   const dagilim = uzay("Nem ve ısıl değer ilişkisi", `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${N.map((p, i) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${yazili(ref(0, i + 2), [p.kart])}</c:tx><c:spPr>${cizgisiz}</c:spPr>${isaret(V.renk[p.grup], p.grup === "Karışım" ? "diamond" : "circle")}<c:xVal>${sayili(ref(1, i + 2), [p.nem])}</c:xVal><c:yVal>${sayili(ref(2, i + 2), [p.isi])}</c:yVal><c:smooth val="0"/></c:ser>`).join("")}<c:axId val="5"/><c:axId val="6"/></c:scatterChart>${eksen("valAx", 5, 6, "b", { min: aMin, max: aMax, adim: 10, ad: "Toplam nem (%)", arada: "midCat" })}${eksen("valAx", 6, 5, "l", { min: bMin, max: bMax, adim: 500, ad: "Alt ısıl (kcal/kg)", izgara: 1, arada: "midCat" })}`);
   return {
-    veri: { name: SAYFA, headers: basliklar, rows }, renk: V.renk,
-    karisim: [cizgiGrafik("isi", 6, 8, "Karışımın orijinal bazda alt ısılı (kcal/kg) · çubuk: karıştırılan kg", "#2f8565", "0", 50), cizgiGrafik("nem", 7, 8 + ng, "Karışımın toplam nemi (%) · çubuk: karıştırılan kg", "#cc8033", '"%"0.0', 1)],
+    veri: { name: SAYFA, headers: basliklar, rows }, renk: V.renk, rRenk: V.rRenk,
+    karisim: [karisimGrafik()],
     dagilim: N.length ? dagilim : null
   };
 }
@@ -6022,7 +6047,9 @@ function raporSayfasi(rd, burn) {
   if (rd.mode === "weekly" && rd.cikti && fLab) {
     const E = grafikExcel(rd), yer = (xml, adet) => { const r0 = satir.length; for (let i = 0; i < adet; i++) ekle([], 18); grafikler.push({ xml, r0, r1: r0 + adet }); };
     grafikVerisi = E.veri; kesme = satir.length;
-    bolum(grafikBaslik(rd, "karisim").toLocaleUpperCase("tr-TR")); E.karisim.forEach(x => { yer(x, 14); bosluk(); });
+    bolum(grafikBaslik(rd, "karisim").toLocaleUpperCase("tr-TR")); const RR = Object.entries(E.rRenk);
+    for (let i = 0; i < RR.length; i += 4) ekle(RR.slice(i, i + 4).map(([ad, r]) => [`■ ${ad}`, 3, { k: 1, b: 1, renk: "FF" + r.slice(1).toUpperCase() }]), 16);
+    E.karisim.forEach(x => { yer(x, 26); bosluk(); });
     if (E.dagilim) {
       bolum(grafikBaslik(rd, "dagilim").toLocaleUpperCase("tr-TR"));
       const R = Object.entries(E.renk);
@@ -7496,7 +7523,7 @@ async function exportReportPdf() {
     if (rd.mode === "weekly") {
       const H = haftaFisleri(rd), n = fLab ? 6 : 4;
       const duz = (t, o) => ({ text: t, bold: true, ...o });
-      if (fLab) { const V = grafikVeri(rd); ["karisim", "dagilim"].forEach(tip => { const h = GRAFIK_BOY[tip]; ensure(26 + h + 10); drawSec(grafikBaslik(rd, tip), M, CW); grafikCiz(ctx, tip, V, M, y, CW); y += h + 12; }); }
+      if (fLab) { const V = grafikVeri(rd); ["karisim", "dagilim"].forEach(tip => { const h = grafikBoy(V, tip); ensure(26 + h + 10); drawSec(grafikBaslik(rd, tip), M, CW); grafikCiz(ctx, tip, V, M, y, CW); y += h + 12; }); }
       if (H.yok.length) ciz("lab")(yokBaslik(rd, H), [{ t: "Analiz", w: 10 }, { t: "Geliş", w: 10 }, { t: "Fiş No", w: 7 }, { t: "Tedarikçi", w: 20 }, { t: "Malzeme", w: 19, bold: true }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 13, align: "right", bold: true }, { t: "Not", w: 11, wrap: true }],
         H.yok.map(l => [fmtDateTR(l.analizTar), l.numuneTar ? fmtDateTR(l.numuneTar) : "-", l.fisNo || "-", l.tedarikci || "-", l.malzeme || "-", nemYaz(l.nem), isilYaz(l.aid), { text: l.not || "-", size: 9.6, wrap: true }]), null, M, CW, { rowH: 21, padY: 3.5 });
     }
