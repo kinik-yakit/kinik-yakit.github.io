@@ -2035,13 +2035,15 @@ function getISOWeek(iso) {
 /* Rapor bölümleri: önizlemede kapatılan bölüm PDF'e, Excel'e ve kopyalanan metne girmez */
 const RAPOR_BOLUM = {
   daily: [["ozet", "Özet"], ["saha", "Saha imalatı"], ["gelen", "Gelen yakıt özeti"], ["fis", "Kantar fişleri"], ["icsaha", "İç saha taşıması"], ["lab", "Lab"]],
-  weekly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Gün gün tablo"], ["malzeme", "Malzeme tedariği"], ["icsaha", "İç saha taşıması"], ["odun", "Kırılacak odun"], ["stok", "Stok"], ["lab", "Lab"]],
+  weekly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Gün gün tablo"], ["malzeme", "Malzeme tedariği"], ["fis", "Kantar fişleri"], ["lab", "Lab"]],
   monthly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Hafta hafta tablo"], ["malzeme", "Malzeme tedariği"], ["icsaha", "İç saha taşıması"], ["odun", "Kırılacak odun"], ["stok", "Stok"], ["lab", "Lab"]]
 };
-const RAPOR_NO = { daily: ["gelen", "fis", "lab"], weekly: ["ritim", "malzeme", "odun", "stok", "lab"], monthly: ["ritim", "malzeme", "odun", "stok", "lab"] };
+const RAPOR_NO = { daily: ["gelen", "fis", "lab"], weekly: ["ritim", "malzeme", "graf1", "graf2", "fis", "lab"], monthly: ["ritim", "malzeme", "odun", "stok", "lab"] };
 let repGizli = new Set(), repGizliKey = "";
-function gor(rd, id) { return !rd.gizli || (id === "dis" ? !(rd.gizli.has("gelen") && rd.gizli.has("fis")) : !rd.gizli.has(id)); }
-function bno(rd, id) { const s = (RAPOR_NO[rd.mode] || []).filter(x => gor(rd, x)).indexOf(id); return s < 0 ? "" : `${s + 1}. `; }
+function gor(rd, id) { if (id.startsWith("graf")) id = "lab"; return !rd.gizli || (id === "dis" ? !(rd.gizli.has("gelen") && rd.gizli.has("fis")) : !rd.gizli.has(id)); }
+function bno(rd, id) { // haftalıkta kantar fişleri en sonda: lab tabloları önce numaralanır
+  if (rd.mode === "weekly" && id === "fis" && gor(rd, "fis") && gor(rd, "lab")) return `${parseInt(bno(rd, "graf2")) + 1 + (haftaFisleri(rd).yok.length ? 1 : 0) + (donemKarisim(rd).length ? 1 : 0)}. `;
+  const s = (RAPOR_NO[rd.mode] || []).filter(x => gor(rd, x)).indexOf(id); return s < 0 ? "" : `${s + 1}. `; }
 function filtreliRapor() { const rd = buildReportData(repMode, repKey); rd.gizli = repGizli; return rd; }
 function pencereler(rd) {
   const g = rd.mode === "daily", k = g ? gor(rd, "dis") : gor(rd, "malzeme") || gor(rd, "ritim");
@@ -2335,7 +2337,9 @@ function exportCiktiExcel() {
     L.push({ name: "Saha", rapor: raporVeri([{ t: "Karışım Tarihi", w: 14, nf: "tar", b: 1 }, { t: "Karışım No", w: 15, b: 1 }, { t: "Toplam (kg)", w: 14, nf: "t", y: "right", b: 1 }, { t: "Parti", w: 8, nf: "t", y: "right" }, ...A.map(([ad]) => ({ t: ad + " (kg)", w: Math.max(13, Math.min(19, ad.length + 2)), nf: "t", y: "right" })), ...D.map(ad => ({ t: ad + " (kg)", w: 15, nf: "t", y: "right" })), { t: "Parti 00–08", w: 9, nf: "t", y: "right" }, { t: "Parti 08–16", w: 9, nf: "t", y: "right" }, { t: "Parti 16–24", w: 9, nf: "t", y: "right" }, { t: "Stok Alanı", w: 14 }, { t: "Not", w: 62 }],
       rd.sPeriod.slice().sort((a, b) => a.tarih.localeCompare(b.tarih) || (a.no || "").localeCompare(b.no || "")).map(s => ({ h: [s.tarih, s.no || "", Number(s.toplamKg) || 0, Number(s.parti) || 0, ...A.map(([, f]) => bos(s[f])), ...D.map(ad => bos((s.eslesmeyen || []).filter(e => e.ad === ad).reduce((a, e) => a + Number(e.kg), 0))), bos(s.v3), bos(s.v1), bos(s.v2), s.alan || "", s.karisimYok ? ("Karışım yapılmadı" + (s.not ? " · " + s.not : "")) : (s.not || "")] })), "FFB45309") });
   }
-  L.push({ name: "Rapor", rapor: raporSayfasi(rd, rd.mode !== "daily" ? computePeriodBurnedBreakdown(rd) : null) });
+  const R = raporSayfasi(rd, rd.mode !== "daily" ? computePeriodBurnedBreakdown(rd) : null);
+  L.push({ name: "Rapor", rapor: R });
+  if (R.grafikVerisi) L.push(R.grafikVerisi);
   const tag = rd.mode === "weekly" ? getISOWeek(rd.sel) : rd.sel, ad = `KinikBES_${rd.mode === "daily" ? "Gunluk" : (rd.mode === "weekly" ? "Haftalik" : "Aylik")}_Rapor_${tag}.xlsx`;
   const a = document.createElement("a"); a.href = URL.createObjectURL(buildXlsxBlob(L)); a.download = ad; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -2351,6 +2355,174 @@ function eslesmeSatirlari(rd) {
 }
 const eslesmeHtml = rd => `<div data-b="lab" style="margin-top:10px;"><table><thead><tr><th>Analiz</th><th>Kantar Fişi</th><th>Geliş</th><th>Tedarikçi</th><th>Malzeme</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th class="num">Kantar (kg)</th><th>Eşleşme</th></tr></thead><tbody>
       ${eslesmeSatirlari(rd).map(x => `<tr${x.tah ? ' style="background:#fff7ea;"' : ""}><td>${x.ana}</td><td><b>${escHtml(x.fis)}</b></td><td>${x.gelis}</td><td>${escHtml(x.ted)}</td><td><b>${escHtml(x.malz)}</b></td><td class="num">${x.nem != null ? "%" + fmtTR(x.nem, 1) : "-"}</td><td class="num"><b>${isilYaz(x.isi)}</b></td><td class="num">${x.kg ? fmtTR(x.kg, 0) : "-"}</td><td style="color:${x.tah ? "#92600a" : x.yok ? "#94a3b8" : "#0d5c46"};">${x.es}</td></tr>`).join("")}</tbody></table></div>`;
+// Haftalık rapor: dış yakıt fişleri gün gün; lab değeri yalnız fiş numarası birebir tutan satırda
+function haftaFisleri(rd) {
+  const L = rd.labReportRows.filter(l => l.kantarMatch && !l.kantarMatch.tahmini), bagli = new Set(), rows = [], labli = new Set();
+  const gun = x => x.kantarTarih || x.tarih, topla = a => a.reduce((t, x) => t + (Number(x.netKg) || 0), 0);
+  const S = rd.kShipments.slice().sort((a, b) => gun(a).localeCompare(gun(b)) || String(a.kayitNo).localeCompare(String(b.kayitNo), "tr", { numeric: true }));
+  [...new Set(S.map(gun))].forEach(d => {
+    const G = S.filter(x => gun(x) === d);
+    rows.push({ bant: `${fmtDateTR(d)} ${new Date(d + "T12:00:00").toLocaleDateString("tr-TR", { weekday: "long" })}` });
+    G.forEach(x => {
+      let A = L.filter(l => String(l.kantarMatch.kayitNo) === String(x.kayitNo));
+      if (!A.length && x.exactMatch && x.lab) A = [x.lab];
+      A.forEach(l => { bagli.add(l.id); labli.add(x.kayitNo); });
+      (A.length ? A : [null]).forEach((l, i) => rows.push({ fis: x.kayitNo, firma: x.tedarikci, malz: x.malzeme, fire: x.fire.text || "", kg: i ? null : Number(x.netKg) || 0, nem: l ? l.nem : null, isi: l ? l.aid : null, lab: !!l }));
+    });
+    rows.push({ ara: true, n: G.length, kg: topla(G) });
+  });
+  return { rows, n: S.length, kg: topla(S), labli: labli.size, yok: rd.labReportRows.filter(l => !bagli.has(l.id)) };
+}
+const nemYaz = v => v == null || isNaN(v) ? "-" : "%" + fmtTR(v, 1);
+const fisBaslik = (rd, H, lab) => `${bno(rd, "fis")}Kantar Fişleri (${H.n} fiş · ${fmtTR(H.kg, 0)} kg${lab ? ` · ${H.labli} fişin lab sonucu var` : ""})`;
+const sonrakiNo = (rd, id, ek) => { const n = parseInt(bno(rd, id)); return n ? `${n + ek}. ` : ""; };
+const yokBaslik = (rd, H) => `${sonrakiNo(rd, "graf2", 1)}Eşleşmeyen Malzeme Analizleri (${H.yok.length})`;
+const karBaslikNo = rd => `${sonrakiNo(rd, "graf2", 1 + (haftaFisleri(rd).yok.length ? 1 : 0))}${donemKarBaslik(rd)}`;
+function haftaHtml(rd) {
+  const H = haftaFisleri(rd), lab = gor(rd, "lab"), n = lab ? 6 : 4;
+  const fis = `<div class="a4-sec" data-b="fis">${fisBaslik(rd, H, lab)}</div>
+    <table><thead><tr><th>Fiş No</th><th>Firma</th><th>Malzeme</th><th class="num">Net (kg)</th>${lab ? '<th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th>' : ""}</tr></thead><tbody>
+    ${H.rows.map(r => r.bant ? `<tr><td colspan="${n}" style="background:#d5e1ef; color:#163050; font-weight:800;">${r.bant}</td></tr>`
+      : r.ara ? `<tr style="background:#f1f5f9; font-weight:800;"><td colspan="3">Gün toplamı · ${r.n} fiş</td><td class="num">${fmtTR(r.kg, 0)}</td>${lab ? "<td></td><td></td>" : ""}</tr>`
+      : `<tr${r.lab && lab ? ' style="background:#f0fdf4;"' : ""}><td><b>${escHtml(r.fis)}</b></td><td>${escHtml(r.firma)}</td><td>${escHtml(r.malz)}${r.fire ? ` <span style="color:#9a6700;font-size:10px;">(${escHtml(r.fire)})</span>` : ""}</td><td class="num">${r.kg == null ? "″" : fmtTR(r.kg, 0)}</td>${lab ? `<td class="num">${r.lab ? nemYaz(r.nem) : ""}</td><td class="num"><b>${r.lab ? isilYaz(r.isi) : ""}</b></td>` : ""}</tr>`).join("") || `<tr><td colspan="${n}" style="text-align:center;">${rd.kantarVar ? "Yakıt aracı gelmedi" : "Kantar: veri gelmedi"}</td></tr>`}
+    </tbody></table>`;
+  const yok = !lab || !H.yok.length ? "" : `<div class="a4-sec" data-son>${yokBaslik(rd, H)}</div>
+    <table><thead><tr><th>Analiz</th><th>Geliş</th><th>Fiş No</th><th>Tedarikçi</th><th>Malzeme</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Not</th></tr></thead><tbody>
+    ${H.yok.map(l => `<tr><td>${fmtDateTR(l.analizTar)}</td><td>${l.numuneTar ? fmtDateTR(l.numuneTar) : "-"}</td><td>${escHtml(l.fisNo || "-")}</td><td>${escHtml(l.tedarikci || "-")}</td><td><b>${escHtml(l.malzeme || "-")}</b></td><td class="num">${nemYaz(l.nem)}</td><td class="num"><b>${isilYaz(l.aid)}</b></td><td style="font-size:10px;">${escHtml(l.not || "-")}</td></tr>`).join("")}
+    </tbody></table>`;
+  return (lab ? grafikHtml(rd) : "") + yok + (lab ? donemKarHtml(rd).replace(`data-b="lab">${donemKarBaslik(rd)}`, `data-son>${karBaslikNo(rd)}`).replace('<table data-b="lab">', "<table>") : "") + fis;
+}
+// Haftalık grafikler. Isıl/nem noktası o gün karıştırılan yığının numunesidir (karıştırma gününe göre); çubuk o günün karıştırılan kg'ı
+const GRUP_RENK = { "Pirina": "#3f8a68", "K. Talaşı": "#cc8033", "Zeytin Yaprağı": "#4b7fd1", "Kekik": "#7a5fb5", "Mısır Koçanı": "#9ca3a8", "Karışım": "#111111" };
+function grafikVeri(rd) {
+  const G = ["Pazar", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"].map((g, i) => i ? g : "Paz"), gunAd = d => `${G[new Date(d + "T12:00:00").getDay()]} ${fmtDateTR(d).slice(0, 5)}`;
+  const gunler = rd.dailyBreakdown.map(d => {
+    const L = (STATE.labKarisim || []).filter(k => karGun(k) === d.tarih), kg = d.sahaVar ? Math.round(d.sahaTon * 1000) : null;
+    const no = [...new Set(L.map(k => k.no).filter(Boolean))].join(", ");
+    return { ad: gunAd(d.tarih), tarih: d.tarih, isi: d.aid == null || isNaN(d.aid) ? null : Math.round(d.aid), nem: d.nem == null || isNaN(d.nem) ? null : Math.round(d.nem * 10) / 10, kg,
+      kart: [gunAd(d.tarih), no, kg == null ? "saha verisi yok" : `karıştırılan ${fmtTR(kg, 0)} kg`, `${L.length} numune`].filter(Boolean).join(" · ") };
+  });
+  const gecerli = x => x.nem != null && x.aid != null && !isNaN(x.nem) && !isNaN(x.aid), nokta = (grup, x, parca) => ({ grup, nem: Math.round(x.nem * 10) / 10, isi: Math.round(x.aid), kart: parca.filter(Boolean).join(" · ") });
+  const noktalar = [
+    ...rd.labReportRows.filter(gecerli).map(l => nokta(ktAd(l.malzeme || "Diğer"), l, [l.fisNo ? `Fiş ${l.fisNo}` : "Fişsiz", l.tedarikci, ktAd(l.malzeme || ""), fmtDateTR(l.analizTar)])),
+    ...(STATE.labKarisim || []).filter(k => gunler.some(g => g.tarih === karGun(k)) && gecerli(k)).map(k => nokta("Karışım", k, [`Karışım ${k.no || ""}`, `karıştırma ${fmtDateTR(karGun(k))}`, `analiz ${fmtDateTR(k.analizTar)}`]))
+  ].slice(0, 250);
+  const renk = {}, yedek = ["#c2506b", "#2f9aa0", "#8a6d3b", "#5b8c2a", "#d4a017", "#64748b"]; let n = 0;
+  noktalar.forEach(p => { if (!renk[p.grup]) renk[p.grup] = GRUP_RENK[p.grup] || yedek[n++ % yedek.length]; });
+  return { gunler, noktalar, renk };
+}
+const GRAFIK_BOY = { karisim: 330, dagilim: 340 };
+function grafikCiz(ctx, tip, V, x, y, w) {
+  const yazi = (t, px, py, o = {}) => { ctx.font = `${o.k || 600} ${o.b || 10}px Inter, system-ui, sans-serif`; ctx.textAlign = o.h || "left"; ctx.fillStyle = o.r || "#475569"; ctx.fillText(t, px, py); };
+  const cizgi = (a, b, c, d, renk, kalin = 1) => { ctx.strokeStyle = renk; ctx.lineWidth = kalin; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); };
+  const daire = (px, py, r, renk, kare) => { ctx.fillStyle = renk; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.beginPath(); if (kare) { ctx.moveTo(px, py - r - 1); ctx.lineTo(px + r + 1, py); ctx.lineTo(px, py + r + 1); ctx.lineTo(px - r - 1, py); ctx.closePath(); } else ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); };
+  ctx.save();
+  if (tip === "karisim") {
+    const G = V.gunler, x0 = x + 14, dil = (w - 28) / Math.max(1, G.length), maxKg = Math.max(1, ...G.map(g => g.kg || 0)), H = 155;
+    [["isi", "Orijinal bazda alt ısıl (kcal/kg)", "#2f8565", v => String(v)], ["nem", "Toplam nem", "#cc8033", v => "%" + fmtTR(v, 1)]].forEach(([a, bas, renk, yaz], p) => {
+      const ust = y + p * H, taban = ust + H - 8, D = G.map(g => g[a]).filter(v => v != null), mn = Math.min(...D), mx = Math.max(...D), py = v => ust + 36 + (mx === mn ? 0.5 : (mx - v) / (mx - mn)) * 40;
+      yazi(bas, x0, ust + 13, { b: 10.5, k: 700 }); yazi("Çubuk: o gün karıştırılan (kg)", x + w - 14, ust + 13, { h: "right", r: "#94a3b8" });
+      cizgi(x0, taban, x + w - 14, taban, "#e2e8f0");
+      G.forEach((g, i) => {
+        const cx = x0 + dil * (i + 0.5); if (!g.kg) return;
+        const bh = g.kg / maxKg * 56, bw = Math.min(54, dil * 0.56);
+        ctx.fillStyle = "#dbe5f0"; ctx.fillRect(cx - bw / 2, taban - bh, bw, bh);
+        yazi(fmtTR(g.kg, 0), cx, taban - 5, { h: "center", b: 9.5, r: "#334155" });
+      });
+      G.forEach((g, i) => { const o = G[i - 1]; if (o && o[a] != null && g[a] != null) cizgi(x0 + dil * (i - 0.5), py(o[a]), x0 + dil * (i + 0.5), py(g[a]), renk, 2); });
+      G.forEach((g, i) => {
+        const cx = x0 + dil * (i + 0.5);
+        if (g[a] == null) return yazi("ölçüm yok", cx, ust + 58, { h: "center", r: "#94a3b8" });
+        daire(cx, py(g[a]), 4.5, renk); yazi(yaz(g[a]), cx, py(g[a]) - 9, { h: "center", b: 11, k: 700, r: "#1b2a38" });
+      });
+    });
+    G.forEach((g, i) => yazi(g.ad, x0 + dil * (i + 0.5), y + 2 * H + 10, { h: "center" }));
+  } else {
+    const N = V.noktalar;
+    let lx = x + 14, ly = y + 14;
+    Object.entries(V.renk).forEach(([ad, r]) => { ctx.font = "600 10px Inter, system-ui, sans-serif"; const en = ctx.measureText(ad).width + 30; if (lx + en > x + w) { lx = x + 14; ly += 16; } daire(lx + 4, ly - 3.5, 4.5, r, ad === "Karışım"); yazi(ad, lx + 14, ly); lx += en; });
+    if (!N.length) { yazi("Bu hafta nem ve ısıl ölçümü yok", x + w / 2, y + 150, { h: "center" }); ctx.restore(); return; }
+    const x0 = x + 46, x1 = x + w - 18, y0 = ly + 14, y1 = y + 305;
+    const aMin = Math.floor((Math.min(...N.map(p => p.nem)) - 1) / 10) * 10, aMax = Math.ceil((Math.max(...N.map(p => p.nem)) + 1) / 10) * 10, bMin = Math.floor((Math.min(...N.map(p => p.isi)) - 50) / 500) * 500, bMax = Math.ceil((Math.max(...N.map(p => p.isi)) + 50) / 500) * 500;
+    const X = v => x0 + (v - aMin) / (aMax - aMin) * (x1 - x0), Y = v => y1 - (v - bMin) / (bMax - bMin) * (y1 - y0);
+    for (let v = bMin; v <= bMax; v += 500) { cizgi(x0, Y(v), x1, Y(v), "#e2e8f0"); yazi(String(v), x0 - 8, Y(v) + 3.5, { h: "right" }); }
+    for (let v = aMin; v <= aMax; v += 10) yazi("%" + v, X(v), y1 + 16, { h: "center" });
+    N.filter(p => p.grup !== "Karışım").concat(N.filter(p => p.grup === "Karışım")).forEach(p => daire(X(p.nem), Y(p.isi), 4.5, V.renk[p.grup], p.grup === "Karışım"));
+    yazi("Dikey: alt ısıl (kcal/kg)", x0, y1 + 31); yazi("Toplam nem", x1, y1 + 31, { h: "right" });
+  }
+  ctx.restore();
+}
+const grafikBaslik = (rd, tip) => `${bno(rd, tip === "karisim" ? "graf1" : "graf2")}${tip === "karisim" ? "Karışımın Isıl Değeri ve Nemi" : "Nem ve Isıl Değer İlişkisi"}`;
+function grafikHtml(rd) {
+  const V = grafikVeri(rd);
+  return ["karisim", "dagilim"].map(tip => {
+    const c = document.createElement("canvas"), W = 880, H = GRAFIK_BOY[tip]; c.width = W * 2; c.height = H * 2;
+    const ctx = c.getContext("2d"); ctx.scale(2, 2); grafikCiz(ctx, tip, V, 0, 0, W);
+    return `<div class="a4-sec" data-son>${grafikBaslik(rd, tip)}</div><img alt="" style="display:block; width:100%; border:1px solid #cbd5e1; border-top:none; background:#fff;" src="${c.toDataURL("image/png")}">`;
+  }).join("");
+}
+// Excel: gerçek grafikler; her noktanın adı bilgi kartıdır, üstüne gelince görünür
+function grafikExcel(rd) {
+  const V = grafikVeri(rd), G = V.gunler, N = V.noktalar, ng = G.length, SAYFA = "Grafik Verisi";
+  const basliklar = ["Nokta bilgisi", "Toplam nem (%)", "Alt ısıl (kcal/kg)", "", "Gün", "Karıştırılan (kg)", "Alt ısıl", "Toplam nem", ...G.map(g => g.kart), ...G.map(g => g.kart + " ")];
+  const rows = Array.from({ length: Math.max(N.length, ng) }, (_, i) => {
+    const p = N[i], g = G[i];
+    return [p ? p.kart : "", p ? p.nem : "", p ? p.isi : "", "", g ? g.ad : "", g ? g.kg ?? "" : "", g ? g.isi ?? "" : "", g ? g.nem ?? "" : "", ...G.map((_, j) => g && i === j ? g.isi ?? "" : ""), ...G.map((_, j) => g && i === j ? g.nem ?? "" : "")];
+  });
+  const ref = (c, a, b) => `'${SAYFA}'!$${colLetter(c)}$${a}${b ? `:$${colLetter(c)}$${b}` : ""}`;
+  const onbellek = (L, sayi) => `<c:${sayi ? "num" : "str"}Cache><c:ptCount val="${L.length}"/>${L.map((v, i) => v == null || v === "" ? "" : `<c:pt idx="${i}"><c:v>${xmlEsc(String(v))}</c:v></c:pt>`).join("")}</c:${sayi ? "num" : "str"}Cache>`;
+  const yazili = (f, L) => `<c:strRef><c:f>${f}</c:f>${onbellek(L)}</c:strRef>`, sayili = (f, L) => `<c:numRef><c:f>${f}</c:f>${onbellek(L, 1)}</c:numRef>`;
+  const dolgu = r => `<a:solidFill><a:srgbClr val="${r.slice(1)}"/></a:solidFill>`, cizgisiz = "<a:ln><a:noFill/></a:ln>";
+  const metin = (b, r = "#334155") => `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${b}">${dolgu(r)}</a:defRPr></a:pPr><a:endParaRPr lang="tr-TR"/></a:p></c:txPr>`;
+  const isaret = (r, sekil = "circle") => `<c:marker><c:symbol val="${sekil}"/><c:size val="8"/><c:spPr>${dolgu(r)}<a:ln w="9525">${dolgu("#ffffff")}</a:ln></c:spPr></c:marker>`;
+  const etiket = (konum, bicim, b = 900) => `<c:dLbls><c:numFmt formatCode="${xmlEsc(bicim)}" sourceLinked="0"/><c:spPr><a:noFill/>${cizgisiz}</c:spPr>${metin(b)}<c:dLblPos val="${konum}"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`;
+  const eksen = (tur, id, capraz, yer, o = {}) => `<c:${tur}><c:axId val="${id}"/><c:scaling><c:orientation val="minMax"/>${o.max != null ? `<c:max val="${o.max}"/>` : ""}${o.min != null ? `<c:min val="${o.min}"/>` : ""}</c:scaling><c:delete val="${o.sil ? 1 : 0}"/><c:axPos val="${yer}"/>${o.izgara ? `<c:majorGridlines><c:spPr><a:ln w="6350">${dolgu("#e2e8f0")}</a:ln></c:spPr></c:majorGridlines>` : ""}${o.ad ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900"/></a:pPr><a:r><a:rPr lang="tr-TR" sz="900" b="0"/><a:t>${xmlEsc(o.ad)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ""}<c:numFmt formatCode="${xmlEsc(o.bicim || "General")}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="${o.etiketsiz ? "none" : "nextTo"}"/><c:spPr><a:ln w="6350">${dolgu("#cbd5e1")}</a:ln></c:spPr>${metin(900)}<c:crossAx val="${capraz}"/>${o.crosses || '<c:crosses val="autoZero"/>'}${tur === "catAx" ? '<c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/>' : `<c:crossBetween val="${o.arada || "between"}"/>${o.adim ? `<c:majorUnit val="${o.adim}"/>` : ""}`}</c:${tur}>`;
+  const uzay = (baslik, ic) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"/></a:pPr><a:r><a:rPr lang="tr-TR" sz="1100" b="1"/><a:t>${xmlEsc(baslik)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${ic}</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${dolgu("#ffffff")}<a:ln w="9525">${dolgu("#cbd5e1")}</a:ln></c:spPr></c:chartSpace>`;
+  const gunRef = yazili(ref(4, 2, ng + 1), G.map(g => g.ad)), maxKg = Math.max(1, ...G.map(g => g.kg || 0));
+  const cizgiGrafik = (alan, sutun, ilkKart, baslik, renk, bicim, adim) => {
+    const D = G.map(g => g[alan]).filter(v => v != null), mn = D.length ? Math.min(...D) : 0, mx = D.length ? Math.max(...D) : 1, ac = Math.max(mx - mn, adim * 2);
+    const seri = (i, ad, L, c, ek) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${ad}</c:tx>${ek}<c:cat>${gunRef}</c:cat><c:val>${sayili(ref(c, 2, ng + 1), L)}</c:val><c:smooth val="0"/></c:ser>`;
+    const cubuk = `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx>${yazili(ref(5, 1), [basliklar[5]])}</c:tx><c:spPr>${dolgu("#dbe5f0")}</c:spPr><c:invertIfNegative val="0"/>${etiket("inBase", "#,##0")}<c:cat>${gunRef}</c:cat><c:val>${sayili(ref(5, 2, ng + 1), G.map(g => g.kg))}</c:val></c:ser><c:gapWidth val="70"/><c:axId val="1"/><c:axId val="2"/></c:barChart>`;
+    const hat = seri(1, yazili(ref(sutun, 1), [basliklar[sutun]]), G.map(g => g[alan]), sutun, `<c:spPr><a:ln w="28575">${dolgu(renk)}</a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>`);
+    const noktalar = G.map((g, j) => seri(j + 2, yazili(ref(ilkKart + j, 1), [basliklar[ilkKart + j]]), G.map((x, i) => i === j ? x[alan] : null), ilkKart + j, `<c:spPr>${cizgisiz}</c:spPr>${isaret(renk)}${etiket("t", bicim, 1000)}`)).join("");
+    return uzay(baslik, `${cubuk}<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${hat}${noktalar}<c:marker val="1"/><c:axId val="3"/><c:axId val="4"/></c:lineChart>${eksen("catAx", 1, 2, "b")}${eksen("valAx", 2, 1, "r", { min: 0, max: Math.ceil(maxKg * 2.2), bicim: "#,##0", ad: "Karıştırılan (kg)", crosses: '<c:crosses val="max"/>' })}${eksen("catAx", 3, 4, "b", { sil: 1 })}${eksen("valAx", 4, 3, "l", { min: +(mn - ac * 1.3).toFixed(1), max: +(mx + ac * 0.3).toFixed(1), etiketsiz: 1 })}`);
+  };
+  const aMin = N.length ? Math.floor((Math.min(...N.map(p => p.nem)) - 1) / 10) * 10 : 0, aMax = N.length ? Math.ceil((Math.max(...N.map(p => p.nem)) + 1) / 10) * 10 : 100;
+  const bMin = N.length ? Math.floor((Math.min(...N.map(p => p.isi)) - 50) / 500) * 500 : 0, bMax = N.length ? Math.ceil((Math.max(...N.map(p => p.isi)) + 50) / 500) * 500 : 3000;
+  const dagilim = uzay("Nem ve ısıl değer ilişkisi", `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${N.map((p, i) => `<c:ser><c:idx val="${i}"/><c:order val="${i}"/><c:tx>${yazili(ref(0, i + 2), [p.kart])}</c:tx><c:spPr>${cizgisiz}</c:spPr>${isaret(V.renk[p.grup], p.grup === "Karışım" ? "diamond" : "circle")}<c:xVal>${sayili(ref(1, i + 2), [p.nem])}</c:xVal><c:yVal>${sayili(ref(2, i + 2), [p.isi])}</c:yVal><c:smooth val="0"/></c:ser>`).join("")}<c:axId val="5"/><c:axId val="6"/></c:scatterChart>${eksen("valAx", 5, 6, "b", { min: aMin, max: aMax, adim: 10, ad: "Toplam nem (%)", arada: "midCat" })}${eksen("valAx", 6, 5, "l", { min: bMin, max: bMax, adim: 500, ad: "Alt ısıl (kcal/kg)", izgara: 1, arada: "midCat" })}`);
+  return {
+    veri: { name: SAYFA, headers: basliklar, rows }, renk: V.renk,
+    karisim: [cizgiGrafik("isi", 6, 8, "Karışımın orijinal bazda alt ısılı (kcal/kg) · çubuk: karıştırılan kg", "#2f8565", "0", 50), cizgiGrafik("nem", 7, 8 + ng, "Karışımın toplam nemi (%) · çubuk: karıştırılan kg", "#cc8033", '"%"0.0', 1)],
+    dagilim: N.length ? dagilim : null
+  };
+}
+// Grafik parçalarını xlsx paketine ekler
+function grafikPaketle(f, sheets) {
+  let cn = 0, dn = 0; const tur = [];
+  const rel = L => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${L.map((x, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${x[0]}" Target="${x[1]}"/>`).join("")}</Relationships>`;
+  sheets.forEach((s, i) => {
+    const G = s.rapor && s.rapor.grafikler; if (!G || !G.length) return;
+    const sayfa = f.find(x => x.name === `xl/worksheets/sheet${i + 1}.xml`), kesme = s.rapor.kesme; dn++;
+    const ciz = G.map((g, j) => { cn++; f.push({ name: `xl/charts/chart${cn}.xml`, content: g.xml }); tur.push(`<Override PartName="/xl/charts/chart${cn}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`); return { n: cn, ...g, j }; });
+    f.push({ name: `xl/drawings/drawing${dn}.xml`, content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">${ciz.map(g => `<xdr:twoCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${g.r0}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>12</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${g.r1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${g.j + 2}" name="Grafik ${g.j + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId${g.j + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`).join("")}</xdr:wsDr>` });
+    f.push({ name: `xl/drawings/_rels/drawing${dn}.xml.rels`, content: rel(ciz.map(g => ["chart", `../charts/chart${g.n}.xml`])) });
+    f.push({ name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`, content: rel([["drawing", `../drawings/drawing${dn}.xml`]]) });
+    tur.push(`<Override PartName="/xl/drawings/drawing${dn}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`);
+    sayfa.content = sayfa.content.replace("</headerFooter>", `</headerFooter>${kesme ? `<rowBreaks count="1" manualBreakCount="1"><brk id="${kesme}" max="16383" man="1"/></rowBreaks>` : ""}<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/>`);
+  });
+  if (tur.length) f[0].content = f[0].content.replace("</Types>", tur.join("") + "</Types>");
+  return f;
+}
+// Haftalık ritim: tarih + üç sütun; her hücrede kg ve adet birlikte
+function ritimSatirlari(rd) {
+  const G = rd.dailyBreakdown, T = f => G.reduce((s, d) => s + (f(d) || 0), 0), gun = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+  const h = (var_, ton, adet, ad) => !var_ ? "veri gelmedi" : adet || ton ? `${kgT(ton || 0)} kg · ${adet || 0} ${ad}` : "—";
+  return {
+    basliklar: ["Gün", "Gelen dış yakıt", "İç sahaya", "Karıştırılan"],
+    rows: G.map(d => [`${gun[new Date(d.tarih + "T12:00:00").getDay()]} ${fmtDateTR(d.tarih).slice(0, 5)}`, h(d.kantarVar, d.kantarTon, d.tir, "tır"), h(true, d.icTon, d.icSefer, "sefer"), h(d.sahaVar, d.sahaTon, d.parti, "parti")]),
+    top: ["TOPLAM", h(true, T(d => d.kantarTon), T(d => d.tir), "tır"), h(true, T(d => d.icTon), T(d => d.icSefer), "sefer"), h(true, T(d => d.sahaTon), T(d => d.parti), "parti")]
+  };
+}
 const kgT = v => v == null || isNaN(v) ? "-" : fmtTR(Math.round(Number(v) * 1000), 0);
 const ikiyeBol = s => { s = String(s); let m = s.match(/^(.*?) \((.+)\)$/) || s.match(/^(.*?) · (\d+ birebir fiş)$/); return m ? [m[1], m[2]] : [s, ""]; };
 const HAFTALIK_YAZI = "haftalık sayılır";
@@ -5224,6 +5396,7 @@ function buildReportData(mode, key) {
   const icSahaByPlate = Object.values(icGrp).sort((a, b) => b.kg - a.kg);
   const totIcSahaKg = icSahaPeriod.reduce((s, r) => s + (Number(r.netKg) || 0), 0);
   const totIcSahaTon = totIcSahaKg / 1000;
+  dailyBreakdown.forEach(g => { const L = icSahaPeriod.filter(r => kDateOf(r) === g.tarih); g.icSefer = L.length; g.icTon = L.reduce((t, r) => t + (Number(r.netKg) || 0), 0) / 1000; });
 
   const stokGun = mode === "daily" ? sahaDate : (mode === "weekly" ? wkRange.end : `${sel}-${String(new Date(Number(sel.slice(0,4)), Number(sel.slice(5,7)), 0).getDate()).padStart(2,"0")}`);
   const stokBas = mode === "daily" ? sahaDate : (mode === "weekly" ? wkRange.start : `${sel}-01`);
@@ -5391,25 +5564,25 @@ function openReport(mode, key = "") {
         </div>
       </div>`;
   } else {
-    const burn = computePeriodBurnedBreakdown(rd);
+    const burn = computePeriodBurnedBreakdown(rd), wk = rd.mode === "weekly";
     topSummaryTablesHtml = `
       <div class="a4-sec" data-b="karisim" style="margin-top:0;">${rd.mode==='weekly'?'Haftalık':'Aylık'} Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)</div>
       <table>
-        <thead><tr><th>Bileşen</th><th class="num">Karıştırılan (kg)</th><th class="num">Pay %</th><th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th></tr></thead>
+        <thead><tr><th>Bileşen</th><th class="num">Karıştırılan (kg)</th><th class="num">Pay %</th>${wk?"":'<th class="num">Ort. Toplam Nem</th><th class="num">Ort. Orijinal Bazda Alt Isıl</th>'}</tr></thead>
         <tbody>
           ${burn.rows.map(r=>`<tr>
             <td><b>${escHtml(r.lbl)}</b></td>
             <td class="num"><b>${kgT(r.yakilanTon)}</b></td>
             <td class="num">%${fmtTR(r.pct,1)}</td>
-            <td class="num">${r.nem!=null?'%'+fmtTR(r.nem,1):'-'}</td>
-            <td class="num">${r.aid!=null?isilYaz(r.aid):'-'}</td>
-          </tr>`).join("") || '<tr><td colspan="5" style="text-align:center;color:#64748b;">Dönem içinde karıştırma kaydı yok</td></tr>'}
+            ${wk?"":`<td class="num">${r.nem!=null?'%'+fmtTR(r.nem,1):'-'}</td>
+            <td class="num">${r.aid!=null?isilYaz(r.aid):'-'}</td>`}
+          </tr>`).join("") || '<tr><td colspan="${wk?3:5}" style="text-align:center;color:#64748b;">Dönem içinde karıştırma kaydı yok</td></tr>'}
           <tr class="tot-row">
-            <td>TOPLAM / KARIŞIM ORT.</td>
+            <td>${wk?"TOPLAM":"TOPLAM / KARIŞIM ORT."}</td>
             <td class="num">${kgT(burn.burnedTon)} kg</td>
             <td class="num">%100</td>
-            <td class="num">${rd.avgKarNem!=null?'%'+fmtTR(rd.avgKarNem,1):'-'}</td>
-            <td class="num">${rd.avgKarAid!=null?isilYaz(rd.avgKarAid)+' kcal':'-'}</td>
+            ${wk?"":`<td class="num">${rd.avgKarNem!=null?'%'+fmtTR(rd.avgKarNem,1):'-'}</td>
+            <td class="num">${rd.avgKarAid!=null?isilYaz(rd.avgKarAid)+' kcal':'-'}</td>`}
           </tr>
         </tbody>
       </table>`;
@@ -5502,26 +5675,15 @@ function openReport(mode, key = "") {
 
 `;
   } else if (rd.mode === "weekly") {
-    const dAvgAid = weightedAvg(rd.dailyBreakdown, d=>d.aid, d=>d.sahaTon>0?d.sahaTon:1);
-    const dAvgNem = weightedAvg(rd.dailyBreakdown, d=>d.nem, d=>d.sahaTon>0?d.sahaTon:1);
     const mAvgNem = weightedAvg(rd.matSummary, m=>m.nem, m=>m.ton);
     const mAvgAid = weightedAvg(rd.matSummary, m=>m.aid, m=>m.ton);
-    const stRowsWk = rd.stock.wRows.filter(stokGoster);
+    const R = ritimSatirlari(rd), huc = v => { const [kg, adet] = String(v).split(" · "); return adet ? `<b>${kg}</b> <span style="color:#64748b; font-weight:500;">· ${adet}</span>` : kg; };
     bodySectionsHtml = `
-      ${yakilanCardHtml}
       <div class="a4-sec" data-b="ritim">1. Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)</div>
-      <table><thead><tr><th>Tarih</th><th class="num">Dış Yakıt (kg)</th><th class="num">Tır</th><th class="num">Saha İmalat (kg)</th><th class="num">Parti</th><th class="num">Karışım Orijinal Bazda Alt Isıl</th><th class="num">Toplam Nem</th></tr></thead>
+      <table><thead><tr>${R.basliklar.map((x,i)=>`<th${i?' class="num"':''}>${x}</th>`).join("")}</tr></thead>
       <tbody>
-        ${rd.dailyBreakdown.map(d=>`<tr><td><b>${fmtDateTR(d.tarih)}</b></td><td class="num">${d.kantarVar?kgT(d.kantarTon):"veri gelmedi"}</td><td class="num">${d.kantarVar?d.tir:"-"}</td><td class="num">${d.sahaVar?kgT(d.sahaTon):"veri gelmedi"}</td><td class="num">${d.parti||'-'}</td><td class="num"><b>${d.aid?isilYaz(d.aid):'-'}</b></td><td class="num">${d.nem?'%'+fmtTR(d.nem,1):'-'}</td></tr>`).join("")}
-        ${rd.dailyBreakdown.length ? `<tr class="tot-row">
-          <td>TOPLAM / ORT.</td>
-          <td class="num">${kgT(rd.dailyBreakdown.reduce((s,d)=>s+d.kantarTon,0))}</td>
-          <td class="num">${rd.dailyBreakdown.reduce((s,d)=>s+d.tir,0)}</td>
-          <td class="num">${kgT(rd.dailyBreakdown.reduce((s,d)=>s+d.sahaTon,0))}</td>
-          <td class="num">${rd.dailyBreakdown.reduce((s,d)=>s+(d.parti||0),0)}</td>
-          <td class="num">${dAvgAid!=null?isilYaz(dAvgAid):'-'}</td>
-          <td class="num">${dAvgNem!=null?'%'+fmtTR(dAvgNem,1):'-'}</td>
-        </tr>` : ''}
+        ${R.rows.map(r=>`<tr>${r.map((v,i)=>i?`<td class="num">${huc(v)}</td>`:`<td><b>${v}</b></td>`).join("")}</tr>`).join("")}
+        ${R.rows.length ? `<tr class="tot-row">${R.top.map((v,i)=>`<td${i?' class="num"':''}>${v}</td>`).join("")}</tr>` : ""}
       </tbody></table>
 
       <div class="a4-sec" data-b="malzeme">2. Malzeme Bazlı Haftalık Tedarik Özeti (Firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ''})</div>
@@ -5537,38 +5699,7 @@ function openReport(mode, key = "") {
           <td class="num">${mAvgAid!=null?isilYaz(mAvgAid):'-'}</td>
         </tr>` : ''}
       </tbody></table>
-
-${(() => { const o = odunTablosu(rd), s = kgT; return `<div class="a4-sec" data-b="odun">Kırılacak Odun</div>
-      <table><thead><tr>${odunBaslik(o).map((x, i) => `<th${i ? ' class="num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>
-      ${o.rows.map(r => `<tr><td><b>${escHtml(r[0])}</b></td>${r.slice(1).map((v, i) => `<td class="num">${i === 3 ? `<b>${s(v)}</b>` : s(v)}</td>`).join("")}</tr>`).join("")}
-      <tr class="tot-row"><td>TOPLAM</td>${o.top.map(v => `<td class="num">${s(v)}</td>`).join("")}</tr></tbody></table>
-      <div style="font-size:11px; color:#475569; padding:5px 2px;">${escHtml(o.alt)}</div>`; })()}
-      <details class="drill">
-        <summary><span>▸ Tedarikçi Kırılımı (${rd.kSummary.length} kalem) &amp; Birebir Lab Fişleri (${rd.exactMatchCount} fiş)</span><span style="font-size:11px;color:var(--muted);">İstersen aç</span></summary>
-        <div class="drill-body">
-          <table><thead><tr><th>Malzeme</th><th>Tedarikçi</th><th class="num">Tır</th><th class="num">Kg</th><th class="num">Toplam Nem</th><th class="num">Orijinal Bazda Alt Isıl</th><th>Kaynak</th></tr></thead>
-          <tbody>
-            ${rd.kSummary.map(g=>`<tr><td><b>${escHtml(g.malzeme)}</b></td><td>${escHtml(g.tedarikci)}</td><td class="num">${g.cnt}</td><td class="num"><b>${kgT(g.ton)}</b></td><td class="num">${g.nem!=null?'%'+fmtTR(g.nem,1):'-'}</td><td class="num">${g.aid!=null?isilYaz(g.aid):'-'}</td><td style="font-size:10px;">${escHtml(g.labSource)}</td></tr>`).join("")}
-            ${rd.kSummary.length ? `<tr class="tot-row"><td colspan="2">TOPLAM</td><td class="num">${rd.kSummary.reduce((s,g)=>s+g.cnt,0)}</td><td class="num">${kgT(rd.totKantarTon)}</td><td colspan="3"></td></tr>` : ''}
-          </tbody></table>
-        </div>
-      </details>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px;">
-        <div style="grid-column:1/-1;">
-          <div class="a4-sec" data-b="stok">3. ${hsBaslik(rd, haftaStok(rd))}</div>
-          ${haftaStokHtml(rd)}
-        </div>
-        <div>
-          <div class="a4-sec" data-b="lab">4. Lab – Kantar Eşleşmesi</div>
-          <div style="font-size:11.5px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:7px; background:#fafbfc; margin-bottom:8px;">
-            <b>Haftalık Analiz:</b> ${rd.karPeriod.length} karışım · ${eslesmeOzet(rd)}.<br>
-            <b>Ort. Karışım:</b> Orijinal bazda alt ısıl ${rd.avgKarAid!=null?isilYaz(rd.avgKarAid)+' kcal/kg':'-'} · Toplam nem ${rd.avgKarNem!=null?'%'+fmtTR(rd.avgKarNem,1):'-'}
-          </div>
-        </div>
-      </div>
-      ${eslesmeHtml(rd)}
-      ${donemKarHtml(rd)}`;
+      ${haftaHtml(rd)}`;
   } else {
     // AYLIK — hafta hafta trend + malzeme payı + ay sonu stok
     const wAvgAid = weightedAvg(rd.weeklyBreakdown, w=>w.aid, w=>w.sahaTon>0?w.sahaTon:w.days);
@@ -5722,7 +5853,7 @@ function copyEmailReport() {
       return `   - Karışım ${k.no || ""} (Analiz ${fmtDateTR(k.analizTar)}${bi.karistirmaTar?` · Karıştırma ${fmtDateTR(bi.karistirmaTar)}`:''}${bTxt} · ${k.alan||'Karışım'}${k.numAlan?` · Alan Kişi: ${k.numAlan}`:''}): Toplam nem %${fmtTR(k.nem,1)}, orijinal bazda alt ısıl ${isilYaz(k.aid)} kcal/kg`;
     }), ...rd.denPeriod.map(d => `   - Deneme ${d.no || ""}: ${icerikYaz(d)} → Toplam nem %${fmtTR(d.nem, 1)}, orijinal bazda alt ısıl ${isilYaz(d.aid)} kcal/kg. ${denemeOzet(d)}`), ``]),
     ...(!g(sG) ? [] : [`${++no}) Saha Karışım İmalatı (${rd.windows.saha}): ${rd.sPeriod.length ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "veri gelmedi"}`, ``]),
-    ...(!g("stok") ? [] : [`${++no}) Mevcut Stoklar (${rd.mode === "daily" || !haftaStok(rd) ? stokTarihi(rd) : fmtDateTR(haftaStok(rd).son)} kapanışı):`,
+    ...(!g("stok") || rd.mode === "weekly" ? [] : [`${++no}) Mevcut Stoklar (${rd.mode === "daily" || !haftaStok(rd) ? stokTarihi(rd) : fmtDateTR(haftaStok(rd).son)} kapanışı):`,
     ...(rd.mode === "daily" ? rd.stock.tRows.map(x => x.haftalik ? `   - ${x.malzeme}: son sayım ${kgT(x.deger)} kg (${fmtDateTR(x.tar)})${x.gelen ? `, sonradan gelen ${kgT(x.gelen)} kg` : ""} · ${HAFTALIK_YAZI}` : `   - ${x.malzeme}: ${kgT(x.anlik)} kg (son sayım ${kgT(x.deger)}, gelen ${kgT(x.gelen)}, karıştırılan ${kgT(x.kullanilan)})`) : haftaStok(rd) ? haftaStok(rd).rows.filter(r => r.v[r.v.length - 1]).map(r => `   - ${r.ad}: ${kgT(r.v[r.v.length - 1])} kg`) : [`   - ${HS_YOK}`]), ``]),
     `İyi çalışmalar,`, `Emir`
   ].filter(x=>x!==null).join("\n");
@@ -5840,7 +5971,7 @@ function raporSayfasi(rd, burn) {
     ["Uzay çatıya çekilen (iç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer)` : VG],
     ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
     ...(gunluk ? karKutu(rd).map(x => x.slice(0, 2))
-      : [["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"], ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"]]),
+      : rd.mode === "weekly" ? [] : [["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"], ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"]]),
     ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : labYok(rd)]
   ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim"][i] || "lab"));
   if (gunluk) {
@@ -5871,41 +6002,67 @@ function raporSayfasi(rd, burn) {
     ekle([["DÖNEM ÖZETİ", 12, baslikSt]], 20);
     for (let i = 0; i < ozet.length; i += 2) ekle([ozet[i], ozet[i + 1]].flatMap(o => o ? [[o[0], 3, et], ...((([s, g]) => g ? [[s, 2, dg(s)], [g, 1, { k: 1, y: "right", pt: 9, renk: "FF475569", sar: 1 }]] : [[s, 3, dg(s)]])(ikiyeBol(o[1])))] : [["", 6, {}]]), 18);
     bosluk();
-    if (burn && burn.rows.length) ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
+    if (burn && burn.rows.length && rd.mode === "weekly") ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 6, b: 1 }, { t: "Karıştırılan (kg)", en: 4, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }], burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct]), ["TOPLAM", burn.burnedTon, 100]);
+    else if (burn && burn.rows.length) ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct, r.nem, r.aid]), ["TOPLAM / ORT.", burn.burnedTon, 100, rd.avgKarNem ?? "-", rd.avgKarAid ?? "-"]);
     const hf = rd.mode === "weekly", kir = hf ? rd.dailyBreakdown : rd.weeklyBreakdown, ag = (f, w) => { const v = weightedAvg(kir, f, w); return v == null ? "-" : v; };
-    ciz("ritim")(bno(rd, "ritim") + (hf ? "GÜN GÜN HAFTA" : "HAFTA HAFTA AY"), [{ t: hf ? "Tarih" : "Hafta", en: 2, b: 1 }, { t: "Dış yakıt (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Saha imalat (kg)", en: 2, nf: "t1", topla: 1 }, { t: "Parti", en: 1, nf: "t", topla: 1 }, { t: `Karışım ${NEM}`, en: 2, nf: "yuz" }, { t: `Karışım ${ISI}`, en: 2, nf: "isi", b: 1 }],
+    if (hf) { const R = ritimSatirlari(rd); ciz("ritim")(bno(rd, "ritim") + "GÜN GÜN HAFTA", R.basliklar.map((t, i) => ({ t, en: 3, b: i ? 0 : 1, sag: i ? 1 : 0 })), R.rows, R.top); }
+    else ciz("ritim")(bno(rd, "ritim") + "HAFTA HAFTA AY", [{ t: hf ? "Tarih" : "Hafta", en: 2, b: 1 }, { t: "Dış yakıt (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Saha imalat (kg)", en: 2, nf: "t1", topla: 1 }, { t: "Parti", en: 1, nf: "t", topla: 1 }, { t: `Karışım ${NEM}`, en: 2, nf: "yuz" }, { t: `Karışım ${ISI}`, en: 2, nf: "isi", b: 1 }],
       kir.map(d => [hf ? fmtDateTR(d.tarih) : d.week, hf && !d.kantarVar ? VG : d.kantarTon, hf && !d.kantarVar ? "-" : d.tir, hf && !d.sahaVar ? VG : d.sahaTon, d.parti || "-", d.nem, d.aid]),
       ["TOPLAM / ORT.", top(kir, d => d.kantarTon), top(kir, d => d.tir), top(kir, d => d.sahaTon), top(kir, d => d.parti), ag(d => d.nem, d => d.sahaTon > 0 ? d.sahaTon : (d.days || 1)), ag(d => d.aid, d => d.sahaTon > 0 ? d.sahaTon : (d.days || 1))]);
     const mo = f => { const v = weightedAvg(rd.matSummary, f, m => m.ton); return v == null ? "-" : v; };
     ciz("malzeme")(`${bno(rd, "malzeme")}MALZEME BAZLI TEDARİK (firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ""})`, [{ t: "Malzeme", en: 4, b: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Kg (firesiz)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 1, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       rd.matSummary.map(m => [m.malzeme, m.cnt, m.ton, m.sharePct, m.nem, m.aid]), ["TOPLAM / AĞIR. ORT.", top(rd.matSummary, m => m.cnt), rd.totKantarTon, 100, mo(m => m.nem), mo(m => m.aid)], (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
   }
-  if (rd.icSahaPeriod.length) ciz("icsaha")("İÇ SAHA · KIRILMIŞ MALZEME (dış yakıt toplamına girmez)", [{ t: "Araç / Plaka", en: 2, b: 1 }, { t: "Malzeme", en: 4 }, { t: "Çıkış yeri", en: 3 }, { t: "Sefer", en: 1, nf: "t", topla: 1 }, { t: "Net (kg)", en: 2, nf: "t2", b: 1, topla: 1 }],
+  if (rd.mode !== "weekly" && rd.icSahaPeriod.length) ciz("icsaha")("İÇ SAHA · KIRILMIŞ MALZEME (dış yakıt toplamına girmez)", [{ t: "Araç / Plaka", en: 2, b: 1 }, { t: "Malzeme", en: 4 }, { t: "Çıkış yeri", en: 3 }, { t: "Sefer", en: 1, nf: "t", topla: 1 }, { t: "Net (kg)", en: 2, nf: "t2", b: 1, topla: 1 }],
     rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, x.kg / 1000]), ["TOPLAM", "", "", rd.icSahaPeriod.length, rd.totIcSahaTon]);
   if (gunluk) {
     const lb = labBirlesik(rd);
     ciz("lab")(lb.baslik.toLocaleUpperCase("tr-TR"), [{ t: "Fiş / Karışım No", en: 1, b: 1 }, { t: "Geliş / Karıştırma", en: 1 }, { t: "Tedarikçi / Stok", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }, { t: "Kantar / İmalat (kg)", en: 1, nf: "t" }, { t: "Not", en: 3 }],
       lb.rows.map(l => l.bant ? l : ({ h: [/^\d+$/.test(l.fis) ? Number(l.fis) : l.fis, l.num, l.ted, l.malz, yv(l.nem, 1), yv(l.isi, 0), l.km ? Number(l.km.netKg) : (l.ort ? " " : "-"), l.ort ? " " : l.not], dolgu: satirRenk(l) ? "FF" + satirRenk(l).slice(1).toUpperCase() : null })), null, lb.bos);
   }
-  if (!gunluk) { const o = odunTablosu(rd), bs = odunBaslik(o); ciz("odun")(`${bno(rd, "odun")}KIRILACAK ODUN`, bs.map((x, i) => i ? { t: x, en: 2, nf: "t1", b: i === 4 } : { t: x, en: 4, b: 1 }), o.rows, ["TOPLAM", ...o.top.map(v => v ?? "-")]); if (gor(rd, "odun")) { ekle([[o.alt, 12, { pt: 9, renk: RENK.gri, sar: 1 }]], 26); bosluk(); } }
+  const grafikler = []; let kesme = 0, grafikVerisi = null;
+  if (rd.mode === "weekly" && rd.cikti && fLab) {
+    const E = grafikExcel(rd), yer = (xml, adet) => { const r0 = satir.length; for (let i = 0; i < adet; i++) ekle([], 18); grafikler.push({ xml, r0, r1: r0 + adet }); };
+    grafikVerisi = E.veri; kesme = satir.length;
+    bolum(grafikBaslik(rd, "karisim").toLocaleUpperCase("tr-TR")); E.karisim.forEach(x => { yer(x, 14); bosluk(); });
+    if (E.dagilim) {
+      bolum(grafikBaslik(rd, "dagilim").toLocaleUpperCase("tr-TR"));
+      const R = Object.entries(E.renk);
+      for (let i = 0; i < R.length; i += 4) ekle(R.slice(i, i + 4).map(([ad, r]) => [`${ad === "Karışım" ? "◆" : "●"} ${ad}`, 3, { k: 1, b: 1, renk: "FF" + r.slice(1).toUpperCase() }]), 16);
+      ekle([["Noktanın üstüne gelince fiş, firma ve tarih görünür.", 12, { k: 1, pt: 9, renk: RENK.gri }]], 16);
+      yer(E.dagilim, 22); bosluk();
+    }
+  }
+  if (rd.mode === "weekly") {
+    const H = haftaFisleri(rd), n = fLab ? 6 : 4, no = v => /^\d+$/.test(String(v)) ? Number(v) : v;
+    if (H.yok.length) ciz("lab")(yokBaslik(rd, H).toLocaleUpperCase("tr-TR"), [{ t: "Analiz", en: 1 }, { t: "Geliş", en: 1 }, { t: "Fiş No", en: 1 }, { t: "Tedarikçi", en: 3 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }, { t: "Not", en: 2 }],
+      H.yok.map(l => ({ h: [fmtDateTR(l.analizTar), l.numuneTar ? fmtDateTR(l.numuneTar) : "-", l.fisNo ? no(l.fisNo) : "-", l.tedarikci || "-", l.malzeme || "-", yv(l.nem, 1), yv(l.aid, 0), l.not || "-"] })), null);
+  }
+  if (rd.mode === "monthly") { const o = odunTablosu(rd), bs = odunBaslik(o); ciz("odun")(`${bno(rd, "odun")}KIRILACAK ODUN`, bs.map((x, i) => i ? { t: x, en: 2, nf: "t1", b: i === 4 } : { t: x, en: 4, b: 1 }), o.rows, ["TOPLAM", ...o.top.map(v => v ?? "-")]); if (gor(rd, "odun")) { ekle([[o.alt, 12, { pt: 9, renk: RENK.gri, sar: 1 }]], 26); bosluk(); } }
   let yer = null;
-  if (!gunluk) {
+  if (rd.mode === "monthly") {
   const hs = haftaStok(rd), n = hs ? hs.T.length : 0, en = n > 3 ? 1 : n > 1 ? 2 : 4, kalan = 12 - n * en - 2;
   if (hs) ciz("stok")(`${bno(rd, "stok")}${hsBaslik(rd, hs).toLocaleUpperCase("tr-TR")}`, [{ t: "Malzeme", en: kalan, b: 1 }, ...hs.T.map((d, k) => ({ t: `${fmtDateTR(d)} (kg)`, en, nf: "t1", b: k === n - 1 ? 1 : 0 })), { t: "Haftalık fark (kg)", en: 2, nf: "fark" }],
     hs.rows.map(r => [r.ad, ...r.v, r.fark ?? " "]), ["TOPLAM", ...hs.top, hs.topFark ?? " "], HS_YOK);
   else ciz("stok")(`${bno(rd, "stok")}${hsBaslik(rd, null).toLocaleUpperCase("tr-TR")}`, [{ t: "Malzeme", en: 12, b: 1 }], [], null, HS_YOK);
   }
   const ara = (rd.stock.gAra || []);
-  if (!gunluk && ara.length) ciz("stok")("ARA STOK (toplama girmez)", [{ t: "Kalem", en: 5, b: 1 }, { t: "Stok (kg)", en: 3, nf: "t1", b: 1 }, { t: "", en: 4 }], ara.map(a => [a.malzeme, a.anlik, " "]), null);
-  if (!gunluk) ciz("lab")(`${bno(rd, "lab")}LAB – KANTAR EŞLEŞMESİ (${eslesmeOzet(rd)})`, [{ t: "Analiz", en: 1 }, { t: "Kantar Fişi", en: 1, b: 1 }, { t: "Geliş", en: 1 }, { t: "Tedarikçi", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Kantar (kg)", en: 1, nf: "t" }, { t: "Eşleşme", en: 1 }],
+  if (rd.mode === "monthly" && ara.length) ciz("stok")("ARA STOK (toplama girmez)", [{ t: "Kalem", en: 5, b: 1 }, { t: "Stok (kg)", en: 3, nf: "t1", b: 1 }, { t: "", en: 4 }], ara.map(a => [a.malzeme, a.anlik, " "]), null);
+  if (rd.mode === "monthly") ciz("lab")(`${bno(rd, "lab")}LAB – KANTAR EŞLEŞMESİ (${eslesmeOzet(rd)})`, [{ t: "Analiz", en: 1 }, { t: "Kantar Fişi", en: 1, b: 1 }, { t: "Geliş", en: 1 }, { t: "Tedarikçi", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Kantar (kg)", en: 1, nf: "t" }, { t: "Eşleşme", en: 1 }],
     eslesmeSatirlari(rd).map(x => ({ h: [x.ana, /^\d+$/.test(x.fis) ? Number(x.fis) : x.fis, x.gelis, x.ted, x.malz, yv(x.nem, 1), yv(x.isi, 0), x.kg || "-", x.es], dolgu: x.tah ? "FFFFF7EA" : null })), null, "Lab: veri gelmedi");
-  if (!gunluk && donemKarisim(rd).length) ciz("lab")(donemKarBaslik(rd).toLocaleUpperCase("tr-TR"), [{ t: "Karışım No", en: 2, b: 1 }, { t: "Karıştırma", en: 1 }, { t: "Analiz", en: 1 }, { t: "Stok Alanı", en: 2 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Not", en: 3 }],
+  if (!gunluk && donemKarisim(rd).length) ciz("lab")((rd.mode === "weekly" ? karBaslikNo(rd) : donemKarBaslik(rd)).toLocaleUpperCase("tr-TR"), [{ t: "Karışım No", en: 2, b: 1 }, { t: "Karıştırma", en: 1 }, { t: "Analiz", en: 1 }, { t: "Stok Alanı", en: 2 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 2, nf: "isi", b: 1 }, { t: "Not", en: 3 }],
     donemKarisim(rd).map(l => l.bant ? l : ({ h: [l.fis, l.num || " ", l.ana || " ", l.ted, yv(l.nem, 1), yv(l.isi, 0), l.not], dolgu: "FF" + satirRenk(l).slice(1).toUpperCase() })), null);
+  if (rd.mode === "weekly") {
+    const H = haftaFisleri(rd), n = fLab ? 6 : 4, no = v => /^\d+$/.test(String(v)) ? Number(v) : v;
+    ciz("fis")(fisBaslik(rd, H, fLab).toLocaleUpperCase("tr-TR"), [{ t: "Fiş No", en: 1, b: 1 }, { t: "Firma", en: 4 }, { t: "Malzeme", en: 3, b: 1 }, { t: "Net (kg)", en: fLab ? 2 : 4, nf: "t1", b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }].slice(0, n),
+      H.rows.map(r => r.bant ? { bant: r.bant } : r.ara ? { h: ["Gün", `${r.n} fiş`, "", r.kg / 1000, " ", " "].slice(0, n), dolgu: "FFE2E8F0" } : ({ h: [no(r.fis), r.firma, r.malz + (r.fire ? ` (${r.fire})` : ""), r.kg == null ? "″" : r.kg / 1000, r.lab ? yv(r.nem, 1) : " ", r.lab ? yv(r.isi, 0) : " "].slice(0, n), dolgu: r.lab && fLab ? "FFE9F9EF" : null })),
+      ["TOPLAM", `${H.n} fiş`, "", H.kg / 1000, "", ""].slice(0, n), rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`);
+  }
   ekle([["Tonajlar firesiz kantar netidir. Alt ısıl değerler orijinal bazdadır (kcal/kg). " + (rd.cikti ? "" : "Ham kayıtlar sonraki sayfalardadır; panele geri yükleme onlardan yapılır."), 12, { pt: 8, renk: RENK.gri, sar: 1 }]], 24);
 
   const xml = (kaydir, secili = true) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="${RENK.yesil}"/><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0"${secili ? ' tabSelected="1"' : ""} workbookViewId="0"/></sheetViews><cols><col min="1" max="12" width="11.5" customWidth="1"/></cols><sheetData>${satir.join("").replace(/s="@(\d+)@"/g, (_, n) => `s="${Number(n) + kaydir}"`)}</sheetData><mergeCells count="${birlesik.length}">${birlesik.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>${barlar.map((b, i) => `<conditionalFormatting sqref="${b}"><cfRule type="dataBar" priority="${i + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FFA7D7C0"/></dataBar></cfRule></conditionalFormatting>`).join("")}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.45" bottom="0.55" header="0.2" footer="0.25"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8Pir Enerji Kınık BES&amp;R&amp;8Emir Ali Çoban · Sayfa &amp;P / &amp;N</oddFooter></headerFooter></worksheet>`;
-  return { xml, stiller };
+  return { xml, stiller, grafikler, kesme, grafikVerisi };
 }
 // Rapor sayfasının stillerini ortak stil dosyasına ekler (ilk 8 stil ham sayfaların)
 function stilEkle(st, L) {
@@ -5922,7 +6079,7 @@ function stilEkle(st, L) {
     .replace('<borders count="1">', '<borders count="3">').replace("</borders>", `<border>${kn("left")}${kn("right")}${kn("top")}${kn("bottom")}<diagonal/></border><border><left/><right/><top/><bottom style="medium"><color rgb="FF0D5C46"/></bottom><diagonal/></border></borders>`)
     .replace('<cellXfs count="8">', `<cellXfs count="${8 + X.length}">`).replace("</cellXfs>", X.join("") + "</cellXfs>");
 }
-function buildXlsxBlob(sheets){const rs=sheets.filter(s=>s.rapor);let of=8;const ofs=new Map();rs.forEach(s=>{ofs.set(s,of);of+=s.rapor.stiller.length;});let st=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0;[Red]\\-#,##0.0"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><color rgb="FF0D5C46"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D5C46"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F5EE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="3" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;if(rs.length)st=stilEkle(st,rs.flatMap(s=>s.rapor.stiller));const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xmlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;const rr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;const f=[{name:"[Content_Types].xml",content:ct},{name:"_rels/.rels",content:rr},{name:"xl/workbook.xml",content:wb},{name:"xl/_rels/workbook.xml.rels",content:rels},{name:"xl/styles.xml",content:st}];sheets.forEach((s,i)=>f.push({name:`xl/worksheets/sheet${i+1}.xml`,content:s.rapor?s.rapor.xml(ofs.get(s),i===0):buildSheetXml(s.headers,s.rows,s)}));return buildZip(f);}
+function buildXlsxBlob(sheets){const rs=sheets.filter(s=>s.rapor);let of=8;const ofs=new Map();rs.forEach(s=>{ofs.set(s,of);of+=s.rapor.stiller.length;});let st=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0;[Red]\\-#,##0.0"/><numFmt numFmtId="165" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="13"/><color rgb="FF0D5C46"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D5C46"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F5EE"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="2" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="3" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;if(rs.length)st=stilEkle(st,rs.flatMap(s=>s.rapor.stiller));const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xmlEsc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;const rr=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;const f=[{name:"[Content_Types].xml",content:ct},{name:"_rels/.rels",content:rr},{name:"xl/workbook.xml",content:wb},{name:"xl/_rels/workbook.xml.rels",content:rels},{name:"xl/styles.xml",content:st}];sheets.forEach((s,i)=>f.push({name:`xl/worksheets/sheet${i+1}.xml`,content:s.rapor?s.rapor.xml(ofs.get(s),i===0):buildSheetXml(s.headers,s.rows,s)}));return buildZip(grafikPaketle(f,sheets));}
 
 function getDefaultReportTargetDate() {
   if (window._repGun !== todayISO()) { window._repGun = todayISO(); window._repTargetDate = ""; }
@@ -6302,7 +6459,7 @@ function renderPeriodBuildModal() {
 
     ${gridHtml}
 
-    ${(() => { const T = Object.keys(stokHaftalari()).sort(), var_ = isWk ? T.includes(key) : T.some(d => d.startsWith(key)); return `<div class="drop-mini" id="dzStok" style="padding:15px 14px; margin-bottom:12px; border-color:${var_ ? "#2f9e73" : "#d97706"}; background:${var_ ? "#f2fbf7" : "#fffaf0"}; font-size:13px;" onclick="document.getElementById('stokXlsInp').click()" ondragover="event.preventDefault();" ondrop="event.preventDefault(); event.stopPropagation(); stokExcelYukle(event.dataTransfer.files);">${var_ ? `✓ <b>Stok sayımı yüklendi</b> (${isWk ? fmtDateTR(key) + " cuma kapanışı" : T.filter(d => d.startsWith(key)).map(d => fmtDateTR(d).slice(0, 5)).join(", ")}). Değiştirmek için yeni Excel'i bırakın` : "📦 <b>Haftalık stok Excel'ini</b> (BES STOK TAKİP) buraya bırakın veya seçin"}</div><input type="file" id="stokXlsInp" accept=".xlsx" style="display:none" onchange="stokExcelYukle(this.files); this.value='';">`; })()}
+    ${isWk ? "" : (() => { const T = Object.keys(stokHaftalari()).sort(), var_ = isWk ? T.includes(key) : T.some(d => d.startsWith(key)); return `<div class="drop-mini" id="dzStok" style="padding:15px 14px; margin-bottom:12px; border-color:${var_ ? "#2f9e73" : "#d97706"}; background:${var_ ? "#f2fbf7" : "#fffaf0"}; font-size:13px;" onclick="document.getElementById('stokXlsInp').click()" ondragover="event.preventDefault();" ondrop="event.preventDefault(); event.stopPropagation(); stokExcelYukle(event.dataTransfer.files);">${var_ ? `✓ <b>Stok sayımı yüklendi</b> (${isWk ? fmtDateTR(key) + " cuma kapanışı" : T.filter(d => d.startsWith(key)).map(d => fmtDateTR(d).slice(0, 5)).join(", ")}). Değiştirmek için yeni Excel'i bırakın` : "📦 <b>Haftalık stok Excel'ini</b> (BES STOK TAKİP) buraya bırakın veya seçin"}</div><input type="file" id="stokXlsInp" accept=".xlsx" style="display:none" onchange="stokExcelYukle(this.files); this.value='';">`; })()}
 
     ${isWk ? `<div style="background:${haftaLabOk(key) ? "#f2fbf7" : "#fef3c7"}; border:1px solid ${haftaLabOk(key) ? "#2f9e73" : "#f59e0b"}; border-radius:8px; padding:9px 12px; margin-bottom:10px; font-size:13px; color:${haftaLabOk(key) ? "#0d5c46" : "#92400e"};">${haftaLabOk(key) ? "✓ <b>Cumartesi labı tamam</b>" : "⚠ <b>Cumartesi 16.00 lab raporu bekleniyor</b>"} (${fmtDateTR(shiftDateISO(key, 1))}). ${haftaLabOk(key) ? "" : "O gelince rapor çıkar; şimdi yalnız taslak görünür."}</div>` : ""}
     ${missRows.length ? `<div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:8px 11px; margin-bottom:8px; font-size:11.8px; color:#92400e;">
@@ -6722,7 +6879,7 @@ async function exportReportPdf() {
     ctx.fillRect(x, y, w, sh);
     ctx.fillStyle = "#ffffff";
     setFont(11.5, 800);
-    ctx.fillText(clipText(title.toUpperCase(), w - 18), x + 10, y + 17.5);
+    ctx.fillText(clipText(title.toLocaleUpperCase("tr-TR"), w - 18), x + 10, y + 17.5);
     y += sh;
   };
 
@@ -6858,7 +7015,6 @@ async function exportReportPdf() {
     const renderRow = (rowObj, rh, isTot = false, alt = false) => {
       if (!opts.noAutoBreak && y + rh > BODY_BOTTOM) {
         newPage(false);
-        drawSec(`${title} (devam)`, x, w, secColor);
         drawHdr();
       }
       const cells = Array.isArray(rowObj) ? rowObj : (rowObj.cells || []);
@@ -7263,7 +7419,9 @@ async function exportReportPdf() {
   } else {
     // Weekly & Monthly full parity
     const burn = computePeriodBurnedBreakdown(rd);
-    ciz("karisim")(`${rd.mode === "weekly" ? "Haftalık" : "Aylık"} Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [
+    if (rd.mode === "weekly") ciz("karisim")(`Haftalık Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [{ t: "Bileşen", w: 60, bold: true }, { t: "Karıştırılan (kg)", w: 25, align: "right", bold: true }, { t: "Pay %", w: 15, align: "right" }],
+      burn.rows.map(r => [r.lbl, kgT(r.yakilanTon), `%${fmtTR(r.pct, 1)}`]), ["TOPLAM", `${kgT(burn.burnedTon)} kg`, "%100"], M, CW, { rowH: 23, padY: 4, emptyText: "Dönem içinde karıştırma kaydı yok" });
+    else ciz("karisim")(`Aylık Karıştırılan Yakıt (${kgT(burn.burnedTon)} kg · ${rd.totSahaParti} parti)`, [
       { t: "Bileşen", w: 25, bold: true },
       { t: "Karıştırılan (kg)", w: 14, align: "right", bold: true },
       { t: "Pay %", w: 9, align: "right" },
@@ -7280,28 +7438,8 @@ async function exportReportPdf() {
     ], M, CW, { rowH: 23, padY: 4, emptyText: "Dönem içinde karıştırma kaydı yok" });
 
     if (rd.mode === "weekly" && rd.dailyBreakdown.length) {
-      const dAvgAid = weightedAvg(rd.dailyBreakdown, d => d.aid, d => d.sahaTon > 0 ? d.sahaTon : 1);
-      const dAvgNem = weightedAvg(rd.dailyBreakdown, d => d.nem, d => d.sahaTon > 0 ? d.sahaTon : 1);
-      ciz("ritim")(`${bno(rd, "ritim")}Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)`, [
-        { t: "Tarih", w: 18, bold: true },
-        { t: "Dış Yakıt (kg)", w: 14, align: "right" },
-        { t: "Tır", w: 9, align: "right" },
-        { t: "Saha İmalat (kg)", w: 16, align: "right" },
-        { t: "Parti", w: 10, align: "right" },
-        { t: "Karışım Orijinal Bazda Alt Isıl", w: 24, align: "right", bold: true },
-        { t: "Toplam Nem", w: 14, align: "right" }
-      ], rd.dailyBreakdown.map(d => [
-        fmtDateTR(d.tarih), d.kantarVar ? kgT(d.kantarTon) : "veri gelmedi", d.kantarVar ? d.tir : "-", d.sahaVar ? kgT(d.sahaTon) : "veri gelmedi", d.parti || "-",
-        d.aid ? isilYaz(d.aid) : "-", d.nem ? `%${fmtTR(d.nem, 1)}` : "-"
-      ]), [
-        "TOPLAM / ORT.",
-        kgT(rd.dailyBreakdown.reduce((s, d) => s + d.kantarTon, 0)),
-        rd.dailyBreakdown.reduce((s, d) => s + d.tir, 0),
-        kgT(rd.dailyBreakdown.reduce((s, d) => s + d.sahaTon, 0)),
-        rd.dailyBreakdown.reduce((s, d) => s + (d.parti || 0), 0),
-        dAvgAid != null ? isilYaz(dAvgAid) : "-",
-        dAvgNem != null ? `%${fmtTR(dAvgNem, 1)}` : "-"
-      ], M, CW, { rowH: 22, padY: 3.5 });
+      const R = ritimSatirlari(rd);
+      ciz("ritim")(`${bno(rd, "ritim")}Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)`, R.basliklar.map((t, i) => ({ t, w: i ? 28 : 16, align: i ? "right" : "left", bold: !i })), R.rows, R.top, M, CW, { rowH: 23, padY: 4 });
     } else if (rd.mode === "monthly" && rd.weeklyBreakdown && rd.weeklyBreakdown.length) {
       const wAvgAid = weightedAvg(rd.weeklyBreakdown, w => w.aid, w => w.sahaTon > 0 ? w.sahaTon : w.days);
       const wAvgNem = weightedAvg(rd.weeklyBreakdown, w => w.nem, w => w.sahaTon > 0 ? w.sahaTon : w.days);
@@ -7348,7 +7486,7 @@ async function exportReportPdf() {
       mAvgAid != null ? isilYaz(mAvgAid) : "-"
     ] : null, M, CW, { rowH: 22, padY: 3.5 });
 
-    if (rd.icSahaPeriod.length) {
+    if (rd.mode === "monthly" && rd.icSahaPeriod.length) {
       ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)`, [
         { t: "Araç / Plaka", w: 18, bold: true }, { t: "Malzeme", w: 28 }, { t: "Çıkış Yeri", w: 24 },
         { t: "Sefer", w: 8, align: "right" }, { t: "Net (kg)", w: 22, align: "right", bold: true }
@@ -7358,17 +7496,32 @@ async function exportReportPdf() {
       }, M, CW, { secColor: "#334155", rowH: 22, padY: 4 });
     }
 
-    { const o = odunTablosu(rd), s = kgT;
+    if (rd.mode === "weekly") {
+      const H = haftaFisleri(rd), n = fLab ? 6 : 4;
+      const duz = (t, o) => ({ text: t, bold: true, ...o });
+      if (fLab) { const V = grafikVeri(rd); ["karisim", "dagilim"].forEach(tip => { const h = GRAFIK_BOY[tip]; ensure(26 + h + 10); drawSec(grafikBaslik(rd, tip), M, CW); grafikCiz(ctx, tip, V, M, y, CW); y += h + 12; }); }
+      if (H.yok.length) ciz("lab")(yokBaslik(rd, H), [{ t: "Analiz", w: 10 }, { t: "Geliş", w: 10 }, { t: "Fiş No", w: 7 }, { t: "Tedarikçi", w: 20 }, { t: "Malzeme", w: 19, bold: true }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 13, align: "right", bold: true }, { t: "Not", w: 11, wrap: true }],
+        H.yok.map(l => [fmtDateTR(l.analizTar), l.numuneTar ? fmtDateTR(l.numuneTar) : "-", l.fisNo || "-", l.tedarikci || "-", l.malzeme || "-", nemYaz(l.nem), isilYaz(l.aid), { text: l.not || "-", size: 9.6, wrap: true }]), null, M, CW, { rowH: 21, padY: 3.5 });
+    }
+    if (rd.mode === "monthly") { const o = odunTablosu(rd), s = kgT;
       ciz("odun")(`${bno(rd, "odun")}Kırılacak Odun`, odunBaslik(o).map((x, i) => i ? { t: x, w: 17, align: "right", bold: i === 4 } : { t: x, w: 32, bold: true }),
         [...o.rows.map(r => [r[0], ...r.slice(1).map(s)]), { bg: "#e8f5ee", cells: ["TOPLAM", ...o.top.map(s)].map((x, i) => ({ text: x, bold: true, color: "#0d5c46", align: i ? "right" : "left" })) }, { spans: [5], cells: [{ text: o.alt, size: 9.6, color: "#475569", wrap: true }] }], null, M, CW, { rowH: 21, padY: 3.5 }); }
-    { const hs = haftaStok(rd), n = hs ? hs.T.length : 0, w = n ? Math.min(20, 58 / n) : 0;
+    if (rd.mode === "monthly") { const hs = haftaStok(rd), n = hs ? hs.T.length : 0, w = n ? Math.min(20, 58 / n) : 0;
       ciz("stok")(`${bno(rd, "stok")}${hsBaslik(rd, hs)}`, hs ? [{ t: "Malzeme", w: 100 - w * n - 16, bold: true }, ...hs.T.map((d, i) => ({ t: `${fmtDateTR(d)} (kg)`, w, align: "right", bold: i === n - 1 })), { t: "Haftalık fark (kg)", w: 16, align: "right" }] : [{ t: "Malzeme", w: 100 }],
         hs ? [...hs.rows.map(r => [r.ad, ...r.v.map(kgT), hsFark(r.fark)]), { bg: "#e8f5ee", cells: ["TOPLAM", ...hs.top.map(kgT), hsFark(hs.topFark)].map((x, i) => ({ text: x, bold: true, color: "#0d5c46", align: i ? "right" : "left" })) }] : [], null, M, CW, { rowH: 22, padY: 3.8, emptyText: HS_YOK, keepTogether: true }); }
-    ciz("lab")(`${bno(rd, "lab")}Lab – Kantar Eşleşmesi (${eslesmeOzet(rd)})`, [{ t: "Analiz", w: 9 }, { t: "Kantar Fişi", w: 9, bold: true }, { t: "Geliş", w: 9 }, { t: "Tedarikçi", w: 16 }, { t: "Malzeme", w: 15, bold: true }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 13, align: "right", bold: true }, { t: "Kantar (kg)", w: 10, align: "right" }, { t: "Eşleşme", w: 9 }],
+    if (rd.mode === "monthly") ciz("lab")(`${bno(rd, "lab")}Lab – Kantar Eşleşmesi (${eslesmeOzet(rd)})`, [{ t: "Analiz", w: 9 }, { t: "Kantar Fişi", w: 9, bold: true }, { t: "Geliş", w: 9 }, { t: "Tedarikçi", w: 16 }, { t: "Malzeme", w: 15, bold: true }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 13, align: "right", bold: true }, { t: "Kantar (kg)", w: 10, align: "right" }, { t: "Eşleşme", w: 9 }],
       eslesmeSatirlari(rd).map(x => ({ bg: x.tah ? "#fff7ea" : null, cells: [x.ana, x.fis, x.gelis, x.ted, x.malz, x.nem != null ? `%${fmtTR(x.nem, 1)}` : "-", isilYaz(x.isi), x.kg ? fmtTR(x.kg, 0) : "-", { text: x.es, color: x.tah ? "#92600a" : x.yok ? "#94a3b8" : "#0d5c46" }] })), null, M, CW, { rowH: 21, padY: 3.5, emptyText: "Lab: veri gelmedi", keepTogether: true });
     const dk = donemKarisim(rd);
-    if (dk.length) ciz("lab")(donemKarBaslik(rd), [{ t: "Karışım No", w: 14, bold: true }, { t: "Karıştırma", w: 11 }, { t: "Analiz", w: 11 }, { t: "Stok Alanı", w: 14 }, { t: "Toplam Nem", w: 11, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 15, align: "right", bold: true }, { t: "Not", w: 24, wrap: true }],
+    if (dk.length) ciz("lab")(rd.mode === "weekly" ? karBaslikNo(rd) : donemKarBaslik(rd), [{ t: "Karışım No", w: 14, bold: true }, { t: "Karıştırma", w: 11 }, { t: "Analiz", w: 11 }, { t: "Stok Alanı", w: 14 }, { t: "Toplam Nem", w: 11, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 15, align: "right", bold: true }, { t: "Not", w: 24, wrap: true }],
       dk.map(l => l.bant ? bantPdf(l, 7) : { bg: satirRenk(l), cells: [l.fis, l.num, l.ana, l.ted, l.nem != null ? `%${fmtTR(l.nem, 1)}` : "-", isilYaz(l.isi), l.not] }), null, M, CW, { rowH: 21, padY: 3.5, keepTogether: dk.length < 25 });
+    if (rd.mode === "weekly") {
+      const H = haftaFisleri(rd), n = fLab ? 6 : 4, duz = (t, o) => ({ text: t, bold: true, ...o });
+      ciz("fis")(fisBaslik(rd, H, fLab), [{ t: "Fiş No", w: 8, bold: true }, { t: "Firma", w: 30 }, { t: "Malzeme", w: 26 }, { t: "Net (kg)", w: fLab ? 12 : 36, align: "right" }, { t: "Toplam Nem", w: 10, align: "right" }, { t: "Orij. Bazda Alt Isıl", w: 14, align: "right", bold: true }].slice(0, n),
+        H.rows.map(r => r.bant ? { bg: "#d5e1ef", spans: [n], cells: [duz(r.bant, { color: "#163050" })] }
+          : r.ara ? { bg: "#f1f5f9", spans: fLab ? [3, 1, 2] : [3, 1], cells: [duz(`Gün toplamı · ${r.n} fiş`), duz(fmtTR(r.kg, 0), { align: "right" }), ""].slice(0, fLab ? 3 : 2) }
+          : { bg: r.lab && fLab ? "#f0fdf4" : null, cells: [r.fis, r.firma, { text: r.malz, sub: r.fire }, r.kg == null ? "″" : fmtTR(r.kg, 0), r.lab ? nemYaz(r.nem) : "", r.lab ? isilYaz(r.isi) : ""].slice(0, n) }),
+        H.n ? { spans: fLab ? [3, 1, 2] : [3, 1], cells: [`TOPLAM (${H.n} fiş)`, { text: fmtTR(H.kg, 0), align: "right" }, ""].slice(0, fLab ? 3 : 2) } : null, M, CW, { rowH: 20, padY: 3, fontSize: 10.2, emptyText: rd.kantarVar ? "Yakıt aracı gelmedi" : "Kantar: veri gelmedi" });
+    }
   }
 
   // Stamp footer + encode high-DPI crisp JPEGs (2480×3508, q=0.93)
