@@ -5999,9 +5999,6 @@ function raporSayfasi(rd, burn) {
       rd.kShipments.map(s => ({ h: [/^\d+$/.test(s.kayitNo) ? Number(s.kayitNo) : s.kayitNo, (s.saat || "").slice(0, 5), s.plaka, s.tedarikci, s.malzeme, Number(s.netKg) || 0, s.fire.text || "-", s.exactMatch ? yv(s.nem, 1) : "-", s.exactMatch ? yv(s.aid, 0) : "-"].slice(0, fLab ? 9 : 7), dolgu: s.exactMatch && fLab ? "FFE9F9EF" : (s.fire.hasFire ? "FFFFFBEB" : null) })),
       ["TOPLAM", "", "", "", "", top(rd.kShipments, s => s.netKg), rd.fireFis ? `${rd.fireFis} fişte fire` : "-", "", ""].slice(0, fLab ? 9 : 7), (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
   } else {
-    ekle([["DÖNEM ÖZETİ", 12, baslikSt]], 20);
-    for (let i = 0; i < ozet.length; i += 2) ekle([ozet[i], ozet[i + 1]].flatMap(o => o ? [[o[0], 3, et], ...((([s, g]) => g ? [[s, 2, dg(s)], [g, 1, { k: 1, y: "right", pt: 9, renk: "FF475569", sar: 1 }]] : [[s, 3, dg(s)]])(ikiyeBol(o[1])))] : [["", 6, {}]]), 18);
-    bosluk();
     if (burn && burn.rows.length && rd.mode === "weekly") ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 6, b: 1 }, { t: "Karıştırılan (kg)", en: 4, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }], burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct]), ["TOPLAM", burn.burnedTon, 100]);
     else if (burn && burn.rows.length) ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct, r.nem, r.aid]), ["TOPLAM / ORT.", burn.burnedTon, 100, rd.avgKarNem ?? "-", rd.avgKarAid ?? "-"]);
