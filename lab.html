@@ -1759,7 +1759,7 @@ function normalizeRec(r) {
     hafta: r.hafta || (r.anaTar ? getISOWeek(r.anaTar) : ""), fisAlan: r.fisAlan || "-",
     tedarikci: r.tedarikci || "-", malzeme: resmiAd(r.malzeme) || "-", alan: r.alan || "-",
     nem: r.nem ?? null, alt, not: r.not || "",
-    ...(r.no ? { no: r.no } : {}), ...(r.tur === "Deneme" ? { bilesen: r.bilesen || [] } : {})
+    ...(r.no ? { no: r.no } : {}), ...(r.tur === "Deneme" ? { bilesen: r.bilesen || [] } : r.tur === "Karışım" && r.bilesen && r.bilesen.length ? { bilesen: r.bilesen } : {})
   };
 }
 const gecerliTur = r => r && ["Gelen Malzeme", "Karışım", "Deneme"].includes(r.tur);
@@ -1928,12 +1928,13 @@ function renderMain() {
       step1Title = "Kaynak";
       step1Html = `
         <label>Karıştırma Tarihi <span style="font-weight:500;color:var(--muted);">(numunenin etiketindeki gün)</span></label>${tarihAlani("f_numtar", otoGun() - 1, [0, 1, 2])}
-        <label>Karışım No <span style="font-weight:500;color:var(--muted);">(poşette yazan)</span></label><select id="f_no" onchange="syncWizSummaries()" style="margin-bottom:10px;"></select>
+        <label>Karışım No <span style="font-weight:500;color:var(--muted);">(poşette yazan)</span></label><select id="f_no" onchange="this.dataset.elle=this.value; syncWizSummaries()" style="margin-bottom:10px;"></select>
         <label>Stok Alanı <span class="req">*</span></label>
         <div class="v-list" id="p_stokWrap">
           ${[1,2,3].map(n => `<button type="button" class="v-opt stok-btn" data-n="${n}" data-on="0" onclick="toggleStokBtn(this)"><span>${n}. Stok</span><span class="st-chk"></span></button>`).join("")}
         </div>
-        <button type="button" class="wiz-next" onclick="goStep(2)">İleri</button>`;
+        <label>Karışım Reçetesi <span class="req">*</span></label>
+        <div id="rcpKutu"></div>`;
       step2Title = "Ölçüm";
       step2Html = `
         <div class="form-grid">
@@ -1980,6 +1981,7 @@ function renderMain() {
       </div>`;
     if (mode !== "gelen") document.getElementById("f_numtar_kutu").classList.add("acik"); // Bugün / Dün hep görünür
     if (mode === "deneme") { dnEkle(); dnEkle(); }
+    if (mode === "karisim") { rcp = receteOku(); rcpOnay = false; rcpDuzen = !rcp.length; rcpCiz(); }
     syncWizSummaries();
     renderDayReportPanel();
   } else {
@@ -2032,15 +2034,85 @@ function renderDayReportPanel() {
   renderLog();
 }
 
-/* Karışım: poşette yazan reçete no'su, -01 hazır gelir. Deneme: her deneme yeni no alır */
+/* ========== KARIŞIM REÇETESİ ==========
+   Son kaydedilen reçete cihazda durur ve her analizde hazır gelir. Karışım no'yu reçete belirler:
+   aynı gün aynı reçete aynı no'yu, değişen reçete yeni no'yu alır. */
+const RECETE_KEY = "kinik_bes_lab_recete_v1";
+const SAHA_MALZEMELERI = ["Pirina", "Gün Kurusu Pirina", "Talaş", "Odun Talaşı", "Zeytin Yaprağı", "Pamuk Tozu", "Kekik", "Mısır Koçanı", "Mısır Sapı", "Kırılmış Malzeme (Yeni Saha)", "Kırılmış Malzeme (Kapalı Stok)", "Kesim Artığı Çam", "Kök Odunu Çam", "Palamut Küspesi"];
+let rcp = [], rcpOnay = false, rcpDuzen = false;
+function receteOku() { try { const a = JSON.parse(localStorage.getItem(RECETE_KEY) || "[]"); return Array.isArray(a) ? a.filter(b => b && b.m && b.p > 0) : []; } catch { return []; } }
+const rcpAnahtar = m => /k[ıi]r[ıi]lm[ıi]ş/i.test(m) ? "KIRILMIS" : resmiAd(m);
+const rcpHarita = B => B.reduce((o, b) => { const k = rcpAnahtar(b.m); o[k] = (o[k] || 0) + (Number(b.p) || 0); return o; }, {});
+// Aynı reçete: aynı malzemeler, her birinde en çok 2 puan fark (panel de aynı kuralı kullanır)
+function ayniRecete(a, b) { const x = rcpHarita(a), y = rcpHarita(b); return [...new Set([...Object.keys(x), ...Object.keys(y)])].every(k => k in x && k in y && Math.abs(x[k] - y[k]) <= 2.001); }
+function rcpListe() { return [...new Set([...SAHA_MALZEMELERI, ...loadLists().malzemeler.filter(m => m !== "Kırılmış Kesim Artığı")])]; }
+const rcpYuzde = p => fmtTR(p, Math.abs(p - Math.round(p)) > 0.004 ? (Math.abs(p * 10 - Math.round(p * 10)) > 0.04 ? 2 : 1) : 0);
+function rcpSatir(b) {
+  const d = document.createElement("div");
+  d.className = "dn-satir";
+  d.innerHTML = `<select class="dn-m" data-prev="" aria-label="Malzeme" onchange="onListSelectChange(this,'malzemeler','Yeni malzeme adı:','')">${optHtmlAdd(rcpListe(), b ? b.m : "", "+ Yeni malzeme ekle...")}</select>
+    <input class="dn-p" type="text" inputmode="decimal" autocomplete="off" placeholder="%" aria-label="Yüzde" value="${b && b.p != null ? String(b.p).replace(".", ",") : ""}" onfocus="this.select()" oninput="rcpToplam()">
+    <button type="button" class="btn btn-danger" aria-label="Satırı sil" onclick="this.parentNode.remove(); rcpToplam()">×</button>`;
+  return d;
+}
+function rcpSatirOku() {
+  return [...document.querySelectorAll("#rcpListe .dn-satir")].map(d => { const m = d.querySelector(".dn-m").value.replace("__NEW__", "").trim(), ps = d.querySelector(".dn-p").value.replace("%", "").trim(); return { m, p: ps ? parseNum(ps) : null }; }).filter(b => b.m || b.p != null);
+}
+const rcpTamMi = tp => tp >= 97.995 && tp <= 100.005;
+function rcpToplam() {
+  const el = document.getElementById("rcpTop"); if (!el) return;
+  const tp = rcpSatirOku().reduce((a, b) => a + (Number(b.p) || 0), 0), ok = rcpTamMi(tp);
+  el.textContent = `Toplam %${rcpYuzde(tp)}`; el.style.color = ok ? "#0d5c46" : "#92400e";
+}
+function rcpCiz() {
+  const k = document.getElementById("rcpKutu"); if (!k) return;
+  if (rcpDuzen) {
+    k.innerHTML = `<div id="rcpListe"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:2px 0 8px;">
+        <button type="button" class="btn btn-sec" style="flex:none; padding:8px 12px;" onclick="document.getElementById('rcpListe').appendChild(rcpSatir()); rcpToplam()">+ Malzeme ekle</button><b id="rcpTop" style="font-size:14px;"></b>
+      </div>
+      <div class="error-box" id="rcpHata"></div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" onclick="rcpKaydet()">✓ Reçeteyi Kaydet</button>${rcp.length || editingId !== null ? `<button type="button" class="btn btn-sec" onclick="rcpDuzen=false; rcpCiz()">Vazgeç</button>` : ""}</div>`;
+    const L = document.getElementById("rcpListe");
+    (rcp.length ? rcp : [null, null]).forEach(b => L.appendChild(rcpSatir(b)));
+    rcpToplam();
+  } else {
+    k.innerHTML = (rcp.length
+      ? `<div style="border:1px solid var(--border); border-radius:8px; margin-bottom:8px; background:#fff;">${rcp.map(b => `<div style="display:flex; justify-content:space-between; gap:8px; padding:7px 10px; border-bottom:1px solid var(--border);"><span>${escHtml(malzAd(b.m))}</span><b>%${rcpYuzde(b.p)}</b></div>`).join("")}<div style="display:flex; justify-content:space-between; padding:7px 10px; color:var(--muted); font-size:13px;"><span>Toplam</span><b>%${rcpYuzde(rcp.reduce((a, b) => a + b.p, 0))}</b></div></div>`
+      : `<div style="color:var(--muted); font-size:13px; margin-bottom:8px;">Bu kayıtta reçete yok.</div>`)
+      + `<div class="btn-row">${rcp.length ? `<button type="button" class="btn btn-primary" onclick="rcpOnay=true; rcpCiz(); goStep(2)">${rcpOnay ? "✓ Teyit edildi · İleri" : "✓ Aynı"}</button>` : ""}<button type="button" class="btn btn-sec" onclick="rcpDuzen=true; rcpCiz()">${rcp.length ? "Değiştir" : "Reçete gir"}</button></div>`;
+  }
+}
+function rcpKaydet() {
+  const B = rcpSatirOku(), eb = document.getElementById("rcpHata"), tp = B.reduce((a, b) => a + (Number(b.p) || 0), 0);
+  const hata = !B.length ? "En az bir malzeme girin." : B.some(b => !b.m) ? "Her satırda malzeme seçin." : B.some(b => b.p == null || isNaN(b.p) || b.p <= 0) ? "Her malzemeye yüzde yazın." : new Set(B.map(b => b.m)).size < B.length ? "Aynı malzeme iki satırda." : !rcpTamMi(tp) ? `Toplam %98 – %100 arası olmalı (şu an %${rcpYuzde(tp)}).` : "";
+  if (hata) { eb.textContent = hata; eb.style.display = "block"; return; }
+  rcp = B.sort((a, b) => b.p - a.p); rcpOnay = true; rcpDuzen = false;
+  // Eski kaydı düzeltirken hazır reçete değişmez
+  if (editingId === null) { try { localStorage.setItem(RECETE_KEY, JSON.stringify(rcp)); } catch { showToast("Reçete cihaza kaydedilemedi."); } }
+  const s = document.getElementById("f_no"); if (s) delete s.dataset.elle;
+  rcpCiz(); goStep(2);
+}
+// Reçeteye göre karışım no: aynı reçeteli kayıt varsa onunki, yoksa sıradaki
+function receteNo(gun) {
+  const on = noOnek("Karışım", gun), L = loadAll().filter(x => x.tur === "Karışım" && x.id !== editingId && (x.no || "").startsWith(on) && x.bilesen && x.bilesen.length).sort((a, b) => a.id - b.id);
+  const es = rcp.length && L.find(x => ayniRecete(x.bilesen, rcp)); if (es) return es.no;
+  const ben = editingId !== null && loadAll().find(x => x.id === editingId);
+  if (ben && (ben.no || "").startsWith(on) && (!rcp.length || !L.some(x => x.no === ben.no))) return ben.no;
+  return on + String(Math.max(0, ...L.map(x => Number(x.no.slice(-2)) || 0)) + 1).padStart(2, "0");
+}
+
+/* Karışım: no reçeteden gelir, poşette farklıysa değiştirilir. Deneme: her deneme yeni no alır */
 function noYenile() {
   const s = document.getElementById("f_no"); if (!s) return;
   const gun = document.getElementById("f_numtar").value, tur = mode === "deneme" ? "Deneme" : "Karışım", hepsi = loadAll();
-  const imza = gun + "|" + tur; if (s.dataset.imza === imza) return;
+  const imza = gun + "|" + tur + (tur === "Karışım" ? "|" + JSON.stringify(rcp) : ""); if (s.dataset.imza === imza) return;
   const yeni = sonrakiNo(tur, gun, hepsi), eski = [...new Set(hepsi.map(x => x.no || "").filter(n => n.startsWith(noOnek(tur, gun))))].sort();
   if (tur === "Karışım") {
-    const son = Math.max(3, ...eski.map(n => Number(n.slice(-2)))), on = noOnek(tur, gun);
-    s.innerHTML = Array.from({ length: son }, (_, i) => { const n = on + String(i + 1).padStart(2, "0"); return `<option value="${n}">${n}${i ? ` · ${i + 1}. reçete` : ""}</option>`; }).join("");
+    const oto = receteNo(gun), on = noOnek(tur, gun), son = Math.max(3, Number(oto.slice(-2)), ...eski.map(n => Number(n.slice(-2))));
+    const elle = s.dataset.elle && s.dataset.elle.startsWith(on) ? s.dataset.elle : "";
+    s.innerHTML = Array.from({ length: son }, (_, i) => { const n = on + String(i + 1).padStart(2, "0"); return `<option value="${n}">${n}${rcp.length && n === oto ? " · reçeteye göre" : ""}</option>`; }).join("");
+    s.value = elle || oto;
   } else s.innerHTML = `<option value="${yeni}">${yeni} · yeni deneme</option>` + eski.map(n => `<option value="${n}">${n} · aynı denemenin tekrarı</option>`).join("");
   s.dataset.imza = imza;
 }
@@ -2133,8 +2205,12 @@ function buildRecord() {
     const nem = parseNum(document.getElementById("f_nem")?.value);
     const alt = parseIsil(document.getElementById("f_alt")?.value);
     errs.push(...validateMetrics(nem, alt, ["f_nem", "f_alt"]));
+    const eski = editingId !== null && loadAll().find(x => x.id === editingId), recetesizEski = eski && !(eski.bilesen && eski.bilesen.length) && !rcp.length;
+    if (rcpDuzen && !recetesizEski) errs.push("1. adımda reçete kaydedilmedi.");
+    else if (!rcpOnay && !recetesizEski) errs.push("1. adımda reçeteyi teyit edin (✓ Aynı ya da Değiştir).");
     if (!errs.length) {
       rec = {
+        ...(rcp.length ? { bilesen: rcp.map(b => ({ m: b.m, t: "", p: b.p })) } : {}),
         id: Date.now(), tur: "Karışım", anaTar, saat, numtar, hafta,
         fisAlan: stok, tedarikci: "-", malzeme: "Hazırlanmış Karışım",
         alan, nem, alt, not, no: document.getElementById("f_no").value
@@ -2202,6 +2278,7 @@ function renderLog() {
       if (r.malzeme) subParts.push(malzAd(r.malzeme));
     } else if (r.tur === "Karışım") {
       if (r.fisAlan) subParts.push(r.fisAlan);
+      if (r.bilesen && r.bilesen.length) subParts.push(bilesenYaz(r));
     } else subParts.push(bilesenYaz(r));
     const titleMain = r.tur === "Gelen Malzeme" ? (malzAd(r.malzeme) || "Gelen") : (r.no || r.tur);
     const saatTxt = r.saat && r.saat !== "-" ? ` · ${escHtml(r.saat)}` : "";
@@ -2251,8 +2328,9 @@ function editRecord(id) {
     setSelectedStokText(r.fisAlan || "");
   }
   if (mode === "deneme") { document.getElementById("dnListe").innerHTML = ""; (r.bilesen || []).forEach(dnEkle); }
+  if (mode === "karisim") { rcp = (r.bilesen || []).map(b => ({ m: b.m, p: b.p })); rcpOnay = rcp.length > 0; rcpDuzen = false; rcpCiz(); }
   if (mode !== "gelen") {
-    noYenile(); const s = document.getElementById("f_no"); if (r.no) { const o = [...s.options].find(x => x.value === r.no); if (o) o.textContent = r.no + " · bu kayıt"; s.value = r.no; }
+    noYenile(); const s = document.getElementById("f_no"); if (r.no) { const o = [...s.options].find(x => x.value === r.no); if (o) o.textContent = r.no + " · bu kayıt"; s.value = r.no; if (mode === "karisim") s.dataset.elle = ""; }
     document.getElementById("f_nem").value = String(r.nem ?? "").replace(".", ",");
     document.getElementById("f_alt").value = String(r.alt ?? "").replace(".", ",");
   }
@@ -2451,7 +2529,7 @@ function renderDayReportCanvas(records, dayIso) {
   const bol = s => { ctx.font = `500 27px ${FONT}`; const o = []; s.split(/\s+/).filter(Boolean).forEach(k => { const d = o.length ? o[o.length - 1] + " " + k : k; if (o.length && ctx.measureText(d).width <= innerW - 60) o[o.length - 1] = d; else o.push(k); }); return o; };
   // Çok analizli günde satırlar daralır: görsel uzarsa WhatsApp küçültür, QR okunmaz
   const o1 = records.length > 10 ? 0.66 : 1, rh = Math.round(104 * o1), P = v => Math.round(v * o1);
-  const hazir = L => L.map(r => { const n = [...(r.tur === "Deneme" ? bol("İçerik: " + bilesenYaz(r)) : []), ...(notu(r) ? bol("Not: " + notu(r)) : [])]; return { r, n, h: rh + (n.length ? n.length * 32 + 12 : 0) }; });
+  const hazir = L => L.map(r => { const n = [...(r.tur === "Deneme" ? bol("İçerik: " + bilesenYaz(r)) : r.bilesen && r.bilesen.length ? bol("Reçete: " + bilesenYaz(r)) : []), ...(notu(r) ? bol("Not: " + notu(r)) : [])]; return { r, n, h: rh + (n.length ? n.length * 32 + 12 : 0) }; });
   const g = hazir(G), k = hazir(K), dn = hazir(D), topH = L => L.length ? 52 + L.reduce((a, x) => a + x.h, 0) : 0;
   const H = 88 + 14 + 74 + topH(g) + topH(k) + topH(dn) + 28;
   canvas.width = W; canvas.height = H;
@@ -2538,8 +2616,8 @@ function renderCardToCanvas(r) {
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
   // Not satırları (uzun not sığana kadar alt satıra iner)
   ctx.font = `500 23px ${FONT}`;
-  const notlar = [], denm = r.tur === "Deneme";
-  [denm ? bilesenYaz(r) + (notTxt ? " ·" : "") : "", notTxt].join(" ").split(/\s+/).filter(Boolean).forEach(k => { const s = notlar.length ? notlar[notlar.length - 1] + " " + k : k; if (notlar.length && ctx.measureText(s).width <= innerW - 36) notlar[notlar.length - 1] = s; else notlar.push(k); });
+  const notlar = [], denm = r.tur === "Deneme", icerik = denm || (r.tur === "Karışım" && !!(r.bilesen && r.bilesen.length));
+  [icerik ? bilesenYaz(r) + (notTxt ? " ·" : "") : "", notTxt].join(" ").split(/\s+/).filter(Boolean).forEach(k => { const s = notlar.length ? notlar[notlar.length - 1] + " " + k : k; if (notlar.length && ctx.measureText(s).width <= innerW - 36) notlar[notlar.length - 1] = s; else notlar.push(k); });
   const analiz = ["Analiz Tarihi", fmtDateTR(r.anaTar) + (r.saat && r.saat !== "-" ? " · " + r.saat : "")], tarih = fmtDateTR(r.numtar || r.anaTar);
   const bilgi = gelen
     ? [[["Kantar Fiş No", r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"], ["Numuneyi Alan", dolu(r.alan)]], [["Tedarikçi", dolu(r.tedarikci)], ["Malzeme", dolu(malzAd(r.malzeme))]], [["Geliş Tarihi", tarih], analiz]]
@@ -2578,7 +2656,7 @@ function renderCardToCanvas(r) {
   y += sonuc.length * sH;
   if (notlar.length) {
     y += 16; kutu(padX, y, innerW, 30 + notlar.length * 31 + 22);
-    yaz(denm ? "Karışım İçeriği" : "Not", padX + 18, y + 27, MUTED, 600, 18);
+    yaz(denm ? "Karışım İçeriği" : icerik ? "Karışım Reçetesi" : "Not", padX + 18, y + 27, MUTED, 600, 18);
     notlar.forEach((s, i) => yaz(s, padX + 18, y + 58 + i * 31, TXT, 500, 23));
   }
   return canvas;
