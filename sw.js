@@ -1,4 +1,4 @@
-const CACHE = "kinik-bes-pwa-v45";
+const CACHE = "kinik-bes-pwa-v46";
 const ASSETS = ["./panel.html", "./saha.html", "./lab.html", "./manifest-panel.json", "./manifest-saha.json", "./manifest-lab.json", "./icon.png"];
 
 self.addEventListener("install", e => {
