@@ -54,6 +54,19 @@
   .sb-ara { border: 1.5px solid #f0b429; background: rgba(240,180,41,0.14); color: #fff; margin: 3px 0; padding: 11px; }
   .sb-ara.ok { border-color: #3fae85; background: rgba(63,174,133,0.16); }
   .sb-ara .sb-sub { color: #fbd87a; text-align: right; } .sb-ara.ok .sb-sub { color: #a9e5cb; }
+  .sb-uyari { position: sticky; bottom: 0; margin-top: auto; background: var(--navy); padding: 10px 8px; }
+  .sb-uyari:not([hidden]) + .sb-footer { margin-top: 0; }
+  .uy-kutu { border: 1px solid rgba(240,180,41,0.55); border-radius: 9px; background: #21394f; max-height: 46vh; overflow-y: auto; }
+  .uy-bas { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; font-size: 12px; font-weight: 800; color: #fbd87a; position: sticky; top: 0; background: #21394f; }
+  .uy-sat { border-top: 1px solid rgba(255,255,255,0.1); }
+  .uy-sat > button { width: 100%; background: transparent; border: 0; font: inherit; font-size: 12px; line-height: 1.35; font-weight: 600; color: #e6eef5; text-align: left; padding: 8px 10px; cursor: pointer; display: flex; gap: 7px; align-items: flex-start; }
+  .uy-sat > button:hover { background: rgba(255,255,255,0.07); }
+  .uy-sat > button:focus-visible { outline: 2px solid #fbd87a; outline-offset: -2px; }
+  .uy-sat i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f0b429; margin-top: 5px; }
+  .uy-sat.kirmizi i { background: #f87171; }
+  .uy-sat > button span { flex: 1; min-width: 0; } .uy-sat > button em { font-style: normal; color: #8fb3cc; }
+  .uy-ic { padding: 0 10px 10px 24px; font-size: 11.5px; line-height: 1.45; color: #c5d6e4; overflow-wrap: anywhere; }
+  .uy-ic .btn { margin: 6px 4px 0 0; } .uy-ic > div { margin-top: 4px; }
   .sb-diger { margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); padding: 8px 0 12px; }
   .sb-diger summary { cursor: pointer; padding: 7px 19px; font-size: 12px; font-weight: 700; color: #a7c5d8; }
   .gun-akis { display: grid; grid-template-columns: 1fr 1.7fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
@@ -139,6 +152,7 @@
     .sb-nav { flex-direction: row; flex-wrap: wrap; }
     .sb-item { width: auto; }
     .sb-footer { display: none; }
+    .sb-uyari { position: static; }
   }
 
   .chart-wrap { width: 100%; overflow-x: auto; }
@@ -214,13 +228,13 @@
   .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .ug-don { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 12px; color: var(--navy); } .ug-dad { display: flex; align-items: center; gap: 10px; } .ug-dad > div { min-width: 190px; text-align: center; line-height: 1.3; } .ug-dad b { display: block; font-size: 14.5px; } .ug-dad span { font-size: 12px; color: var(--muted); }
   .ug-dsag { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .ug-elle { font-size: 12.5px; color: var(--muted); } .ug-elle input { font: inherit; padding: 5px 7px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: var(--text); } .ug-elle.acik input { border-color: var(--navy); }
-  .ur { container-type: inline-size; } .ur-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; } .ur-top em { display: block; font-style: normal; font-size: 15px; font-weight: 700; color: #475569; } .ur-top em i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
-  .ur-top strong { display: block; font-size: 42px; line-height: 1.15; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; } .ur-top strong.ok { color: var(--green); } .ur-top small { font-size: 15px; font-weight: 600; color: var(--muted); } .ur-top span { display: block; line-height: 1.4; font-size: 13px; color: var(--muted); }
-  .ur-gun { display: flex; gap: 10px; } .ur-gun.sik { gap: 3px; } .ur-g { flex: 1 1 0; min-width: 0; max-width: 150px; text-align: center; border-radius: 10px; padding: 4px 0; cursor: pointer; outline: none; } .ur-g.bos { cursor: default; } .ur-g.ug-sec { background: #f1f5f9; }
-  .ur-g b { display: block; color: var(--navy); font-variant-numeric: tabular-nums; } .ur-g u { display: block; margin: 0 10%; text-decoration: none; } .ur-u, .ur-a { display: flex; flex-direction: column; } .ur-u { justify-content: flex-end; border-bottom: 2px solid #fff; } .ur-u u { background: #b4c5d5; border-radius: 5px 5px 0 0; } .ur-a u { background: #183049; border-radius: 0 0 5px 5px; } .ur-u b, .ur-a b { font-size: 24px; line-height: 30px; font-weight: 800; }
-  .ur-k { height: 38px; display: flex; align-items: center; justify-content: center; margin-top: 8px; } .ur-k s { text-decoration: none; font-size: 19px; font-weight: 800; color: var(--navy); border: 2px solid #183049; border-radius: 99px; padding: 2px 12px; } .ur-k s.ok { color: #fff; background: var(--green); border-color: var(--green); } .ur-k s.nk { width: 9px; height: 9px; padding: 0; background: #183049; } .ur-k s.nk.ok { background: var(--green); } .ur-k q { quotes: none; font-size: 12.5px; color: #64748b; }
-  .ur-t { height: 40px; padding-top: 4px; white-space: nowrap; } .ur-t b { font-size: 14px; } .ur-t span { font-size: 12px; color: var(--muted); } .ur-g.bos .ur-t b { color: #94a3b8; }
-  @container (max-width: 620px) { .ur-top { gap: 8px; } .ur-top strong { font-size: 27px; } .ur-top small { display: block; font-size: 12px; line-height: 1.2; } .ur-top span { font-size: 11.5px; } .ur-gun { gap: 3px; } .ur-u b, .ur-a b { font-size: 17px; } .ur-k s { font-size: 13px; padding: 2px 5px; } .ur-k q { font-size: 0; } .ur-k q::after { content: "–"; font-size: 14px; } .ur-t b { font-size: 11.5px; } }
+  .ur { container-type: inline-size; } .ur-ic { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 30px; } .ur-k p i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; } .ur-k p > span { display: inline-flex; align-items: baseline; gap: 8px; }
+  .ur-k h4 { margin: 0 0 3px; font-size: 12.5px; line-height: 1.4; font-weight: 700; color: var(--navy); } .ur-k h4 span { font-weight: 500; color: var(--muted); }
+  .ur-k p { display: grid; grid-template-columns: 104px 118px minmax(0, 1fr); align-items: baseline; margin: 0; } .ur-k p i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; } .ur-k em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #475569; }
+  .ur-k strong { font-size: 19px; line-height: 1.3; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; } .ur-k small { font-size: 11px; font-weight: 600; color: var(--muted); } .ur-k p > span { font-size: 11.5px; color: var(--muted); }
+  .ur-k svg { display: block; width: 100%; height: auto; margin-top: 5px; } .ur-k [data-ug] { cursor: pointer; outline: none; }
+  @container (max-width: 560px) { .ur-ic { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+  @container (max-width: 440px) { .ur-k p { grid-template-columns: 98px 104px minmax(0, 1fr); } .ur-k strong { font-size: 17px; } .ur-k svg text { font-size: 15px; } }
   .ug-kay { overflow-x: auto; } .ug-kay svg { display: block; width: 100%; min-width: 760px; height: auto; } .ug-kay [data-ug] { cursor: pointer; outline: none; }
   .ug-sec .ug-zemin, .ug-zemin.ug-sec { fill: rgba(24,48,73,.07); } .ug-nok.ug-sec > :last-child { stroke: #111; stroke-width: 2.5; }
   .ug-lej { display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 12px; color: #475569; margin-top: 10px; } .ug-lej i, .ug-cip i, .ug-s i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
@@ -243,10 +257,6 @@
   .panel h3 { margin: 0; font-size: 15px; color: var(--navy); }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
 
-  .alarms { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
-  .alarm { padding: 9px 13px; border-radius: 9px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .alarm-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid #f5d280; }
-  .alarm-bad { background: var(--red-bg); color: var(--red); border: 1px solid #fecdca; }
 
   /* DATA ENTRY 3-CARD GRID (Kantar · Lab · Saha) */
   .src-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
@@ -421,6 +431,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
       <input type="file" id="photoRestoreInp" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="restoreFromPhotoYakit(this.files[0]); this.value='';">
     </nav></details>
 
+    <div class="sb-uyari" id="sbUyari" hidden></div>
     <div class="sb-footer">Arşiv Drive'da Excel + PDF tutulur<br>Yakım kabulü: 300 t/gün</div>
   </aside>
 
@@ -4203,6 +4214,7 @@ function renderAll() {
       <button class="sb-item" onclick="openReport('monthly')"><span>📈 Aylık Rapor</span><span class="sb-sub">${String(rdMo.label).replace(/^(\d{4})-(\d{2}).*$/, "$2.$1")}</span></button>`;
   }
 
+  renderUyarilar(kAll);
   const body = document.getElementById("appBody");
   if (activeView === "giris") renderGiris(body, kAll);
   else renderGenel(body, kAll);
@@ -4525,7 +4537,7 @@ function ugKart() { let k = document.getElementById("ugKart"); if (!k) { k = doc
 function ugKapat() { ugSabit = false; const k = document.getElementById("ugKart"); if (k) k.style.display = "none"; document.querySelectorAll(".ug-sec").forEach(x => x.classList.remove("ug-sec")); }
 function ugAc(el) {
   const h = ugIpucu[el.dataset.ug]; if (!h) return;
-  document.querySelectorAll(".ug-sec").forEach(x => x.classList.remove("ug-sec")); el.classList.add("ug-sec");
+  document.querySelectorAll(".ug-sec").forEach(x => x.classList.remove("ug-sec")); document.querySelectorAll(`[data-ug="${el.dataset.ug}"]`).forEach(x => x.classList.add("ug-sec"));
   ugKoy(h, el.getBoundingClientRect());
 }
 function ugKoy(h, r) {
@@ -4557,45 +4569,55 @@ function ugSaha(g) { // günün reçetesi, tonajla ağırlıklı
 /* --- 1. Santral ritmi: yönetici karnesi. Her satır: dönem toplamı → önceki döneme göre → günler --- */
 const ugGunVeri = (kAll, g) => { const K = (STATE.labKarisim || []).filter(k => karGun(k) === g && k.aid != null), dis = kAll.filter(r => r.cat === "DIS_YAKIT" && r.kantarTarih === g), ic = kAll.filter(r => r.cat === "IC_SAHA" && r.kantarTarih === g), s = ugSaha(g), ton = q => q.reduce((a, r) => a + r.netTon, 0);
   return { g, dis, ic, s, K, disT: ton(dis), icT: ton(ic), aid: K.length ? karOrtal(K, x => x.aid) : null, nem: K.length ? karOrtal(K, x => x.nem) : null, lg: (STATE.labGelen || []).filter(l => l.analizTar === g), ld: (STATE.labDeneme || []).filter(l => l.analizTar === g), var: dis.length + ic.length > 0 || s.ton > 0 }; };
-// Yalnız üç şey: gelen (yukarı), karıştırılan (aşağı) ve o karışımın kalorisi. İki çubuk aynı ölçektedir.
+// Dönem ortalaması, o gün karıştırılan tonla ağırlıklıdır; ritim ve karışım grafiklerindeki kesik çizgi budur. Tonajı olmayan gün hesaba girmez; hiçbirinde yoksa düz ortalama alınır ve yazılır.
+const ugAgr = (V, f) => { const D = V.filter(v => f(v) != null), T = D.filter(v => v.s.ton > 0), t = T.reduce((a, v) => a + v.s.ton, 0); return !D.length ? null : t ? { o: T.reduce((a, v) => a + f(v) * v.s.ton, 0) / t, n: T.length, t, agr: true } : { o: ortAl(D, f), n: D.length }; };
+// İki küçük grafik, aynı günler: gelen ile karıştırılan (yan yana çubuk, aynı ölçek), nem ile kalori. İkincide her çift aynı karışım no'nun numunesidir
 function ugRitim(kAll, gunler) {
-  const n = gunler.length, V = gunler.map(g => ugGunVeri(kAll, g)), top = f => V.reduce((a, v) => a + f(v), 0), sik = n > 14;
-  const gel = top(v => v.disT), kar = top(v => v.s.ton), Kh = noGrup(V.flatMap(v => v.K)), ort = Kh.length ? ortAl(Kh, g => ortAl(g, x => x.aid)) : null;
-  if (!gel && !kar && ort == null) return '<div class="empty">Bu dönemde veri yok</div>';
-  const enG = Math.max(1, ...V.map(v => v.disT)), enK = Math.max(1, ...V.map(v => v.s.ton)), olc = 250 / (enG + enK), ad = sik ? Math.ceil(n / 8) : 1;
-  const kutu = (r, a, b, c, d, k = "") => `<div><em>${r ? `<i style="background:${r}"></i>` : ""}${a}</em><strong class="${k}">${b}<small> ${c}</small></strong><span>${d}</span></div>`;
-  // Üstteki rakamlar günlük ortalamadır: yalnız verisi girilmiş güne bölünür (haftanın 2. günüyse 2'ye). Kaydı olup tonajı sıfır olan gün sayılır.
-  const kG = new Set(kAll.map(r => r.kantarTarih)), sG = new Set((STATE.saha || []).map(s => s.tarih)), gG = gunler.filter(g => kG.has(g)).length, gK = gunler.filter(g => sG.has(g)).length, kol = V.filter(v => v.aid != null).length, bir = n > 1 ? "ton/gün" : "ton";
-  const alt = (g, adet, ad, ton) => !g ? "veri yok" : n > 1 ? `${g} günün ortalaması<br>toplam ${fmtTR(ton)} ton, ${adet} ${ad}` : `${adet} ${ad}`;
-  const gun = (v, i) => {
-    const bas = `${fmtDateTR(v.g)} ${ugGun(v.g)}`, on = v.aid != null && v.aid >= UG_HEDEF, T = ugSirala(ugTopla(v.dis, r => ugAd(r.malzeme), r => r.netTon));
-    const bos = !v.disT && !v.s.ton && v.aid == null;
-    const id = bos ? "" : ugIpucuYaz("r" + i, bas, "", [ugSatir("<b>Gelen</b>", `${fmtTR(v.disT, 1)} t · ${v.dis.length} araç`), ...T.slice(0, 6).map(([m, o]) => ugSatir(escHtml(m), `${fmtTR(o.v, 1)} t`)), ...(T.length > 6 ? [ugSatir(`${T.length - 6} malzeme daha`, `${fmtTR(T.slice(6).reduce((a, x) => a + x[1].v, 0), 1)} t`)] : []), ugSatir("<b>Karıştırılan</b>", `${fmtTR(v.s.ton, 1)} t · ${v.s.parti} parti`), ...v.s.sirali.map(([m, q]) => ugSatir(ugAd(m), `%${ugYuzde(q)}`)), ugSatir("<b>Kalorisi</b>", v.aid != null ? `${isilYaz(v.aid)} kcal/kg` : "ölçülmedi"), v.nem != null ? ugSatir("Toplam nem", `%${fmtTR(v.nem, 1)}`) : ""]);
-    return `<div class="ur-g ${bos ? "bos" : ""}" ${bos ? "" : ugKutu(id, `${bas}: gelen ${fmtTR(v.disT)} ton, karıştırılan ${fmtTR(v.s.ton)} ton, kalorisi ${v.aid != null ? isilYaz(v.aid) : "ölçülmedi"}`)}>
-      <div class="ur-u" style="height:${(enG * olc + 30).toFixed(0)}px">${v.disT ? `<b>${sik ? "" : fmtTR(v.disT)}</b><u style="height:${Math.max(2, v.disT * olc).toFixed(1)}px"></u>` : ""}</div>
-      <div class="ur-a" style="height:${(enK * olc + 30).toFixed(0)}px">${v.s.ton ? `<u style="height:${Math.max(2, v.s.ton * olc).toFixed(1)}px"></u><b>${sik ? "" : fmtTR(v.s.ton)}</b>` : ""}</div>
-      <div class="ur-k">${v.aid != null ? `<s class="${on ? "ok" : ""} ${sik ? "nk" : ""}">${sik ? "" : isilYaz(v.aid)}</s>` : v.s.ton && !sik ? "<q>ölçülmedi</q>" : ""}</div>
-      <div class="ur-t">${i % ad === 0 ? `<b>${v.g.slice(8)}.${v.g.slice(5, 7)}</b>${sik ? "" : `<span>${ugGun(v.g)}</span>`}` : ""}</div></div>`; };
-  return `<div class="ur"><div class="ur-top">${kutu("#b4c5d5", "Gelen", gG ? fmtTR(gel / gG) : "–", bir, alt(gG, top(v => v.dis.length), "araç", gel))}${kutu("#183049", "Karıştırılan", gK ? fmtTR(kar / gK) : "–", bir, alt(gK, top(v => v.s.parti), "parti", kar))}${kutu("", "Kalorisi", ort != null ? isilYaz(ort) : "–", "kcal/kg", [ort == null ? "ölçülmedi" : n > 1 ? `${kol} günün ortalaması` : "", `hedef ${UG_HEDEF}`].filter(Boolean).join("<br>"), ort != null && ort >= UG_HEDEF ? "ok" : "")}</div><div class="ur-gun ${sik ? "sik" : ""}">${V.map(gun).join("")}</div></div>`;
+  const n = gunler.length, V = gunler.map(g => ugGunVeri(kAll, g)), top = f => V.reduce((a, v) => a + f(v), 0), gel = top(v => v.disT), kar = top(v => v.s.ton);
+  if (!gel && !kar && !V.some(v => v.aid != null)) return '<div class="empty">Bu dönemde veri yok</div>';
+  const A = ugAgr(V, v => v.aid), N = ugAgr(V, v => v.nem);
+  // Gelen ve karıştırılan günlük ortalamadır: yalnız verisi girilmiş güne bölünür. Kaydı olup tonajı sıfır olan gün sayılır.
+  const kG = new Set(kAll.map(r => r.kantarTarih)), sG = new Set((STATE.saha || []).map(s => s.tarih)), gG = gunler.filter(g => kG.has(g)).length, gK = gunler.filter(g => sG.has(g)).length, bir = n > 1 ? "ton/gün" : "ton";
+  const alt = (g, adet, ad, ton) => !g ? "veri yok" : n > 1 ? `toplam ${fmtTR(ton)} ton, ${adet} ${ad}` : `${adet} ${ad}`;
+  const G = 502, U = 15, B = 102, H = 118, gw = G / n, dar = document.documentElement.clientWidth < 520, tar = Math.ceil(n / (dar ? 8 : 14)), tMx = Math.max(1, ...V.map(v => Math.max(v.disT, v.s.ton)));
+  const ids = V.map((v, i) => { if (!v.disT && !v.s.ton && v.aid == null) return "";
+    const T = ugSirala(ugTopla(v.dis, r => ugAd(r.malzeme), r => r.netTon));
+    return ugIpucuYaz("r" + i, `${fmtDateTR(v.g)} ${ugGun(v.g)}`, "", [ugSatir("<b>Gelen</b>", `${fmtTR(v.disT, 1)} t · ${v.dis.length} araç`), ...T.slice(0, 6).map(([m, o]) => ugSatir(escHtml(m), `${fmtTR(o.v, 1)} t`)), ...(T.length > 6 ? [ugSatir(`${T.length - 6} malzeme daha`, `${fmtTR(T.slice(6).reduce((a, x) => a + x[1].v, 0), 1)} t`)] : []), ugSatir("<b>Karıştırılan</b>", `${fmtTR(v.s.ton, 1)} t · ${v.s.parti} parti`), ...v.s.sirali.map(([m, q]) => ugSatir(ugAd(m), `%${ugYuzde(q)}`)), ugSatir("<b>Kalorisi</b>", v.aid != null ? `${isilYaz(v.aid)} kcal/kg` : "ölçülmedi"), ugSatir("<b>Toplam nem</b>", v.nem != null ? `%${fmtTR(v.nem, 1)}` : "ölçülmedi")]); });
+  const etiket = (x, y, t, r) => `<text x="${Math.max(14, Math.min(G - 14, x)).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${r}" stroke="#fff" stroke-width="3" paint-order="stroke">${t}</text>`;
+  const cerceve = (baslik, ic, ilk) => `<svg viewBox="0 0 ${G} ${H}" role="group" aria-label="${baslik}">${V.map((v, i) => ids[i] ? `<rect ${ilk ? ugKutu(ids[i], `${fmtDateTR(v.g)}: gelen ${fmtTR(v.disT)} ton, karıştırılan ${fmtTR(v.s.ton)} ton, kalori ${v.aid != null ? isilYaz(v.aid) : "ölçülmedi"}, nem ${v.nem != null ? fmtTR(v.nem, 1) : "ölçülmedi"}`) : `data-ug="${ids[i]}"`} class="ug-zemin" x="${(i * gw).toFixed(1)}" y="0" width="${gw.toFixed(1)}" height="${H}" fill="transparent"/>` : "").join("")}<g pointer-events="none"><line x1="0" x2="${G}" y1="${B}" y2="${B}" stroke="#dbe3ec"/>${ic}${V.map((v, i) => i % tar ? "" : `<text x="${Math.max(13, Math.min(G - 13, (i + .5) * gw)).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="${ids[i] ? "#475569" : "#94a3b8"}">${v.g.slice(8)}.${v.g.slice(5, 7)}</text>`).join("")}</g></svg>`;
+  const cg = Math.min(24, gw * .4), yaz = gw >= (dar ? 80 : 48), GR = "#8fa9c0";
+  const cubuk = V.map((v, i) => [[v.disT, GR, -1], [v.s.ton, "#183049", 1]].map(([t, r, y]) => { if (!t) return ""; const h = Math.max(1.5, t / tMx * (B - U)), m = (i + .5) * gw, x = y < 0 ? m - cg - .5 : m + .5;
+    return `<rect x="${x.toFixed(1)}" y="${(B - h).toFixed(1)}" width="${cg.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(2, cg / 4).toFixed(1)}" fill="${r}"/>${yaz ? etiket(x + cg / 2, B - h - 4, fmtTR(t), y < 0 ? "#4b6882" : r) : ""}`; }).join("")).join("");
+  // Nem üstte, kalori altta (haftalık raporla aynı). Aynı gün birden çok reçete varsa her karışım no kendi çiftini alır
+  const P = V.flatMap((v, i) => { const L = noGrup(v.K.filter(k => k.nem != null)); return L.map((k, j) => ({ x: (i + (j + 1) / (L.length + 1)) * gw, aid: ortAl(k, x => x.aid), nem: ortAl(k, x => x.nem) })); });
+  const bant = (f, u, a, pay, ek = []) => { const T = [...P.map(f), ...ek], mn = Math.min(...T) - pay, mx = Math.max(...T) + pay; return v => a - (v - mn) / (mx - mn) * (a - u); };
+  const yN = bant(p => p.nem, 15, 43, .5), yK = bant(p => p.aid, 66, 96, 25, A ? [A.o] : []), KR = "#183049", NR = "#b42318", rk = p => P.length > 1 && p.aid >= A.o ? "#0f624b" : KR, nr = P.length <= 14 ? 3.6 : 2.4, ara = dar ? 54 : 36; // sığmayan sayı yazılmaz, günün kartında okunur
+  let sonX = -99; const etk = P.filter(p => p.x - sonX >= ara && (sonX = p.x));
+  const yol = (y, r) => `<polyline points="${P.map(p => `${p.x.toFixed(1)},${y(p).toFixed(1)}`).join(" ")}" fill="none" stroke="${r}" stroke-width="1.6" stroke-linejoin="round" opacity=".75"/>`;
+  const cift = !P.length ? `<text x="${G / 2}" y="58" text-anchor="middle" font-size="11" fill="#64748b">ölçülmedi</text>`
+    : `<line x1="0" x2="${G}" y1="${yK(A.o).toFixed(1)}" y2="${yK(A.o).toFixed(1)}" stroke="#0f624b" stroke-width="1.2" stroke-dasharray="4 3"/>${P.map(p => `<line x1="${p.x.toFixed(1)}" x2="${p.x.toFixed(1)}" y1="${yN(p.nem).toFixed(1)}" y2="${yK(p.aid).toFixed(1)}" stroke="#94a3b8" stroke-width="1"/>`).join("")}${yol(p => yN(p.nem), NR)}${yol(p => yK(p.aid), KR)}${P.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${yN(p.nem).toFixed(1)}" r="${nr}" fill="${NR}" stroke="#fff"/><circle cx="${p.x.toFixed(1)}" cy="${yK(p.aid).toFixed(1)}" r="${nr}" fill="${rk(p)}" stroke="#fff"/>`).join("")}${etk.map(p => etiket(p.x, yN(p.nem) - 6, `%${fmtTR(p.nem, 1)}`, NR) + etiket(p.x, yK(p.aid) - 6, isilYaz(p.aid), rk(p))).join("")}`;
+  const satir = (r, a, b, c, d = "") => `<p><em><i style="background:${r}"></i>${a}</em><strong>${b}${c ? `<small> ${c}</small>` : ""}</strong><span>${d}</span></p>`;
+  const agrBas = !A ? "Karıştırılan yakıt <span>· bu dönemde analiz yok</span>" : n === 1 ? "Karıştırılan yakıtın analizi" : A.agr ? `Karıştırılan yakıtın ağırlıklı ortalaması <span>· analizi olan ${A.n} gün, ${fmtTR(A.t)} ton</span>` : `Karıştırılan yakıtın düz ortalaması <span>· ${A.n} gün, tonaj girilmemiş</span>`;
+  return `<div class="ur"><div class="ur-ic"><div class="ur-k"><h4>${n > 1 ? "Günlük ortalama" : "Günün toplamı"}</h4>${satir(GR, "Gelen", gG ? fmtTR(gel / gG) : "–", bir, alt(gG, top(v => v.dis.length), "araç", gel))}${satir("#183049", "Karıştırılan", gK ? fmtTR(kar / gK) : "–", bir, alt(gK, top(v => v.s.parti), "parti", kar))}${cerceve("Gelen ve karıştırılan, ton", cubuk, true)}</div><div class="ur-k"><h4>${agrBas}</h4>${satir(NR, "Nem", N ? fmtTR(N.o, 1) : "–", N ? "%" : "")}${satir(KR, "Kalori", A ? isilYaz(A.o) : "–", "kcal/kg")}${cerceve("Karışımın nemi ve kalorisi, kesik çizgi dönem ortalaması", cift)}</div></div></div>`;
 }
 /* --- 2. Karışım: üstte sonuç, altta sebep (aynı gün sütunu) --- */
 function ugKarisim(gunler) {
   const W = 1080, L = 70, R = 96, n = gunler.length, w = Math.min(150, (W - L - R) / n), dar = w < 23, orta = !dar && w < 50, U = 26, UH = 170, NY = U + UH + 20, RY = NY + 14, RH = 170, H = RY + RH + 38, gor = new Set();
   const V = gunler.map(g => { const K = (STATE.labKarisim || []).filter(k => karGun(k) === g && k.aid != null); return { g, s: ugSaha(g), K, aid: K.length ? karOrtal(K, x => x.aid) : null, nem: K.length ? karOrtal(K, x => x.nem) : null }; });
-  const D = V.map((v, i) => ({ ...v, i })).filter(v => v.aid != null), a = D.map(v => v.aid), mn = Math.floor((Math.min(UG_HEDEF, ...a) - 50) / 100) * 100, mx = Math.ceil((Math.max(UG_HEDEF, ...a) + 50) / 100) * 100;
+  const D = V.map((v, i) => ({ ...v, i })).filter(v => v.aid != null), O = ugAgr(V, v => v.aid), ort = O ? O.o : null, a = D.length ? D.map(v => v.aid) : [UG_HEDEF], mn = Math.floor((Math.min(...a) - 50) / 100) * 100, mx = Math.ceil((Math.max(...a) + 50) / 100) * 100, iyi = x => D.length > 1 && x >= ort;
   const y = v => U + (mx - v) / (mx - mn) * UH, X = i => L + (i + .5) * w; let s = "", ust = "";
   const adim = mx - mn > 700 ? 200 : 100; for (let v = mn; v <= mx; v += adim) s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#edf1f5"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`;
   s += `<text x="0" y="13" font-size="12.5" font-weight="700" fill="#183049">Sonuç: alt ısıl (kcal/kg)</text>`;
   V.forEach((v, i) => { // reçete çubuğu
-    if (!v.s.ton) return; const x = X(i) - w * .4, g = w * .8; let yy = RY + RH, r = "";
+    if (!v.s.ton) return; const g = Math.min(46, w * .8), x = X(i) - g / 2; let yy = RY + RH, r = "";
     v.s.sirali.forEach(([m, p]) => { const h = p / 100 * RH, ad = ugGrup(m); yy -= h; gor.add(ad); r += `<rect x="${x}" y="${yy}" width="${g}" height="${Math.max(0, h - .8)}" fill="${ugRenk(ad)}"/>${!dar && p >= 9 ? `<text x="${X(i)}" y="${yy + h / 2 + 4}" text-anchor="middle" font-size="${orta ? 10 : 11.5}" font-weight="700" fill="#fff">${Math.round(p)}</text>` : ""}`; });
     s += r;
     const once = V.slice(0, i).reverse().find(q => q.s.ton);
     if (once && receteFarki(once.s.h, v.s.h).length) s += `<line x1="${L + i * w}" x2="${L + i * w}" y1="${U}" y2="${RY + RH}" stroke="#b7791f" stroke-width="1.5" stroke-dasharray="4 4"/>${w > 22 || n < 45 ? `<text x="${L + i * w - 5}" y="${U + 10}" text-anchor="end" font-size="11.5" font-weight="700" fill="#8a5a10">reçete değişti</text>` : ""}`;
   });
-  const yH = y(UG_HEDEF); s += `<line x1="${L}" x2="${W - R}" y1="${yH}" y2="${yH}" stroke="#0f624b" stroke-width="1.6" stroke-dasharray="6 4"/><text x="${W - R + 8}" y="${yH + 4}" font-size="12" font-weight="700" fill="#0f624b">Hedef ${UG_HEDEF}</text>`;
+  if (ort != null) { const yH = y(ort); s += `<line x1="${L}" x2="${W - R}" y1="${yH}" y2="${yH}" stroke="#0f624b" stroke-width="1.6" stroke-dasharray="6 4"/><text x="${W - R + 8}" y="${yH + 4}" font-size="12" font-weight="700" fill="#0f624b">Ort. ${isilYaz(ort)}</text>`; }
   s += `<polyline points="${D.map(v => `${X(v.i)},${y(v.aid)}`).join(" ")}" fill="none" stroke="#183049" stroke-width="1.6" opacity=".5"/>`;
-  D.forEach(v => { const on = v.aid >= UG_HEDEF, Y = y(v.aid), alt = D.some(q => Math.abs(q.i - v.i) <= 2 && q.i !== v.i && q.aid > v.aid + 60) && !D.some(q => Math.abs(q.i - v.i) <= 2 && q.aid < v.aid - 60);
+  D.forEach(v => { const on = iyi(v.aid), Y = y(v.aid), alt = D.some(q => Math.abs(q.i - v.i) <= 2 && q.i !== v.i && q.aid > v.aid + 60) && !D.some(q => Math.abs(q.i - v.i) <= 2 && q.aid < v.aid - 60);
     s += `<circle cx="${X(v.i)}" cy="${Y}" r="${dar ? 4 : 6}" fill="${on ? "#0f624b" : "#183049"}" stroke="#fff" stroke-width="2"/>${dar ? "" : `<text x="${X(v.i)}" y="${alt ? Y + 21 : Y - 11}" text-anchor="middle" font-size="${orta ? 10.5 : 12.5}" font-weight="800" fill="${on ? "#0f624b" : "#183049"}" stroke="#fff" stroke-width="3.5" paint-order="stroke">${isilYaz(v.aid)}</text><text x="${X(v.i)}" y="${NY}" text-anchor="middle" font-size="${orta ? 9.5 : 11.5}" fill="#475569">${orta ? "" : "%"}${fmtTR(v.nem, 1)}</text>`}`; });
   if (!dar) s += `<text x="${L - 8}" y="${NY}" text-anchor="end" font-size="11" fill="#64748b">${orta ? "Nem %" : "Nem"}</text>`;
   s += `<text x="${L - 8}" y="${RY + 10}" text-anchor="end" font-size="11" fill="#64748b">%100</text><text x="${L - 8}" y="${RY + RH}" text-anchor="end" font-size="11" fill="#64748b">%0</text><text x="${W - R + 8}" y="${RY + RH / 2 - 3}" font-size="12.5" font-weight="700" fill="#183049">Sebep:</text><text x="${W - R + 8}" y="${RY + RH / 2 + 13}" font-size="12.5" font-weight="700" fill="#183049">reçete</text>`;
@@ -4603,7 +4625,7 @@ function ugKarisim(gunler) {
   V.forEach((v, i) => {
     if (i % ad === 0) s += `<text x="${X(i)}" y="${H - 18}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#183049">${gy(v)}</text><text x="${X(i)}" y="${H - 5}" text-anchor="middle" font-size="10.5" fill="#64748b">${ugGun(v.g)}</text>`;
     if (!v.s.ton && v.aid == null) return;
-    const id = ugIpucuYaz("m" + i, v.aid != null ? `${isilYaz(v.aid)} kcal/kg` : "Karışım analizi yok", `${fmtDateTR(v.g)} ${ugGun(v.g)}${v.nem != null ? ` · nem %${fmtTR(v.nem, 1)}` : ""}`, [v.aid != null ? ugSatir("Hedefe göre", `${v.aid >= UG_HEDEF ? "+" : "−"}${isilYaz(Math.abs(v.aid - UG_HEDEF))}`) : "", v.s.ton ? ugSatir("Karıştırılan", `${fmtTR(v.s.ton)} t · ${v.s.parti} parti`) : "", ...v.s.sirali.map(([m, p]) => ugSatir(ugAd(m), `%${ugYuzde(p)}`, ugRenk(ugGrup(m))))], v.K.map(k => k.no).filter((x, j, A) => x && A.indexOf(x) === j).join(", "));
+    const id = ugIpucuYaz("m" + i, v.aid != null ? `${isilYaz(v.aid)} kcal/kg` : "Karışım analizi yok", `${fmtDateTR(v.g)} ${ugGun(v.g)}${v.nem != null ? ` · nem %${fmtTR(v.nem, 1)}` : ""}`, [v.aid != null && D.length > 1 ? ugSatir("Dönem ortalamasına göre", `${v.aid >= ort ? "+" : "−"}${isilYaz(Math.abs(v.aid - ort))}`) : "", v.s.ton ? ugSatir("Karıştırılan", `${fmtTR(v.s.ton)} t · ${v.s.parti} parti`) : "", ...v.s.sirali.map(([m, p]) => ugSatir(ugAd(m), `%${ugYuzde(p)}`, ugRenk(ugGrup(m))))], v.K.map(k => k.no).filter((x, j, A) => x && A.indexOf(x) === j).join(", "));
     ust += `<rect ${ugKutu(id, `${fmtDateTR(v.g)} karışım`)} class="ug-zemin" x="${L + i * w}" y="${U}" width="${w}" height="${RY + RH - U}" fill="transparent"/>`;
   });
   return `<div class="ug-kay"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Karışım sonucu ve reçete">${s}${ust}</svg></div>${ugLejant([...gor])}`;
@@ -4784,21 +4806,46 @@ function ucGrafikHtml(kAll) {
   const g = ugAralik(kAll); if (!g.length) return ""; window._ugGunler = g; ugIpucu = {}; setTimeout(uaKur, 0);
   const bas = (h, a) => `<div class="panel-head"><div><h3>${h}</h3><div style="font-size:12px; color:var(--muted); margin-top:2px;">${a}</div></div></div>`;
   return `${ugDonemHtml(kAll, g)}
-    <div class="panel" id="ugRitim">${bas("Santral ritmi", "Rakamlar seçili dönemin günlük ortalaması. Sütunda üstte gelen, altta karıştırılan, dipte kalorisi.")}${ugRitim(kAll, g)}</div>
-    <div class="panel" id="ugKarisim">${bas("Karışım: reçete ve sonucu", "Üstte ölçülen alt ısıl, altta aynı gün karıştırılan reçete.")}${ugKarisim(g)}</div>
+    <div class="panel" id="ugRitim">${bas("Santral ritmi", "Ağırlıklı ortalama: çok karıştırılan gün sonucu daha çok etkiler. Dikey çizgi aynı karışımın nemini ve kalorisini bağlar, kesik çizgi ortalamadır.")}${ugRitim(kAll, g)}</div>
+    <div class="panel" id="ugKarisim">${bas("Karışım: reçete ve sonucu", "Üstte ölçülen alt ısıl, altta aynı gün karıştırılan reçete. Kesik çizgi: seçili dönemin tonajla ağırlıklı ortalaması; üstündeki günler yeşil.")}${ugKarisim(g)}</div>
     <div class="panel" id="ugAnalizPanel">${bas("Bütün analizler", "Her nokta bir analiz: yatayda nem, dikeyde alt ısıl.")}<div id="ugAnaliz"><div class="ua-ust" id="uaUst"></div><div class="ua-oz" id="uaOzet"></div><div class="ua-g"><div class="ua-sol" id="uaSol" role="toolbar" aria-label="Çizim araçları"></div><div class="ua-kutu" id="uaKutu"><div id="uaCizim"></div></div></div><div class="ua-alt"><span>● gelen</span><span>■ karışım</span><span>◆ deneme</span><span id="uaIpucu"></span></div><div id="uaKarsi"></div></div></div>`;
 }
 
-function renderGenel(body, kAll) {
-  const kt = yazimListesi(kAll), stock = computeStockTable(), alarms = [];
-  if (kt.length) alarms.push(["warn", `Kantarda ${kt.length} tanınmayan yazım var; Veri Girişi ekranından düzeltin.`, "giris"]);
-  const labIssues = computeLabKantarDiscrepancies(false);
-  if (labIssues.length) alarms.push(["warn", `Lab–Kantar eşleşmesinde ${labIssues.length} uyuşmazlık var (sadece panelde görünür, rapora yazılmaz).`, "giris"]);
+/* Panelin bütün uyarıları sol menünün altındaki kutuda toplanır; ana ekranda uyarı şeridi çıkmaz */
+const uyAcik = new Set();
+function uyariListesi(kAll) {
+  const L = [], git = (ad, id) => `<button type="button" class="btn btn-sec btn-sm" onclick="uyariGit('${id}')">${ad}</button>`;
+  const fis = fisBosluk(STATE.kantarRaw);
+  if (fis.length) L.push({ k: "fis", kirmizi: 1, ad: "Kantar dosyası eksik görünüyor", ic: `Olmayan fişler: ${escHtml(fis.slice(0, 6).join(", "))}. Bu günlerin dosyasını Tunaylar'dan isteyin.` });
+  const U = [...new Set((STATE.saha || []).map(s => s.tarih))].sort().slice(-7).flatMap(noUyariDetay);
+  if (U.length) L.push({ k: "no", ad: "Saha ve lab birbirini tutmuyor", n: U.length, ic: U.map(noUyariSatirHtml).join("") + `<div>${U.some(u => u.fix) ? "Doğru olanı seç; yanlış kaydın numarası panelde düzeltilir." : "Sorun, yanlış olanı telefonda Düz. ile düzeltip yeniden gönderin."}</div>` });
+  const kt = yazimListesi(kAll);
+  if (kt.length) L.push({ k: "yazim", ad: "Kantarda tanınmayan yazım", n: kt.length, ic: `${escHtml(kt.slice(0, 4).map(x => x.ham).join(", "))}${kt.length > 4 ? "…" : ""}<br>${git("Düzelt", "pnlYazim")}` });
+  const lk = computeLabKantarDiscrepancies(false);
+  if (lk.length) L.push({ k: "labkantar", ad: "Lab–Kantar uyuşmazlığı", n: lk.length, ic: `${lk.slice(0, 3).map(x => `<div>#${escHtml(x.fisNo)}: ${escHtml(x.badge)}</div>`).join("")}<div>Yalnız panelde görünür, rapora yazılmaz.</div>${git("Aç", "pnlLabKantar")}` });
+  const ars = arsivEksik();
+  if (ars.length) L.push({ k: "arsiv", ad: "Excel arşivi bekliyor", n: ars.length, ic: `Raporu açıp Çıktı Al'a basın, dosyaları Drive'da Gunluk klasörüne koyun.<br>${ars.map(g => `<button type="button" class="btn btn-sec btn-sm" onclick="openReport('daily','${g}')">${fmtDateTR(g).slice(0, 5)}</button>`).join("")}` });
+  stokKontrolleri(stokDefteri()).filter(x => x[0] === "HATA" || x[0] === "UYARI").forEach(x => L.push({ k: "stok:" + x[1], kirmizi: x[0] === "HATA", ad: escHtml(x[1]), ic: escHtml(x[2]) }));
+  return L.sort((a, b) => (b.kirmizi ? 1 : 0) - (a.kirmizi ? 1 : 0));
+}
+function renderUyarilar(kAll) {
+  const el = document.getElementById("sbUyari"), L = (STATE.kantarRaw || []).length || (STATE.saha || []).length ? uyariListesi(kAll) : [];
+  const kay = el.querySelector(".uy-kutu")?.scrollTop || 0;
+  el.hidden = !L.length;
+  el.innerHTML = L.length ? `<div class="uy-kutu"><div class="uy-bas"><span>⚠ Uyarılar</span><span class="badge-dot">${L.length}</span></div>${L.map(u => { const a = uyAcik.has(u.k);
+    return `<div class="uy-sat ${u.kirmizi ? "kirmizi" : ""}"><button type="button" aria-expanded="${a}" data-k="${escHtml(u.k)}" onclick="uyariAc(this.dataset.k)"><i></i><span>${u.ad}${u.n ? ` (${u.n})` : ""}</span><em>${a ? "▾" : "▸"}</em></button>${a ? `<div class="uy-ic">${u.ic}</div>` : ""}</div>`; }).join("")}</div>` : "";
+  if (L.length) el.firstElementChild.scrollTop = kay;
+}
+function uyariAc(k) {
+  uyAcik.has(k) ? uyAcik.delete(k) : uyAcik.add(k); renderUyarilar(getProcessedKantar());
+  const b = [...document.querySelectorAll("#sbUyari [data-k]")].find(x => x.dataset.k === k); if (b) { b.focus({ preventScroll: true }); b.parentElement.scrollIntoView({ block: "nearest" }); }
+}
+function uyariGit(id) { setView("giris"); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }
 
+function renderGenel(body, kAll) {
+  const stock = computeStockTable();
   body.innerHTML = `${gunAkisHtml()}
     ${ucGrafikHtml(kAll)}
-
-    ${alarms.length ? `<div class="alarms">${alarms.map(([c,t,v])=>`<div class="alarm alarm-${c}"><span>${t}</span>${v!=='genel'?`<button class="btn btn-sec btn-sm" onclick="setView('${v}')">Git</button>`:''}</div>`).join("")}</div>` : ""}
 
     ${buildWeeklyCalendarHtml(kAll)}
 
@@ -4812,7 +4859,6 @@ function renderGenel(body, kAll) {
       </div>
       <div class="table-wrap">${stokTabloHtml(stock.tRows)}</div>
       <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">Son sayımdan beri uzay çatıya çekilen kırılmış: <b>${fmtTR(stock.defter.izKirilan, 0)} t</b></div>
-      ${(() => { const u = stokKontrolleri(stokDefteri()).filter(x => x[0] === "HATA" || x[0] === "UYARI"); return u.length ? `<div style="margin-top:10px; padding:8px 11px; border:1px solid #fcd34d; border-radius:8px; background:#fffbeb; font-size:11.8px; color:#92400e;">${u.map(x => `⚠ <b>${escHtml(x[1])}:</b> ${escHtml(x[2])}`).join("<br>")}</div>` : ""; })()}
     </div>`;
 }
 
@@ -4826,13 +4872,9 @@ function renderGiris(body, kAll) {
   const defWkRange = getFriPeriodRange(defWkEnd);
   const defMo = (window._moTargetMonth && /^\d{4}-\d{2}$/.test(window._moTargetMonth)) ? window._moTargetMonth : prevD.slice(0, 7);
   const labCnt = (STATE.labGelen || []).length + (STATE.labKarisim || []).length + (STATE.labDeneme || []).length;
-  const arsEksik = arsivEksik(), fisEksik = fisBosluk(STATE.kantarRaw);
   body.innerHTML = `
     ${["kantar", "saha", "lab"].map(k => kaynakHatasi(k, defDate)).join("")}
     <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
-      ${fisEksik.length ? `<div style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#991b1b;"><b>⚠ Kantar dosyası eksik görünüyor.</b> Olmayan fişler: ${escHtml(fisEksik.slice(0, 6).join(", "))}. Bu günlerin dosyasını Tunaylar'dan isteyin.</div>` : ""}
-      ${(() => { const U = [...new Set((STATE.saha || []).map(s => s.tarih))].sort().slice(-7).flatMap(noUyariDetay); return U.length ? `<div style="background:#fff7ed; border:1.5px solid #fb923c; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#9a3412;"><b>⚠ Saha ve lab birbirini tutmuyor</b>${U.map(noUyariSatirHtml).join("")}${U.some(u => u.fix) ? `<div style="margin-top:4px;font-size:11.5px;opacity:0.88;">Hangisinin doğru olduğunu yukarıdan seçebilirsin; yanlış kaydın numarası panelde düzeltilir.</div>` : `<div style="margin-top:4px;">Sorun, yanlış olanı telefonda Düz. ile düzeltip yeniden gönderin.</div>`}</div>` : ""; })()}
-      ${arsEksik.length ? `<div style="background:#fff7ed; border:1.5px solid #fb923c; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#9a3412;"><b>⚠ Excel arşivi bekliyor:</b> ${arsEksik.map(g => `<button class="btn btn-warn btn-sm" style="margin:2px 3px;" onclick="openReport('daily','${g}')">${fmtDateTR(g)}</button>`).join("")}<div style="margin-top:3px;">Raporu açıp <b>Çıktı Al</b>'a basın, dosyaları Drive'da Gunluk klasörüne koyun.</div></div>` : ""}
       <div style="background:linear-gradient(135deg,#f0fdf4 0%,#eaf6ef 100%); border:1.5px solid #86c9a5; border-radius:12px; padding:15px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div style="flex:1; min-width:260px;">
           <div style="font-size:16px; font-weight:800; color:#14532d; margin-bottom:3px;">Günlük Rapor Hazırla</div>
@@ -4891,7 +4933,7 @@ function renderGiris(body, kAll) {
     </div>
 
     ${kt.length ? `
-    <div class="panel" style="border-color:#f5d280;">
+    <div class="panel" id="pnlYazim" style="border-color:#f5d280;">
       <h3>Kantar Yazım Kontrolü (${kt.length}) <span style="font-size:11.5px; font-weight:600; color:var(--muted);">(Tonaj sayıldı; adı düzeltince bir daha sorulmaz)</span></h3>
       <div class="table-wrap"><table class="wrap-tbl">
         <thead><tr><th>Kantarda yazan</th><th>Tür</th><th class="num">Fiş</th><th class="num">Ton</th><th>Doğru ad</th><th></th></tr></thead>
@@ -4919,7 +4961,7 @@ function renderGiris(body, kAll) {
       const dismissedCnt = Object.keys(STATE.dismissedLabMismatch || {}).length;
       if (!labIssues.length && !dismissedCnt) return "";
       return `
-      <div class="panel" style="border-color:#f5d280;">
+      <div class="panel" id="pnlLabKantar" style="border-color:#f5d280;">
         <div class="panel-head">
           <h3 style="margin:0;">Lab–Kantar Uyuşmazlıkları <span style="font-size:11.5px; font-weight:600; color:var(--muted);">(Sadece panelde görünür · rapora yazılmaz)</span></h3>
           ${dismissedCnt ? `<button class="btn btn-sec btn-sm" onclick="restoreDismissedLabMismatches()">Kapatılanları Göster (${dismissedCnt})</button>` : ""}
