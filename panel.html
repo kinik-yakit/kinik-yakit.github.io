@@ -69,12 +69,9 @@
   .uy-ic .btn { margin: 6px 4px 0 0; } .uy-ic > div { margin-top: 4px; }
   .sb-diger { margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); padding: 8px 0 12px; }
   .sb-diger summary { cursor: pointer; padding: 7px 19px; font-size: 12px; font-weight: 700; color: #a7c5d8; }
-  .gun-akis { display: grid; grid-template-columns: 1fr 1.7fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-  .gun-akis button { text-align: left; font: inherit; cursor: pointer; border: 1px solid #dbe3ec; background: #fff; border-radius: 10px; padding: 10px 13px; color: #334155; min-width: 0; }
-  .gun-akis b { display: block; font-size: 13px; color: var(--navy); } .gun-akis span { font-size: 12px; }
-  .gun-akis .ok { border-color: #a9dfbf; background: #f3fbf6; }
-  .gun-akis .ara { border: 2px solid #d99a0b; background: #fffaeb; } .gun-akis .ara b { font-size: 15px; } .gun-akis .ara.ok { border-color: #2f9e73; background: #f0f9f4; }
-  @media (max-width: 780px) { .gun-akis { grid-template-columns: 1fr; } }
+  .gun-akis { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #eef2f6; font-size: 12.5px; color: var(--muted); }
+  .gun-akis button { font: inherit; cursor: pointer; border: 0; background: none; border-radius: 6px; padding: 4px 8px; color: #475569; display: inline-flex; align-items: center; gap: 6px; } .gun-akis button:hover { background: #eef3f8; }
+  .gun-akis b { color: var(--navy); font-weight: 700; } .gun-akis i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #94a3b8; } .gun-akis .ok i { background: var(--green); border-color: var(--green); } .gun-akis .sira i { background: #f0b429; border-color: #f0b429; } .gun-akis u { text-decoration: none; color: #cbd5e1; }
   .sb-footer { margin-top: auto; padding: 10px 12px 14px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 10.5px; color: #8fb3cc; }
 
   .main-content { flex: 1; min-width: 0; }
@@ -248,7 +245,13 @@
   .ua-g { display: flex; border: 1px solid #d5dde5; border-radius: 9px; overflow: hidden; } .ua-sol { display: flex; flex-direction: column; gap: 2px; padding: 5px; background: #f8fafc; border-right: 1px solid #d5dde5; } .ua-sol hr { width: 22px; border: 0; border-top: 1px solid #d5dde5; margin: 4px auto; }
   .ua-kutu { position: relative; flex: 1; min-width: 0; user-select: none; -webkit-user-select: none; touch-action: pan-y; } .ua-kutu:not([data-arac="imlec"]) { touch-action: none; } .ua-kutu svg { display: block; } #uaNot { position: absolute; width: 210px; font: inherit; font-size: 13px; padding: 6px 9px; border: 2px solid #7a3fb0; border-radius: 6px; user-select: text; -webkit-user-select: text; }
   .ua-eks { position: absolute; touch-action: none; border-radius: 4px; transition: background .12s; } .ua-eks:hover, .ua-kutu.eks-y .ua-eks.y, .ua-kutu.eks-x .ua-eks.x { background: rgba(24,48,73,.07); } .ua-eks.y { right: 0; top: 10px; bottom: 34px; width: 57px; cursor: ns-resize; } .ua-eks.x { left: 6px; right: 58px; bottom: 0; height: 33px; cursor: ew-resize; }
-  .ua-alt { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #566476; margin-top: 8px; } #uaIpucu { margin-left: auto; } .ua-kb { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 13px; color: var(--navy); } .ua-no { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 800; } .ua-fark { font-size: 13px; color: #334155; margin-top: 8px; }
+  .ua-alt { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #566476; margin-top: 8px; } #uaIpucu { margin-left: auto; } .ua-no { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 800; }
+  .uk-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); } .uk-ust h3 { margin: 0 0 2px; } .uk-ust b { color: var(--navy); } #uaKarsi .uk-ust { margin-top: 12px; }
+  .uk-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; min-height: 226px; } .uk-bos { border: 1.5px dashed #cbd5e1; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 600; color: #566476; } .uk-bos span { font-size: 12px; font-weight: 400; }
+  .uk-k { border: 1.5px solid var(--border); border-top: 4px solid; border-radius: 10px; padding: 8px 10px; background: #fff; min-width: 0; max-width: 260px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; } .uk-k.ref { background: #f3f7fb; }
+  .uk-b { display: flex; gap: 7px; align-items: flex-start; } .uk-b .ua-no { flex: none; } .uk-b > div { flex: 1; min-width: 0; } .uk-b b { display: block; font-size: 13px; line-height: 1.3; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .uk-b div > span { display: block; font-size: 11.5px; line-height: 1.3; color: var(--muted); } .uk-b button { border: 0; background: none; color: #64748b; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+  .uk-c { display: grid; grid-template-columns: 1fr auto; align-items: baseline; } .uk-c span { color: #566476; } .uk-c b { font-size: 13.5px; color: var(--navy); font-variant-numeric: tabular-nums; } .uk-c b.ok { color: var(--green); } .uk-c i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: #edf1f5; overflow: hidden; } .uk-c u { display: block; height: 100%; }
+  .uk-f { border-top: 1px solid #e6edf3; padding-top: 5px; margin-top: auto; font-variant-numeric: tabular-nums; } .uk-f b { display: block; font-size: 14px; color: var(--navy); } .uk-f span { display: block; line-height: 1.4; color: #475569; } .uk-0 { color: var(--muted); } .uk-r { font: inherit; font-size: 11.5px; border: 0; background: none; color: #1f5fbf; cursor: pointer; padding: 0; text-align: left; }
   .ua-nabiz { transform-box: fill-box; transform-origin: center; animation: uaNabiz 1.3s ease-out infinite; } @keyframes uaNabiz { 0% { transform: scale(.75); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ua-nabiz { animation: none; } }
   .ua-tam { position: fixed !important; inset: 0; z-index: 8500; margin: 0 !important; border-radius: 0 !important; overflow: auto; }
   @media (max-width: 640px) { .ua-g { flex-direction: column; } .ua-sol { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid #d5dde5; } .ua-sol hr { width: 0; height: 22px; border-left: 1px solid #d5dde5; margin: auto 3px; } #uaIpucu { margin-left: 0; width: 100%; } }
@@ -2342,14 +2345,9 @@ function gunIsi() {
   const [kisa, uzun] = !k || !s ? ["veri bekliyor", `${[!k && "Kantar", !s && "Saha"].filter(Boolean).join(" ve ")} gelince çıkarılır`] : [n ? `${n} soru` : d.gonder ? "tamam ✓" : "çıkarılacak", `${d.gonder ? `Çıkarıldı (${d.gonder})` : "Çıkarılacak"} · ${n ? `${n} soru doğrulanacak` : "soru yok"}`];
   return { T, dun, k, s, lab, pazar, ok, kisa, uzun };
 }
-function gunAkisHtml() {
-  const g = gunIsi(), ad = x => fmtDateTR(x).slice(0, 5), v = (x, a) => `${a} ${x ? "✓" : "bekleniyor"}`;
-  return `<div class="gun-akis">
-    <button class="${g.k && g.s ? "ok" : ""}" onclick="setView('giris')"><b>1. Kantar ve Saha</b><span>${ad(g.dun)} · ${v(g.k, "Kantar")} · ${v(g.s, "Saha")}</span></button>
-    <button class="ara ${g.ok ? "ok" : ""}" onclick="openSatinalma('${g.dun}')"><b>2. Ara Rapor · Ahmet Bey</b><span>${ad(g.dun)} · ${g.uzun}</span></button>
-    <button class="${g.lab || g.pazar ? "ok" : ""}" onclick="setView('giris')"><b>3. Lab</b><span>${ad(g.T)} · ${g.lab ? `${g.lab} analiz ✓` : g.pazar ? "Pazar, analiz yok" : "bekleniyor"}</span></button>
-    <button onclick="openReport('daily','${g.T}')"><b>4. Günlük Rapor</b><span>${ad(g.T)} · ${!g.k || !g.s || !(g.lab || g.pazar) ? "veri bekliyor" : g.ok ? "hazır" : "önce ara rapor"}</span></button>
-  </div>`;
+function gunAkisHtml() { // tek satır: yeşil bitti, sarı sıradaki iş
+  const g = gunIsi(), A = [["Kantar, saha", g.k && g.s, !g.k && !g.s ? "bekleniyor" : !g.k ? "kantar bekleniyor" : !g.s ? "saha bekleniyor" : "", "setView('giris')", g.dun], ["Ara rapor", g.ok, g.ok ? "" : g.kisa, `openSatinalma('${g.dun}')`, g.dun], ["Lab", g.lab || g.pazar, g.lab ? `${g.lab} analiz` : g.pazar ? "pazar" : "bekleniyor", "setView('giris')", g.T], ["Günlük rapor", false, "", `openReport('daily','${g.T}')`, g.T]], sira = A.findIndex(x => !x[1]);
+  return `<div class="gun-akis"><span>Bugün</span>${A.map(([ad, ok, not, git, gun], i) => `${i ? "<u>›</u>" : ""}<button class="${ok ? "ok" : i === sira ? "sira" : ""}" title="${fmtDateTR(gun)}" onclick="${git}"><i></i><b>${ad}</b>${not ? `<span>${not}</span>` : ""}</button>`).join("")}</div>`;
 }
 function openSatinalma(gun) {
   saGun = gun || saSonGun();
@@ -4370,7 +4368,7 @@ function buildWeeklyCalendarHtml(kAll) {
       <div class="cal-head">
         <div>
           <h3>Haftalık Veri Takip Takvimi · ${getISOWeek(cuma)} <span style="font-weight:500; color:var(--muted); font-size:12.5px;">(${fmtDateTR(gunler[0])} – ${fmtDateTR(gunler[6])} raporları)</span></h3>
-          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;">Her sütun, o günün raporu için gereken verileri gösterir. Tik, veri panele gelince kendiliğinden düşer. <b>${tamam}/7 gün tamam${eksik.length ? "" : tamam < 7 ? " · geçmiş günlerde eksik yok" : " · haftalık rapor çıkabilir"}</b></div>
+          <div style="font-size:11.8px; color:var(--muted); margin-top:2px;"><b>${tamam}/7 gün tamam${eksik.length ? "" : tamam < 7 ? " · geçmiş günlerde eksik yok" : " · haftalık rapor çıkabilir"}</b></div>
           ${eksik.length ? `<div style="font-size:12.5px; color:var(--red); font-weight:700; margin-top:4px;">Eksik: ${eksik.slice(0, 6).map(x => x.yazi).join(", ")}${eksik.length > 6 ? ` ve ${eksik.length - 6} veri daha` : ""}</div>` : ""}
           ${once.length ? `<div style="font-size:12.5px; color:var(--red); font-weight:700; margin-top:4px;">Önceki haftadan eksik: ${once.slice(0, 6).map(x => x.yazi).join(", ")}${once.length > 6 ? ` ve ${once.length - 6} veri daha` : ""}</div>` : ""}
         </div>
@@ -4382,6 +4380,7 @@ function buildWeeklyCalendarHtml(kAll) {
         </div>
       </div>
       <div class="cal-grid">${kart}</div>
+      ${gunAkisHtml()}
     </div>`;
 }
 
@@ -4665,16 +4664,18 @@ function ugAnalizler(gunler) {
   return [...(STATE.labGelen || []).filter(ic).map(l => ({ l, tur: "Gelen Malzeme", y: ugAd(l.malzeme), t: l.tedarikci || "Yazılmamış" })), ...(STATE.labKarisim || []).filter(ic).map(l => ({ l, tur: "Karışım", y: "Karışım", t: "" })), ...(STATE.labDeneme || []).filter(ic).map(l => ({ l, tur: "Deneme", y: "Deneme", t: "" }))];
 }
 function ugAnalizKarti(p, fis) {
-  const l = p.l, f = p.tur === "Gelen Malzeme" && normFisNo(l.fisNo) ? fis[normFisNo(l.fisNo)] : null, r = [];
-  if (p.tur === "Gelen Malzeme") r.push(ugSatir("Tedarikçi", escHtml(p.t)), ugSatir("Fiş no", l.fisNo ? escHtml(l.fisNo) : "yazılmamış"));
+  const l = p.l, f = p.tur === "Gelen Malzeme" && normFisNo(l.fisNo) ? fis[normFisNo(l.fisNo)] : null, r = [ugSatir("Tür", `${p.tur}${p.gecmis ? " · geçmiş" : ""}`)];
+  // Başlık iki satır, aynı fontta: gelende tedarikçi ve malzeme; karışım ve denemede karışım no ve stok alanı
+  const al = String(l.alan || "").trim(), alan = !al || al === "Karışım" ? "" : /^\d+(\s*(ve|,)\s*\d+)*$/.test(al) ? `${al}. Stok` : al;
+  const bas = p.tur === "Gelen Malzeme" ? [p.t === "Yazılmamış" ? "Tedarikçi yazılmamış" : p.t, p.y] : [l.no, alan].filter(Boolean); if (!bas.length) bas.push(p.tur);
+  if (p.tur === "Gelen Malzeme") r.push(ugSatir("Fiş no", l.fisNo ? escHtml(l.fisNo) : "yazılmamış"));
   if (f) r.push(ugSatir("Kantar", `${fmtDateTR(f.kantarTarih)} ${String(f.saat || "").slice(0, 5)}`), ugSatir("Net yük", `${fmtTR(f.netTon, 2)} t · ${escHtml(f.plaka)}`));
-  if (p.tur !== "Gelen Malzeme" && l.alan && l.alan !== "Karışım") r.push(ugSatir("Stok alanı", escHtml(l.alan)));
   r.push(ugSatir(p.tur === "Gelen Malzeme" ? "Geliş" : "Karıştırma", fmtDateTR(l.numuneTar || l.analizTar)), ugSatir("Analiz", fmtDateTR(l.analizTar)));
   if (l.numAlan) r.push(ugSatir("Numuneyi alan", escHtml(l.numAlan)));
   const sh = p.tur === "Karışım" ? noSaha(l.no) : null, rec = p.tur === "Deneme" ? icerikYaz(l) : (l.bilesen || []).length ? receteYazLab(l) : sh ? Object.entries(sahaHarita(sh)).sort((a, b) => b[1] - a[1]).map(([m, x]) => `${ugAd(m)} %${ugYuzde(x)}`).join(" · ") : "";
-  return `<div class="ug-k" style="border-top-color:${ugRenk(ugOdun(p.y) ? "Odunlar" : p.y)}"><div class="ug-a">${p.gecmis ? "Geçmiş · " : ""}${p.tur}</div><div class="ug-b">${escHtml(p.tur === "Gelen Malzeme" ? p.y : l.no || p.y)}</div><div class="ug-iki"><div><span>Toplam nem</span><b>%${fmtTR(l.nem, 1)}</b></div><div><span>Alt ısıl (kcal/kg)</span><b>${isilYaz(l.aid)}</b></div></div>${r.join("")}${rec ? `<div class="ug-n">${rec}</div>` : ""}${l.not ? `<div class="ug-n">Not: ${escHtml(l.not)}</div>` : ""}</div>`;
+  return `<div class="ug-k" style="border-top-color:${ugRenk(ugOdun(p.y) ? "Odunlar" : p.y)}">${bas.map(x => `<div class="ug-b">${escHtml(x)}</div>`).join("")}<div class="ug-iki"><div><span>Toplam nem</span><b>%${fmtTR(l.nem, 1)}</b></div><div><span>Alt ısıl (kcal/kg)</span><b>${isilYaz(l.aid)}</b></div></div>${r.join("")}${rec ? `<div class="ug-n">${rec}</div>` : ""}${l.not ? `<div class="ug-n">Not: ${escHtml(l.not)}</div>` : ""}</div>`;
 }
-const UA = { v: null, arac: "imlec", ciz: null, sec: -1, aktif: [], goster: { egilim: true, bant: false, hedef: true, etiket: false, gecmis: false }, menu: "", tam: false, tas: null, sur: null, P: [], Q: [], fis: {}, donem: "", olcu: null };
+const UA = { v: null, arac: "imlec", ciz: null, sec: -1, aktif: [], goster: { egilim: true, bant: false, hedef: true, etiket: false, gecmis: false }, menu: "", tam: false, tas: null, sur: null, P: [], Q: [], fis: {}, donem: "", olcu: null, ref: "" };
 const UA_AD = { imlec: "İmleç", trend: "Trend çizgisi", yatay: "Yatay çizgi", dikey: "Dikey çizgi", kutu: "Bölge", cetvel: "Cetvel", not: "Not", yakin: "Alan yakınlaştır" };
 const UA_IPUCU = { imlec: "Eksendeki sayıları sürükle: ölçek daralır ya da açılır, çift tıkla sıfırlanır. Boş yeri sürükle: kayar. Noktaya tıkla: karşılaştırılır.", trend: "Bas, sürükle, bırak. Çizginin eğimi yazılır.", yatay: "Bir alt ısıl seviyesine tıkla.", dikey: "Bir nem değerine tıkla.", kutu: "Bölgeyi sürükleyerek seç. İçindeki analizlerin sayısı ve ortalaması yazılır.", cetvel: "İki yer arasını sürükleyerek ölç. Kaydedilmez.", not: "Notun duracağı yere tıkla.", yakin: "Yakından bakmak istediğin alanı sürükle." };
 const UA_IKON = { imlec: '<path d="M5 3l12 8-5.2 1.2L9 17z"/>', trend: '<path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/>', yatay: '<path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/>', dikey: '<path d="M10 2v16"/><circle cx="10" cy="10" r="1.8"/>', kutu: '<rect x="3.5" y="5" width="13" height="10"/>', cetvel: '<path d="M3 13L13 3l4 4L7 17z"/><path d="M6 10l1.8 1.8M8.5 7.5l1.8 1.8M11 5l1.8 1.8"/>', not: '<path d="M4 4h12M10 4v12"/>', yakin: '<circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17M6.3 8.5h4.4M8.5 6.3v4.4"/>', geri: '<path d="M7 5L3 9l4 4"/><path d="M3 9h9a4 4 0 010 8H9"/>', sil: '<path d="M4 6h12M8 6V4h4v2M6 6l.8 11h6.4L14 6"/>', arti: '<path d="M10 4v12M4 10h12"/>', eksi: '<path d="M4 10h12"/>', sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>', tam: '<path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/>', png: '<path d="M10 3v9M6 9l4 4 4-4M4 17h12"/>' };
@@ -4734,7 +4735,7 @@ const uaEksen = (px, py) => { const S = UA.S, sag = px > S.W - S.r, alt = py > S
 function uaEksenOlcek(e, k, v = UA.v) { const a = e + "0", b = e + "1", [en, cok] = e === "x" ? [2, 150] : [40, 8000], o = (v[a] + v[b]) / 2, g = Math.max(en, Math.min(cok, (v[b] - v[a]) * k)); UA.v = { ...v, [a]: o - g / 2, [b]: o + g / 2 }; uaCiz(); }
 function uaEksenSifirla(e) { const f = uaSigdir(UA.P); UA.v = { ...UA.v, [e + "0"]: f[e + "0"], [e + "1"]: f[e + "1"] }; uaCiz(); }
 /* --- çizim --- */
-function uaOlc() { const W = Math.max(280, document.getElementById("uaKutu").clientWidth), H = UA.tam ? Math.max(320, window.innerHeight - document.getElementById("uaKutu").getBoundingClientRect().top - (UA.aktif.length ? 60 + 34 * Math.min(4, UA.aktif.length + 1) : 24)) : W < 560 ? 360 : 480, S = { W, H, l: 6, r: 58, u: 10, b: 34 }, v = UA.v; S.gx = W - S.l - S.r; S.gy = H - S.u - S.b;
+function uaOlc() { const W = Math.max(280, document.getElementById("uaKutu").clientWidth), H = UA.tam ? Math.max(320, window.innerHeight - document.getElementById("uaKutu").getBoundingClientRect().top - (UA.aktif.length ? 330 : 24)) : W < 560 ? 360 : 480, S = { W, H, l: 6, r: 58, u: 10, b: 34 }, v = UA.v; S.gx = W - S.l - S.r; S.gy = H - S.u - S.b;
   S.X = x => S.l + (x - v.x0) / (v.x1 - v.x0) * S.gx; S.Y = y => S.u + (v.y1 - y) / (v.y1 - v.y0) * S.gy; S.x = px => v.x0 + (px - S.l) / S.gx * (v.x1 - v.x0); S.y = py => v.y1 - (py - S.u) / S.gy * (v.y1 - v.y0); return S; }
 const uaAdim = (g, n) => { const h = g / n, u = 10 ** Math.floor(Math.log10(h)), k = h / u; return (k < 1.5 ? 1 : k < 3.5 ? 2 : k < 7.5 ? 5 : 10) * u; };
 const uaEt = (x, y, m, r = "#183049", a = "middle", z = "#fff") => { const w = String(m).length * 6.7 + 12, X = a === "middle" ? x - w / 2 : a === "end" ? x - w : x; return `<g><rect x="${X}" y="${y - 10}" width="${w}" height="20" rx="4" fill="${r}"/><text x="${X + w / 2}" y="${y + 4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${z}">${m}</text></g>`; };
@@ -4776,10 +4777,22 @@ function uaOzet() { // borsa başlığı gibi tek satır özet
   if (!L.length) { el.innerHTML = eH; return; } const y = L.map(p => p.y).sort((a, b) => a - b), o = uaOrt(y), sd = y.length > 1 ? Math.sqrt(y.reduce((a, b) => a + (b - o) ** 2, 0) / (y.length - 1)) : null, R = ad === "Gelen" ? uaReg(L) : null, h = (a, b, c = "") => `<div><span>${a}</span><b class="${c}">${b}</b></div>`;
   el.innerHTML = h(ad, `${L.length} analiz`) + h("Ortalama", isilYaz(o), o >= UG_HEDEF ? "ok" : "") + (sd != null ? h("Sapma", `± ${isilYaz(sd)}`) + h("En düşük", isilYaz(y[0])) + h("En yüksek", isilYaz(y[y.length - 1])) : "") + h("Nem", `%${fmtTR(uaOrt(L.map(p => p.x)), 1)}`) + (R ? h("Nem +1 puan", `${uaIsaret(R.e)}${isilYaz(Math.abs(R.e))} kcal`) + h("Uyum (R²)", fmtTR(R.r2, 2)) : "") + (ad === "Gelen" && K.length ? h(`Karışım (${K.length})`, isilYaz(uaOrt(K.map(p => p.y)))) : "") + (g.length > G.length ? h("Stoktan", `${g.length - G.length}, ortalama dışı`) : "") + eH;
 }
-function uaKarsi() { // aktif noktalar: karşılaştırma tablosu
-  const el = document.getElementById("uaKarsi"); if (!el) return; const A = UA.aktif.map(k => UA.Q.find(p => p.k === k)); if (!A.length) { el.innerHTML = ""; return; }
-  const f = A.length > 1 ? `<div class="ua-fark">1 ile ${A.length} arası: <b>${uaFark([A[0].x, A[0].y], [A[A.length - 1].x, A[A.length - 1].y])}</b></div>` : '<div class="ua-fark">Kıyaslamak için bir nokta daha seç.</div>';
-  el.innerHTML = `<div class="ua-kb"><b>Seçili analizler</b><button class="ua-tem" onclick="UA.aktif = []; uaCiz();">Seçimi kaldır</button></div><div class="table-wrap"><table><thead><tr><th></th><th>Malzeme</th><th>Tedarikçi</th><th>Analiz</th><th class="num">Nem</th><th class="num">Alt ısıl</th><th class="num">Hedefe göre</th><th></th></tr></thead><tbody>${A.map((p, i) => `<tr><td><span class="ua-no" style="background:${p.c}">${i + 1}</span></td><td><b>${escHtml(p.tur === "Gelen Malzeme" ? p.ad : p.l.no || p.ad)}</b></td><td>${escHtml(p.t || "-")}</td><td>${fmtDateTR(p.l.analizTar)}</td><td class="num">%${fmtTR(p.x, 1)}</td><td class="num"><b>${isilYaz(p.y)}</b></td><td class="num">${uaIsaret(p.y - UG_HEDEF)}${isilYaz(Math.abs(p.y - UG_HEDEF))}</td><td class="num"><button class="ua-t" aria-label="${i + 1}. noktayı çıkar" title="Çıkar" onclick="UA.aktif.splice(${i}, 1); uaCiz();">×</button></td></tr>`).join("")}</tbody></table></div>${f}`;
+/* Karşılaştırma: seçilen noktalar yan yana. Fark, nemden ve malzemenin kendisinden gelen paya bölünür.
+   Kurusu D = (Q + 583·M) / (1 − M); Q alt ısıl, M nem (ondalık), 583 kcal/kg suyun buharlaşma ısısı (nem–hidrojen raporu). Paylar iki uçtaki etkinin ortalamasıdır, toplamı farka eşittir. */
+const uaKuru = p => (p.y + 583 * p.x / 100) / (1 - p.x / 100);
+function uaPay(p, q) { const a = uaKuru(p), b = uaKuru(q), nem = -((a + b) / 2 + 583) * (p.x - q.x) / 100; return { fark: p.y - q.y, nem, mal: p.y - q.y - nem }; }
+const uaBaslik = p => { const l = p.l, al = String(l.alan || "").trim(); return p.tur === "Gelen Malzeme" ? [p.t === "Yazılmamış" ? "Tedarikçi yok" : p.t, p.ad] : [l.no || p.tur, l.no ? p.tur : al && al !== "Karışım" ? (/^\d+(\s*(ve|,)\s*\d+)*$/.test(al) ? `${al}. Stok` : al) : ""]; };
+function uaKarsi() {
+  const alt = document.getElementById("uaKarsiPanel"), tam = document.getElementById("uaKarsi"); if (!alt || !tam) return;
+  const A = UA.aktif.map(k => UA.Q.find(p => p.k === k)).filter(Boolean), el = UA.tam ? tam : alt; (UA.tam ? alt : tam).innerHTML = ""; if (UA.tam && !A.length) { el.innerHTML = ""; return; }
+  if (!A.some(p => p.k === UA.ref)) UA.ref = A[0]?.k; const R = A.find(p => p.k === UA.ref), mY = Math.max(1, ...A.map(p => p.y)), mX = Math.max(1, ...A.map(p => p.x)), en = f => A.length > 1 ? A.reduce((a, b) => f(b) > f(a) ? b : a) : null, eY = en(p => p.y), eK = en(uaKuru);
+  const isr = v => `${uaIsaret(Math.round(v))}${isilYaz(Math.abs(v))}`, cub = (ad, d, o, r, iyi) => `<div class="uk-c"><span>${ad}</span><b class="${iyi ? "ok" : ""}">${d}</b><i><u style="width:${(o * 100).toFixed(1)}%; background:${r}"></u></i></div>`;
+  const no = p => A.indexOf(p) + 1, oz = A.length < 2 ? "Seçtiğin noktalar burada yan yana gelir. Farkın ne kadarı nemden, ne kadarı malzemeden, ayrı yazılır." : `En yüksek ısıl <b>${no(eY)} · ${escHtml(uaBaslik(eY)[0])}</b>. ${eK === eY ? "Suyu çıkarınca da en iyisi o." : `Suyu çıkarınca en iyisi <b>${no(eK)} · ${escHtml(uaBaslik(eK)[0])}</b>.`}`;
+  const kart = (p, i) => { const [b, a] = uaBaslik(p), f = p === R ? null : uaPay(p, R), gun = fmtDateTR(p.l.analizTar).slice(0, 5);
+    return `<div class="uk-k ${p === R ? "ref" : ""}" style="border-top-color:${p.c}"><div class="uk-b"><span class="ua-no" style="background:${p.c}">${i + 1}</span><div><b title="${escHtml(b)}">${escHtml(b)}</b><span>${escHtml([a, gun].filter(Boolean).join(" · "))}${p.gecmis ? " · geçmiş" : ""}</span></div><button aria-label="${i + 1}. noktayı çıkar" title="Çıkar" onclick="UA.aktif = UA.aktif.filter(k => k !== this.dataset.k); uaCiz();" data-k="${escHtml(p.k)}">×</button></div>
+      ${cub("Alt ısıl", isilYaz(p.y), p.y / mY, "#183049", p === eY)}${cub("Nem", `%${fmtTR(p.x, 1)}`, p.x / mX, "#b42318")}<div class="uk-c" title="Suyu tamamen çıkarılmış hali, hesapla bulunur"><span>Kurusu</span><b class="${p === eK ? "ok" : ""}">${isilYaz(uaKuru(p))}</b></div>
+      ${f ? `<div class="uk-f"><b>${isr(f.fark)} kcal</b><span>nemden ${isr(f.nem)}</span><span>malzemeden ${isr(f.mal)}</span></div><button class="uk-r" data-k="${escHtml(p.k)}" onclick="UA.ref = this.dataset.k; uaCiz();">Buna göre kıyasla</button>` : `<div class="uk-f uk-0">${A.length > 1 ? "Ötekiler buna göre" : "Kıyaslamak için bir nokta daha seç"}</div>`}</div>`; };
+  el.innerHTML = `<div class="uk-ust"><div><h3>Karşılaştırma</h3><div>${oz}</div></div>${A.length ? `<button class="ua-tem" onclick="UA.aktif = []; uaCiz();">Seçimi kaldır</button>` : ""}</div><div class="uk-g">${A.length ? A.map(kart).join("") : `<div class="uk-bos">Grafikte noktalara tıkla<span>En çok 6 analiz</span></div>`}</div>`;
 }
 /* --- imleç, seçme, çizme --- */
 const uaYer = e => { const r = document.getElementById("uaSvg").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -4886,10 +4899,10 @@ function uyariGit(id) { setView("giris"); document.getElementById(id)?.scrollInt
 
 function renderGenel(body, kAll) {
   const stock = computeStockTable();
-  body.innerHTML = `${gunAkisHtml()}
+  body.innerHTML = `${buildWeeklyCalendarHtml(kAll)}
     ${ucGrafikHtml(kAll)}
 
-    ${buildWeeklyCalendarHtml(kAll)}
+    <div class="panel" id="uaKarsiPanel"></div>
 
     <div class="panel">
       <div class="panel-head">
