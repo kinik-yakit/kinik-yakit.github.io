@@ -246,6 +246,7 @@
   .ua-oz { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 13px 0; } .ua-oz span { display: block; font-size: 11.5px; color: var(--muted); } .ua-oz b { font-size: 16px; color: var(--navy); font-variant-numeric: tabular-nums; } .ua-oz b.ok { color: var(--green); }
   .ua-g { display: flex; border: 1px solid #d5dde5; border-radius: 9px; overflow: hidden; } .ua-sol { display: flex; flex-direction: column; gap: 2px; padding: 5px; background: #f8fafc; border-right: 1px solid #d5dde5; } .ua-sol hr { width: 22px; border: 0; border-top: 1px solid #d5dde5; margin: 4px auto; }
   .ua-kutu { position: relative; flex: 1; min-width: 0; user-select: none; -webkit-user-select: none; touch-action: pan-y; } .ua-kutu:not([data-arac="imlec"]) { touch-action: none; } .ua-kutu svg { display: block; } #uaNot { position: absolute; width: 210px; font: inherit; font-size: 13px; padding: 6px 9px; border: 2px solid #7a3fb0; border-radius: 6px; user-select: text; -webkit-user-select: text; }
+  .ua-eks { position: absolute; touch-action: none; border-radius: 4px; transition: background .12s; } .ua-eks:hover, .ua-kutu.eks-y .ua-eks.y, .ua-kutu.eks-x .ua-eks.x { background: rgba(24,48,73,.07); } .ua-eks.y { right: 0; top: 10px; bottom: 34px; width: 57px; cursor: ns-resize; } .ua-eks.x { left: 6px; right: 58px; bottom: 0; height: 33px; cursor: ew-resize; }
   .ua-alt { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #566476; margin-top: 8px; } #uaIpucu { margin-left: auto; } .ua-kb { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 13px; color: var(--navy); } .ua-no { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 800; } .ua-fark { font-size: 13px; color: #334155; margin-top: 8px; }
   .ua-nabiz { transform-box: fill-box; transform-origin: center; animation: uaNabiz 1.3s ease-out infinite; } @keyframes uaNabiz { 0% { transform: scale(.75); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ua-nabiz { animation: none; } }
   .ua-tam { position: fixed !important; inset: 0; z-index: 8500; margin: 0 !important; border-radius: 0 !important; overflow: auto; }
@@ -4647,7 +4648,7 @@ function ugAnalizKarti(p, fis) {
 }
 const UA = { v: null, arac: "imlec", ciz: null, sec: -1, aktif: [], goster: { egilim: true, bant: false, hedef: true, etiket: false }, menu: "", tam: false, tas: null, sur: null, P: [], Q: [], fis: {}, donem: "", olcu: null };
 const UA_AD = { imlec: "İmleç", trend: "Trend çizgisi", yatay: "Yatay çizgi", dikey: "Dikey çizgi", kutu: "Bölge", cetvel: "Cetvel", not: "Not", yakin: "Alan yakınlaştır" };
-const UA_IPUCU = { imlec: "Noktaya tıkla, karşılaştırmaya eklensin. Boş yeri sürükleyerek kaydır, Ctrl ya da ⌘ ile tekerleği çevirerek yakınlaştır.", trend: "Bas, sürükle, bırak. Çizginin eğimi yazılır.", yatay: "Bir alt ısıl seviyesine tıkla.", dikey: "Bir nem değerine tıkla.", kutu: "Bölgeyi sürükleyerek seç. İçindeki analizlerin sayısı ve ortalaması yazılır.", cetvel: "İki yer arasını sürükleyerek ölç. Kaydedilmez.", not: "Notun duracağı yere tıkla.", yakin: "Yakından bakmak istediğin alanı sürükle." };
+const UA_IPUCU = { imlec: "Eksendeki sayıları sürükle: ölçek daralır ya da açılır, çift tıkla sıfırlanır. Boş yeri sürükle: kayar. Noktaya tıkla: karşılaştırılır.", trend: "Bas, sürükle, bırak. Çizginin eğimi yazılır.", yatay: "Bir alt ısıl seviyesine tıkla.", dikey: "Bir nem değerine tıkla.", kutu: "Bölgeyi sürükleyerek seç. İçindeki analizlerin sayısı ve ortalaması yazılır.", cetvel: "İki yer arasını sürükleyerek ölç. Kaydedilmez.", not: "Notun duracağı yere tıkla.", yakin: "Yakından bakmak istediğin alanı sürükle." };
 const UA_IKON = { imlec: '<path d="M5 3l12 8-5.2 1.2L9 17z"/>', trend: '<path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/>', yatay: '<path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/>', dikey: '<path d="M10 2v16"/><circle cx="10" cy="10" r="1.8"/>', kutu: '<rect x="3.5" y="5" width="13" height="10"/>', cetvel: '<path d="M3 13L13 3l4 4L7 17z"/><path d="M6 10l1.8 1.8M8.5 7.5l1.8 1.8M11 5l1.8 1.8"/>', not: '<path d="M4 4h12M10 4v12"/>', yakin: '<circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17M6.3 8.5h4.4M8.5 6.3v4.4"/>', geri: '<path d="M7 5L3 9l4 4"/><path d="M3 9h9a4 4 0 010 8H9"/>', sil: '<path d="M4 6h12M8 6V4h4v2M6 6l.8 11h6.4L14 6"/>', arti: '<path d="M10 4v12M4 10h12"/>', eksi: '<path d="M4 10h12"/>', sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>', tam: '<path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/>', png: '<path d="M10 3v9M6 9l4 4 4-4M4 17h12"/>' };
 const uaIk = a => `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UA_IKON[a]}</svg>`;
 const uaCizimler = () => { if (!UA.ciz) { try { UA.ciz = JSON.parse(localStorage.getItem("kinikbes_analiz_cizim") || "[]"); } catch (e) { UA.ciz = []; } if (!Array.isArray(UA.ciz)) UA.ciz = []; } return UA.ciz; };
@@ -4694,6 +4695,10 @@ function uaSol() { const el = document.getElementById("uaSol"); if (!el) return;
 function uaSil() { if (UA.sec >= 0) UA.ciz.splice(UA.sec, 1); else if (UA.ciz.length > 1 && !confirm(`${UA.ciz.length} çizimin hepsi silinsin mi?`)) return; else UA.ciz.length = 0; UA.sec = -1; uaKaydet(); uaSol(); uaCiz(); }
 function uaTam() { UA.tam = !UA.tam; document.getElementById("ugAnalizPanel").classList.toggle("ua-tam", UA.tam); document.body.style.overflow = UA.tam ? "hidden" : ""; uaUst(); uaCiz(); }
 function uaYakin(k, cx, cy) { const v = UA.v; if (!v) return; const x = cx ?? (v.x0 + v.x1) / 2, y = cy ?? (v.y0 + v.y1) / 2, g = (v.x1 - v.x0) * k; if (g < 1 || g > 200) return; UA.v = { x0: x - (x - v.x0) * k, x1: x + (v.x1 - x) * k, y0: y - (y - v.y0) * k, y1: y + (v.y1 - y) * k }; uaCiz(); }
+// Borsa grafiğindeki gibi: ekseni çekince yalnız o eksenin ölçeği ortasından açılır ya da daralır
+const uaEksen = (px, py) => { const S = UA.S, sag = px > S.W - S.r, alt = py > S.H - S.b; return sag === alt ? "" : sag ? "y" : "x"; };
+function uaEksenOlcek(e, k, v = UA.v) { const a = e + "0", b = e + "1", [en, cok] = e === "x" ? [2, 150] : [40, 8000], o = (v[a] + v[b]) / 2, g = Math.max(en, Math.min(cok, (v[b] - v[a]) * k)); UA.v = { ...v, [a]: o - g / 2, [b]: o + g / 2 }; uaCiz(); }
+function uaEksenSifirla(e) { const f = uaSigdir(UA.P); UA.v = { ...UA.v, [e + "0"]: f[e + "0"], [e + "1"]: f[e + "1"] }; uaCiz(); }
 /* --- çizim --- */
 function uaOlc() { const W = Math.max(280, document.getElementById("uaKutu").clientWidth), H = UA.tam ? Math.max(320, window.innerHeight - document.getElementById("uaKutu").getBoundingClientRect().top - (UA.aktif.length ? 60 + 34 * Math.min(4, UA.aktif.length + 1) : 24)) : W < 560 ? 360 : 480, S = { W, H, l: 6, r: 58, u: 10, b: 34 }, v = UA.v; S.gx = W - S.l - S.r; S.gy = H - S.u - S.b;
   S.X = x => S.l + (x - v.x0) / (v.x1 - v.x0) * S.gx; S.Y = y => S.u + (v.y1 - y) / (v.y1 - v.y0) * S.gy; S.x = px => v.x0 + (px - S.l) / S.gx * (v.x1 - v.x0); S.y = py => v.y1 - (py - S.u) / S.gy * (v.y1 - v.y0); return S; }
@@ -4716,8 +4721,8 @@ function uaCiz() {
   const el = document.getElementById("uaKutu"); if (!el || !el.clientWidth) return; if (!UA.v) UA.v = uaSigdir(UA.P);
   uaOzet(); uaKarsi(); const S = UA.S = uaOlc(), v = UA.v; let g = "", ek = "";
   const ay = uaAdim(v.y1 - v.y0, S.H / 60), ax = uaAdim(v.x1 - v.x0, S.gx / 80);
-  for (let y = Math.ceil(v.y0 / ay) * ay; y <= v.y1; y += ay) { g += `<line x1="${S.l}" x2="${S.W - S.r}" y1="${S.Y(y)}" y2="${S.Y(y)}" stroke="#eaeff4"/>`; ek += `<text x="${S.W - S.r + 8}" y="${S.Y(y) + 4}" font-size="11.5" fill="#566476">${Math.round(y)}</text>`; }
-  for (let x = Math.ceil(v.x0 / ax) * ax; x <= v.x1 + 1e-9; x += ax) { g += `<line x1="${S.X(x)}" x2="${S.X(x)}" y1="${S.u}" y2="${S.H - S.b}" stroke="#eaeff4"/>`; ek += `<text x="${S.X(x)}" y="${S.H - S.b + 17}" text-anchor="middle" font-size="11.5" fill="#566476">%${fmtTR(x, ax < 1 ? 1 : 0)}</text>`; }
+  for (let y = Math.ceil(v.y0 / ay) * ay; y <= v.y1; y += ay) { g += `<line x1="${S.l}" x2="${S.W - S.r}" y1="${S.Y(y)}" y2="${S.Y(y)}" stroke="#eaeff4"/>`; if (y >= 0) ek += `<text x="${S.W - S.r + 8}" y="${S.Y(y) + 4}" font-size="11.5" fill="#566476">${Math.round(y)}</text>`; }
+  for (let x = Math.ceil(v.x0 / ax) * ax; x <= v.x1 + 1e-9; x += ax) { g += `<line x1="${S.X(x)}" x2="${S.X(x)}" y1="${S.u}" y2="${S.H - S.b}" stroke="#eaeff4"/>`; if (x >= 0 && x <= 100) ek += `<text x="${S.X(x)}" y="${S.H - S.b + 17}" text-anchor="middle" font-size="11.5" fill="#566476">%${fmtTR(x, ax < 1 ? 1 : 0)}</text>`; }
   const G = UA.Q.filter(p => p.tur === "Gelen Malzeme" && (canon(p.t) !== "STOK" || ugTed.has(p.t))), R = uaReg(G);
   if (R && UA.goster.bant) g += `<path d="M${S.X(R.a)} ${S.Y(R.f(R.a) + R.s)}L${S.X(R.b)} ${S.Y(R.f(R.b) + R.s)}L${S.X(R.b)} ${S.Y(R.f(R.b) - R.s)}L${S.X(R.a)} ${S.Y(R.f(R.a) - R.s)}Z" fill="#183049" fill-opacity=".07"/>`;
   if (R && UA.goster.egilim) g += `<line x1="${S.X(R.a)}" y1="${S.Y(R.f(R.a))}" x2="${S.X(R.b)}" y2="${S.Y(R.f(R.b))}" stroke="#475569" stroke-width="1.6" stroke-dasharray="3 4"/>`;
@@ -4761,6 +4766,7 @@ function uaImlec(px, py) { // artı imleç, eksen etiketleri ve en yakın nokta
 }
 function uaBas(e) {
   if (e.button || e.target.closest("#uaNot")) return; const [px, py] = uaYer(e), S = UA.S, d = [S.x(px), S.y(py)]; UA.menu && uaMenu(UA.menu); UA.olcu = null;
+  const ek = uaEksen(px, py); if (ek) { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* eski tarayıcı */ } UA.sur = { t: "eks", e: ek, px, py, v: { ...UA.v } }; e.currentTarget.classList.add("eks-" + ek); e.currentTarget.style.cursor = ek === "y" ? "ns-resize" : "ew-resize"; ugKapat(); return; }
   if (px > S.W - S.r || py > S.H - S.b) return; const a = UA.arac;
   if (a === "yatay" || a === "dikey") { uaCizimler().push(a === "yatay" ? { t: a, y: d[1] } : { t: a, x: d[0] }); uaBitti(); return; }
   if (a === "not") { e.preventDefault(); uaNotAc(px, py, d); return; }
@@ -4773,13 +4779,14 @@ function uaBas(e) {
 function uaGez(e) {
   const [px, py] = uaYer(e), S = UA.S, s = UA.sur, d = [S.x(px), S.y(py)];
   if (!s) { if (e.pointerType !== "touch") { uaImlec(px, py); document.getElementById("uaKutu").style.cursor = UA.arac !== "imlec" ? "crosshair" : uaNokta(px, py) || uaTut(px, py) ? "pointer" : "grab"; } return; }
+  if (s.t === "eks") { uaEksenOlcek(s.e, Math.exp((s.e === "y" ? py - s.py : px - s.px) / 160), s.v); return; }
   if (s.t === "ciz") UA.tas.b = d;
   else if (s.t === "tut") { const c = UA.ciz[UA.sec], k = [d[0] - s.son[0], d[1] - s.son[1]]; s.son = d; if (s.u === "y") c.y = d[1]; else if (s.u === "x") c.x = d[0]; else if (s.u === "t") { c.a = [c.a[0] + k[0], c.a[1] + k[1]]; c.b = [c.b[0] + k[0], c.b[1] + k[1]]; } else c[s.u] = d; }
   else { if (s.dokun || (!s.oldu && Math.hypot(px - s.px, py - s.py) < 5)) return; s.oldu = true; const v = s.v, dx = (px - s.px) / S.gx * (v.x1 - v.x0), dy = (py - s.py) / S.gy * (v.y1 - v.y0); UA.v = { x0: v.x0 - dx, x1: v.x1 - dx, y0: v.y0 + dy, y1: v.y1 + dy }; ugKapat(); }
   uaCiz(); if (s.t !== "kay") uaImlec(px, py);
 }
 function uaBirak(e) {
-  const s = UA.sur; if (!s) return; UA.sur = null; const [px, py] = uaYer(e);
+  const s = UA.sur; if (!s) return; UA.sur = null; if (s.t === "eks") { document.getElementById("uaKutu").classList.remove("eks-x", "eks-y"); return; } const [px, py] = uaYer(e);
   if (s.t === "ciz") { const c = UA.tas, kucuk = Math.hypot(px - s.px, py - s.py) < 8; UA.tas = null; if (kucuk) { uaCiz(); return; }
     if (UA.arac === "yakin") { UA.v = { x0: Math.min(c.a[0], c.b[0]), x1: Math.max(c.a[0], c.b[0]), y0: Math.min(c.a[1], c.b[1]), y1: Math.max(c.a[1], c.b[1]) }; uaArac("imlec"); return; }
     if (c.t === "cetvel") { UA.olcu = c; uaCiz(); return; } uaCizimler().push(c); uaBitti(); return; }
@@ -4795,9 +4802,9 @@ let uaGoz = null;
 function uaKur() { // panel her çizildiğinde bağlanır; seçim, yakınlık ve çizimler korunur
   const k = document.getElementById("uaKutu"); if (!k || k.dataset.hazir) return; k.dataset.hazir = "1"; UA.sur = UA.tas = null; UA.fis = {}; getProcessedKantar().forEach(r => { const n = normFisNo(r.kayitNo); if (n) UA.fis[n] = r; });
   document.getElementById("ugAnalizPanel").classList.toggle("ua-tam", UA.tam); uaVeri(); uaUst(); uaSol(); uaCiz();
-  k.addEventListener("pointerdown", uaBas); k.addEventListener("pointermove", uaGez); k.addEventListener("pointerup", uaBirak); k.addEventListener("pointercancel", () => { UA.sur = UA.tas = null; uaCiz(); });
-  k.addEventListener("pointerleave", () => { if (!UA.sur) { const g = document.getElementById("uaImlec"); if (g) g.innerHTML = ""; ugKapat(); } }); k.addEventListener("dblclick", e => { if (UA.arac === "imlec" && !uaNokta(...uaYer(e))) { UA.v = null; uaCiz(); } });
-  k.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey && !UA.tam) return; e.preventDefault(); const [x, y] = uaYer(e); uaYakin(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .006), UA.S.x(x), UA.S.y(y)); }, { passive: false });
+  k.addEventListener("pointerdown", uaBas); k.addEventListener("pointermove", uaGez); k.addEventListener("pointerup", uaBirak); k.addEventListener("pointercancel", () => { UA.sur = UA.tas = null; k.classList.remove("eks-x", "eks-y"); uaCiz(); });
+  k.addEventListener("pointerleave", () => { if (!UA.sur) { const g = document.getElementById("uaImlec"); if (g) g.innerHTML = ""; ugKapat(); } }); k.addEventListener("dblclick", e => { const ek = uaEksen(...uaYer(e)); if (ek) uaEksenSifirla(ek); else if (UA.arac === "imlec" && !uaNokta(...uaYer(e))) { UA.v = null; uaCiz(); } });
+  k.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey && !UA.tam) return; e.preventDefault(); const [x, y] = uaYer(e), k = Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .006), ek = uaEksen(x, y); if (ek) uaEksenOlcek(ek, k); else uaYakin(k, UA.S.x(x), UA.S.y(y)); }, { passive: false });
   uaGoz?.disconnect(); if (window.ResizeObserver) { let w = k.clientWidth; uaGoz = new ResizeObserver(() => { if (k.clientWidth !== w) { w = k.clientWidth; uaCiz(); } }); uaGoz.observe(k); }
 }
 document.addEventListener("click", e => { if (UA.menu && !e.target.closest?.(".ua-m") && document.contains(e.target)) uaMenu(UA.menu); });
@@ -4808,7 +4815,7 @@ function ucGrafikHtml(kAll) {
   return `${ugDonemHtml(kAll, g)}
     <div class="panel" id="ugRitim">${bas("Santral ritmi", "Ağırlıklı ortalama: çok karıştırılan gün sonucu daha çok etkiler. Dikey çizgi aynı karışımın nemini ve kalorisini bağlar, kesik çizgi ortalamadır.")}${ugRitim(kAll, g)}</div>
     <div class="panel" id="ugKarisim">${bas("Karışım: reçete ve sonucu", "Üstte ölçülen alt ısıl, altta aynı gün karıştırılan reçete. Kesik çizgi: seçili dönemin tonajla ağırlıklı ortalaması; üstündeki günler yeşil.")}${ugKarisim(g)}</div>
-    <div class="panel" id="ugAnalizPanel">${bas("Bütün analizler", "Her nokta bir analiz: yatayda nem, dikeyde alt ısıl.")}<div id="ugAnaliz"><div class="ua-ust" id="uaUst"></div><div class="ua-oz" id="uaOzet"></div><div class="ua-g"><div class="ua-sol" id="uaSol" role="toolbar" aria-label="Çizim araçları"></div><div class="ua-kutu" id="uaKutu"><div id="uaCizim"></div></div></div><div class="ua-alt"><span>● gelen</span><span>■ karışım</span><span>◆ deneme</span><span id="uaIpucu"></span></div><div id="uaKarsi"></div></div></div>`;
+    <div class="panel" id="ugAnalizPanel">${bas("Bütün analizler", "Her nokta bir analiz: yatayda nem, dikeyde alt ısıl.")}<div id="ugAnaliz"><div class="ua-ust" id="uaUst"></div><div class="ua-oz" id="uaOzet"></div><div class="ua-g"><div class="ua-sol" id="uaSol" role="toolbar" aria-label="Çizim araçları"></div><div class="ua-kutu" id="uaKutu"><div id="uaCizim"></div><div class="ua-eks y" title="Yukarı çek: aç · Aşağı çek: daralt · Çift tıkla: sıfırla"></div><div class="ua-eks x" title="Sola çek: aç · Sağa çek: daralt · Çift tıkla: sıfırla"></div></div></div><div class="ua-alt"><span>● gelen</span><span>■ karışım</span><span>◆ deneme</span><span id="uaIpucu"></span></div><div id="uaKarsi"></div></div></div>`;
 }
 
 /* Panelin bütün uyarıları sol menünün altındaki kutuda toplanır; ana ekranda uyarı şeridi çıkmaz */
