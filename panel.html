@@ -242,6 +242,7 @@
   .ua-mb { font: inherit; font-size: 13px; display: flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: var(--navy); cursor: pointer; } .ua-mb span { color: #566476; } .ua-mb:hover, .ua-mb.acik { border-color: var(--navy); }
   .ua-ml { position: absolute; z-index: 60; top: calc(100% + 5px); left: 0; min-width: 230px; max-height: 320px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; box-shadow: 0 10px 28px rgba(24,48,73,.17); padding: 5px; } .ua-bos { padding: 9px; font-size: 12.5px; color: var(--muted); }
   .ua-o { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 6px; font-size: 13px; cursor: pointer; color: var(--text); } .ua-o:hover { background: #f1f5f9; } .ua-o input { width: 15px; height: 15px; margin: 0; accent-color: var(--navy); } .ua-o i { width: 10px; height: 10px; border-radius: 3px; } .ua-o span { flex: 1; white-space: nowrap; } .ua-o em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ua-gec i { width: 15px; height: 15px; border: 1.5px solid #94a3b8; border-radius: 4px; font-style: normal; font-size: 11px; line-height: 12px; font-weight: 800; text-align: center; color: #fff; } .ua-gec.acik { background: #eef3f8; } .ua-gec.acik i { background: var(--navy); border-color: var(--navy); }
   .ua-tem { font: inherit; font-size: 12.5px; border: 0; background: none; color: #1f5fbf; cursor: pointer; padding: 6px; } .ua-t { font: inherit; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 7px; background: none; color: #334155; cursor: pointer; font-size: 17px; } .ua-t:hover { background: #e8eef4; } .ua-t.acik { background: var(--navy); color: #fff; } .ua-t:disabled { opacity: .3; cursor: default; background: none; }
   .ua-oz { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 13px 0; } .ua-oz span { display: block; font-size: 11.5px; color: var(--muted); } .ua-oz b { font-size: 16px; color: var(--navy); font-variant-numeric: tabular-nums; } .ua-oz b.ok { color: var(--green); }
   .ua-g { display: flex; border: 1px solid #d5dde5; border-radius: 9px; overflow: hidden; } .ua-sol { display: flex; flex-direction: column; gap: 2px; padding: 5px; background: #f8fafc; border-right: 1px solid #d5dde5; } .ua-sol hr { width: 22px; border: 0; border-top: 1px solid #d5dde5; margin: 4px auto; }
@@ -426,9 +427,11 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     <nav class="sb-nav">
       <button class="sb-item" onclick="document.getElementById('excelMergeInp').click()"><span>📥 Yedek Yükle</span></button>
       <button class="sb-item" onclick="yedekAl()"><span>🗄 Yedek Al</span></button>
+      <button class="sb-item" onclick="document.getElementById('gecmisInp').click()"><span>🧪 Geçmiş Numuneler</span></button>
       <button class="sb-item" onclick="openListsModal()"><span>📋 Ortak Listeler</span></button>
       <button class="sb-item" onclick="resetPanelEmpty()"><span>🗑 Paneli Sıfırla</span></button>
       <input type="file" id="excelMergeInp" accept=".xlsx" multiple style="display:none" onchange="importReportExcels(this.files); this.value='';">
+      <input type="file" id="gecmisInp" accept=".xlsx" style="display:none" onchange="gecmisYukle(this.files[0]); this.value='';">
       <input type="file" id="photoRestoreInp" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="restoreFromPhotoYakit(this.files[0]); this.value='';">
     </nav></details>
 
@@ -3074,19 +3077,44 @@ function kaynakSil(slot, gun) {
   saveState(); renderAll(); document.getElementById("temizleModal")?.remove(); if (kalan.length) temizleAc(slot);
   showToast(gun ? `${fmtDateTR(gun)} silindi.` : "Silindi.");
 }
-// Panelin herhangi bir yerine bırakılan dosya: yedek, stok, kantar, saha ya da lab fotoğrafı
+/* Geçmiş numuneler: panelden önceki lab analizleri. STATE.labGecmis'te ayrı durur; raporlara, ortalamalara ve eşleştirmeye girmez, yalnız analiz grafiğinde görünür.
+   Kaynak: Lab veritabanı Excel'i ("Lab" sayfası) ya da yedekteki "8_Gecmis_Lab". Site herkese açık olduğundan veri koda yazılmaz. */
+const GECMIS_BASLIK = ["Analiz Tarihi", "Tür", "Karışım No", "Numune / Karıştırma Tarihi", "Fiş No", "Tedarikçi", "Malzeme", "Stok Alanı", "Toplam Nem (%)", "Orijinal Bazda Alt Isıl (kcal/kg)", "Not"];
+const gecmisMi = s => !!s["Lab"] && !s["Rapor"] && !s["Kantar"] && !yedekMi(s) && (s["Lab"][0] || []).some(x => canon(x) === canon(GECMIS_BASLIK[0])) && (s["Lab"][0] || []).some(x => canon(x) === canon(GECMIS_BASLIK[9]));
+function gecmisOku(M) {
+  const bas = (M[0] || []).map(canon), k = GECMIS_BASLIK.map(b => bas.indexOf(canon(b))), sayi = v => { const n = typeof v === "number" ? v : parseTRNum(v); return v === "" || v == null || !isFinite(n) ? null : n; };
+  return M.slice(1).map((r, i) => { const h = j => k[j] < 0 ? "" : r[k[j]] ?? "", t = canon(h(1)), m = String(h(6)).trim(), f = String(h(5)).trim();
+    return { id: "g" + (i + 1), tur: /DENEME/.test(t) ? "Deneme" : /KARISIM/.test(t) ? "Karışım" : "Gelen Malzeme", analizTar: parseDateToISO(h(0)), numuneTar: parseDateToISO(h(3)), no: String(h(2)).trim(), fisNo: String(h(4)).trim(), tedarikci: f ? resolveSupplier(f).std : "", malzeme: normalizeLabMaterial(m), alan: String(h(7)).trim(), nem: sayi(h(8)), aid: sayi(h(9)), not: String(h(10)).trim() }; })
+    .filter(x => x.analizTar && x.nem > 0 && x.aid > 0);
+}
+function gecmisYaz(L, ad) {
+  if (!L.length) { alert(`${ad}: okunabilen analiz yok.`); return; }
+  STATE.labGecmis = L; saveState(); UA.goster.gecmis = true; UA.v = null; activeView = "genel"; renderAll();
+  const n = gecmisListe().length; showToast(`${L.length} geçmiş analiz yüklendi${n < L.length ? `; ${L.length - n} tanesinin günü panelde olduğu için gösterilmiyor` : ""}.`);
+  document.getElementById("ugAnalizPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function gecmisYukle(f) {
+  if (!f) return; let s = {}; try { s = await parseXlsxSheets(await f.arrayBuffer()); } catch (e) {}
+  const M = s["8_Gecmis_Lab"] || (gecmisMi(s) ? s["Lab"] : null);
+  if (!M) { alert(`${f.name} geçmiş numune dosyası değil.\n"Lab" sayfası olan veritabanı Excel'ini seçin (KinikBES_Gecmis_Numuneler.xlsx).`); return; }
+  gecmisYaz(gecmisOku(M), f.name);
+}
+// Panelde analizi olan gün panelden okunur; aynı numune iki kez çizilmez
+function gecmisListe() { const G = new Set([...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].map(x => x.analizTar)); return (STATE.labGecmis || []).filter(x => !G.has(x.analizTar)); }
+// Panelin herhangi bir yerine bırakılan dosya: yedek, stok, kantar, saha, geçmiş numune ya da lab fotoğrafı
 const yedekMi = s => !!(s["2_Kantar_Ham"] || s["2_Ahmet_Bey_Ham"] || s["3_Saha_Ham"] || s["4_Lab_Ham"]);
 async function dosyaYonlendir(liste) {
-  const F = Array.from(liste || []), foto = F.filter(f => /^image\//.test(f.type)), yedek = []; let kantar = null, donus = null;
+  const F = Array.from(liste || []), foto = F.filter(f => /^image\//.test(f.type)), yedek = []; let kantar = null, donus = null, gecmis = null;
   for (const f of F.filter(f => /\.xlsx$/i.test(f.name))) {
     let s = {}; try { s = await parseXlsxSheets(await f.arrayBuffer()); } catch (e) {}
     let stok = null; try { stok = stokExcelOku(s); } catch (e) {}
-    if (yedekMi(s) || stok || s["Rapor"]) yedek.push(f); else if (s["Doldurulacak"] || s["Doğrulanacak"]) donus = f; else kantar = f;
+    if (gecmisMi(s)) gecmis = f; else if (yedekMi(s) || stok || s["Rapor"]) yedek.push(f); else if (s["Doldurulacak"] || s["Doğrulanacak"]) donus = f; else kantar = f;
   }
   kantar = kantar || F.find(f => /\.(csv|tsv|txt)$/i.test(f.name));
   if (yedek.length) await importReportExcels(yedek);
   if (donus) alert("Bu dosya satın alma ara raporu, panele geri yüklenmez. Cevapları Ara Rapor penceresinden girin.");
   if (kantar) await handleKantarFile(kantar);
+  if (gecmis) await gecmisYukle(gecmis);
   if (foto.length) await handleLabPhotoFiles(foto);
 }
 window.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) e.preventDefault(); });
@@ -4644,9 +4672,9 @@ function ugAnalizKarti(p, fis) {
   r.push(ugSatir(p.tur === "Gelen Malzeme" ? "Geliş" : "Karıştırma", fmtDateTR(l.numuneTar || l.analizTar)), ugSatir("Analiz", fmtDateTR(l.analizTar)));
   if (l.numAlan) r.push(ugSatir("Numuneyi alan", escHtml(l.numAlan)));
   const sh = p.tur === "Karışım" ? noSaha(l.no) : null, rec = p.tur === "Deneme" ? icerikYaz(l) : (l.bilesen || []).length ? receteYazLab(l) : sh ? Object.entries(sahaHarita(sh)).sort((a, b) => b[1] - a[1]).map(([m, x]) => `${ugAd(m)} %${ugYuzde(x)}`).join(" · ") : "";
-  return `<div class="ug-k" style="border-top-color:${ugRenk(ugOdun(p.y) ? "Odunlar" : p.y)}"><div class="ug-a">${p.tur}</div><div class="ug-b">${escHtml(p.tur === "Gelen Malzeme" ? p.y : l.no || p.y)}</div><div class="ug-iki"><div><span>Toplam nem</span><b>%${fmtTR(l.nem, 1)}</b></div><div><span>Alt ısıl (kcal/kg)</span><b>${isilYaz(l.aid)}</b></div></div>${r.join("")}${rec ? `<div class="ug-n">${rec}</div>` : ""}${l.not ? `<div class="ug-n">Not: ${escHtml(l.not)}</div>` : ""}</div>`;
+  return `<div class="ug-k" style="border-top-color:${ugRenk(ugOdun(p.y) ? "Odunlar" : p.y)}"><div class="ug-a">${p.gecmis ? "Geçmiş · " : ""}${p.tur}</div><div class="ug-b">${escHtml(p.tur === "Gelen Malzeme" ? p.y : l.no || p.y)}</div><div class="ug-iki"><div><span>Toplam nem</span><b>%${fmtTR(l.nem, 1)}</b></div><div><span>Alt ısıl (kcal/kg)</span><b>${isilYaz(l.aid)}</b></div></div>${r.join("")}${rec ? `<div class="ug-n">${rec}</div>` : ""}${l.not ? `<div class="ug-n">Not: ${escHtml(l.not)}</div>` : ""}</div>`;
 }
-const UA = { v: null, arac: "imlec", ciz: null, sec: -1, aktif: [], goster: { egilim: true, bant: false, hedef: true, etiket: false }, menu: "", tam: false, tas: null, sur: null, P: [], Q: [], fis: {}, donem: "", olcu: null };
+const UA = { v: null, arac: "imlec", ciz: null, sec: -1, aktif: [], goster: { egilim: true, bant: false, hedef: true, etiket: false, gecmis: false }, menu: "", tam: false, tas: null, sur: null, P: [], Q: [], fis: {}, donem: "", olcu: null };
 const UA_AD = { imlec: "İmleç", trend: "Trend çizgisi", yatay: "Yatay çizgi", dikey: "Dikey çizgi", kutu: "Bölge", cetvel: "Cetvel", not: "Not", yakin: "Alan yakınlaştır" };
 const UA_IPUCU = { imlec: "Eksendeki sayıları sürükle: ölçek daralır ya da açılır, çift tıkla sıfırlanır. Boş yeri sürükle: kayar. Noktaya tıkla: karşılaştırılır.", trend: "Bas, sürükle, bırak. Çizginin eğimi yazılır.", yatay: "Bir alt ısıl seviyesine tıkla.", dikey: "Bir nem değerine tıkla.", kutu: "Bölgeyi sürükleyerek seç. İçindeki analizlerin sayısı ve ortalaması yazılır.", cetvel: "İki yer arasını sürükleyerek ölç. Kaydedilmez.", not: "Notun duracağı yere tıkla.", yakin: "Yakından bakmak istediğin alanı sürükle." };
 const UA_IKON = { imlec: '<path d="M5 3l12 8-5.2 1.2L9 17z"/>', trend: '<path d="M4 16L16 4"/><circle cx="4" cy="16" r="1.8"/><circle cx="16" cy="4" r="1.8"/>', yatay: '<path d="M2 10h16"/><circle cx="10" cy="10" r="1.8"/>', dikey: '<path d="M10 2v16"/><circle cx="10" cy="10" r="1.8"/>', kutu: '<rect x="3.5" y="5" width="13" height="10"/>', cetvel: '<path d="M3 13L13 3l4 4L7 17z"/><path d="M6 10l1.8 1.8M8.5 7.5l1.8 1.8M11 5l1.8 1.8"/>', not: '<path d="M4 4h12M10 4v12"/>', yakin: '<circle cx="8.5" cy="8.5" r="5"/><path d="M12.3 12.3L17 17M6.3 8.5h4.4M8.5 6.3v4.4"/>', geri: '<path d="M7 5L3 9l4 4"/><path d="M3 9h9a4 4 0 010 8H9"/>', sil: '<path d="M4 6h12M8 6V4h4v2M6 6l.8 11h6.4L14 6"/>', arti: '<path d="M10 4v12M4 10h12"/>', eksi: '<path d="M4 10h12"/>', sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>', tam: '<path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/>', png: '<path d="M10 3v9M6 9l4 4 4-4M4 17h12"/>' };
@@ -4660,8 +4688,9 @@ function uaReg(L) { // nem → alt ısıl doğrusal eğilimi
   return { e, f: x => o + e * (x - m), r2: 1 - h / sy, s: Math.sqrt(h / (L.length - 2)), a: Math.min(...L.map(p => p.x)), b: Math.max(...L.map(p => p.x)) };
 }
 function uaVeri() {
-  const D = window._ugGunler, dn = D[0] + D[D.length - 1]; if (dn !== UA.donem) { UA.donem = dn; UA.v = null; }
-  UA.P = ugAnalizler(D).map((p, i) => ({ ...p, x: Number(p.l.nem), y: Number(p.l.aid), k: p.tur + (p.l.id || i), c: ugRenk(ugOdun(p.y) ? "Odunlar" : p.y), ad: p.y })).filter(p => isFinite(p.x) && isFinite(p.y));
+  const D = window._ugGunler, dn = D[0] + D[D.length - 1] + UA.goster.gecmis + (STATE.labGecmis || []).length; if (dn !== UA.donem) { UA.donem = dn; UA.v = null; }
+  const eski = UA.goster.gecmis ? gecmisListe().map(l => ({ l, gecmis: true, tur: l.tur, y: l.tur === "Gelen Malzeme" ? ugAd(l.malzeme) : l.tur, t: l.tur === "Gelen Malzeme" ? l.tedarikci || "Yazılmamış" : "" })) : [];
+  UA.P = [...eski, ...ugAnalizler(D)].map((p, i) => ({ ...p, x: Number(p.l.nem), y: Number(p.l.aid), k: p.tur + (p.l.id || i), c: ugRenk(ugOdun(p.y) ? "Odunlar" : p.y), ad: p.y })).filter(p => isFinite(p.x) && isFinite(p.y));
   const Y = new Set(UA.P.map(p => p.ad)); [...ugYakit].forEach(y => { if (!Y.has(y)) ugYakit.delete(y); });
   const T = new Set(UA.P.filter(p => p.t && (!ugYakit.size || ugYakit.has(p.ad))).map(p => p.t)); [...ugTed].forEach(t => { if (!T.has(t)) ugTed.delete(t); });
   UA.Q = UA.P.filter(p => (!ugYakit.size || ugYakit.has(p.ad)) && (!ugTed.size || ugTed.has(p.t)));
@@ -4676,6 +4705,10 @@ function uaSigdir(L) {
 function uaMenuHtml(ad, ozet, ic, dar) { const a = UA.menu === ad; return `<div class="ua-m"><button class="ua-mb ${a ? "acik" : ""}" aria-expanded="${a}" aria-haspopup="true" onclick="uaMenu('${ad}')"><span>${ad}</span><b>${ozet}</b><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>${a ? `<div class="ua-ml ${dar ? "dar" : ""}">${ic}</div>` : ""}</div>`; }
 function uaMenu(ad) { UA.menu = UA.menu === ad ? "" : ad; uaUst(); }
 function uaSec(tur, ad) { const S = tur === "y" ? ugYakit : ugTed; if (ad === null) S.clear(); else S.has(ad) ? S.delete(ad) : S.add(ad); uaVeri(); uaUst(); uaCiz(); }
+function uaGecmis() { // ikinci basışta kapanır; veri yoksa dosya sorar
+  if (!(STATE.labGecmis || []).length) { document.getElementById("gecmisInp").click(); return; }
+  UA.goster.gecmis = !UA.goster.gecmis; UA.v = null; UA.menu = ""; uaVeri(); uaUst(); uaCiz();
+}
 function uaGoster(k) { UA.goster[k] = !UA.goster[k]; uaUst(); uaCiz(); }
 function uaUst() {
   const el = document.getElementById("uaUst"); if (!el) return; const say = (L, f) => ugSirala(ugTopla(L, f, () => 1)), js = x => escHtml(JSON.stringify(x));
@@ -4684,7 +4717,8 @@ function uaUst() {
   const g = (k, a) => `<label class="ua-o"><input type="checkbox" ${UA.goster[k] ? "checked" : ""} onchange="uaGoster('${k}')"><span>${a}</span></label>`;
   el.innerHTML = uaMenuHtml("Yakıt", oz(ugYakit, "Hepsi"), oge("y", null, UA.P.length, !ugYakit.size) + Y.map(([a, o]) => oge("y", a, o.n, ugYakit.has(a), ugRenk(ugOdun(a) ? "Odunlar" : a))).join(""))
     + uaMenuHtml("Tedarikçi", oz(ugTed, "Hepsi"), T.length ? oge("t", null, G.length, !ugTed.size) + T.map(([a, o]) => oge("t", a, o.n, ugTed.has(a))).join("") : '<div class="ua-bos">Karışım ve denemede tedarikçi yok</div>')
-    + uaMenuHtml("Göster", `${Object.values(UA.goster).filter(Boolean).length} açık`, g("egilim", "Eğilim çizgisi") + g("bant", "Eğilimden sapma bandı") + g("hedef", `Hedef ${UG_HEDEF}`) + g("etiket", "Değer etiketleri"), true)
+    + uaMenuHtml("Göster", `${["egilim", "bant", "hedef", "etiket"].filter(k => UA.goster[k]).length} açık`, g("egilim", "Eğilim çizgisi") + g("bant", "Eğilimden sapma bandı") + g("hedef", `Hedef ${UG_HEDEF}`) + g("etiket", "Değer etiketleri"), true)
+    + (() => { const v = (STATE.labGecmis || []).length, a = UA.goster.gecmis && v; return `<button class="ua-mb ua-gec ${a ? "acik" : ""}" aria-pressed="${!!a}" title="${v ? "Panelden önceki analizleri göster ya da gizle" : "Geçmiş numune Excel'ini seç"}" onclick="uaGecmis()"><i>${a ? "✓" : ""}</i><span>Geçmiş</span><b>${v ? gecmisListe().length : "yükle"}</b></button>`; })()
     + (ugYakit.size || ugTed.size ? `<button class="ua-tem" onclick="ugYakit.clear(); ugTed.clear(); uaVeri(); uaUst(); uaCiz();">Filtreyi temizle</button>` : "")
     + `<span class="ua-sag">${[["eksi", "Uzaklaştır", "uaYakin(1.35)"], ["arti", "Yakınlaştır", "uaYakin(1/1.35)"], ["sigdir", "Seçili noktalara sığdır", "UA.v = uaSigdir(UA.Q); uaCiz()"], ["png", "Resim olarak indir", "uaPng()"], ["tam", UA.tam ? "Tam ekrandan çık" : "Tam ekran", "uaTam()"]].map(([i, t, f]) => `<button class="ua-t ${i === "tam" && UA.tam ? "acik" : ""}" title="${t}" aria-label="${t}" onclick="${f}">${uaIk(i)}</button>`).join("")}</span>`;
 }
@@ -4723,23 +4757,24 @@ function uaCiz() {
   const ay = uaAdim(v.y1 - v.y0, S.H / 60), ax = uaAdim(v.x1 - v.x0, S.gx / 80);
   for (let y = Math.ceil(v.y0 / ay) * ay; y <= v.y1; y += ay) { g += `<line x1="${S.l}" x2="${S.W - S.r}" y1="${S.Y(y)}" y2="${S.Y(y)}" stroke="#eaeff4"/>`; if (y >= 0) ek += `<text x="${S.W - S.r + 8}" y="${S.Y(y) + 4}" font-size="11.5" fill="#566476">${Math.round(y)}</text>`; }
   for (let x = Math.ceil(v.x0 / ax) * ax; x <= v.x1 + 1e-9; x += ax) { g += `<line x1="${S.X(x)}" x2="${S.X(x)}" y1="${S.u}" y2="${S.H - S.b}" stroke="#eaeff4"/>`; if (x >= 0 && x <= 100) ek += `<text x="${S.X(x)}" y="${S.H - S.b + 17}" text-anchor="middle" font-size="11.5" fill="#566476">%${fmtTR(x, ax < 1 ? 1 : 0)}</text>`; }
-  const G = UA.Q.filter(p => p.tur === "Gelen Malzeme" && (canon(p.t) !== "STOK" || ugTed.has(p.t))), R = uaReg(G);
+  const G = UA.Q.filter(p => !p.gecmis && p.tur === "Gelen Malzeme" && (canon(p.t) !== "STOK" || ugTed.has(p.t))), R = uaReg(G);
   if (R && UA.goster.bant) g += `<path d="M${S.X(R.a)} ${S.Y(R.f(R.a) + R.s)}L${S.X(R.b)} ${S.Y(R.f(R.b) + R.s)}L${S.X(R.b)} ${S.Y(R.f(R.b) - R.s)}L${S.X(R.a)} ${S.Y(R.f(R.a) - R.s)}Z" fill="#183049" fill-opacity=".07"/>`;
   if (R && UA.goster.egilim) g += `<line x1="${S.X(R.a)}" y1="${S.Y(R.f(R.a))}" x2="${S.X(R.b)}" y2="${S.Y(R.f(R.b))}" stroke="#475569" stroke-width="1.6" stroke-dasharray="3 4"/>`;
   if (UA.goster.hedef) { const y = S.Y(UG_HEDEF); if (y > S.u && y < S.H - S.b) { g += `<line x1="${S.l}" x2="${S.W - S.r}" y1="${y}" y2="${y}" stroke="#0f624b" stroke-width="1.5" stroke-dasharray="7 4"/>`; ek += uaEt(S.W - S.r + 3, y, UG_HEDEF, "#0f624b", "start"); } }
   const var_ = UA.aktif.length > 0;
   const nk = UA.Q.map(p => { const x = S.X(p.x), y = S.Y(p.y), n = UA.aktif.indexOf(p.k), a = n >= 0, r = a ? 9 : 6.2, o = var_ && !a ? .4 : 1;
     const s = p.tur === "Karışım" ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="1.5"` : p.tur === "Deneme" ? `<path d="M${x} ${y - r - 2}L${x + r + 2} ${y}L${x} ${y + r + 2}L${x - r - 2} ${y}Z"` : `<circle cx="${x}" cy="${y}" r="${r}"`;
-    return `<g class="ug-nok" data-k="${escHtml(p.k)}" opacity="${o}">${a ? `<circle cx="${x}" cy="${y}" r="15" fill="${p.c}" fill-opacity=".2"/>` : ""}${s} fill="${p.c}" stroke="#fff" stroke-width="1.6"/>${a ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${n + 1}</text>` : UA.goster.etiket ? `<text x="${x}" y="${y - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" stroke="#fff" stroke-width="3" paint-order="stroke">${isilYaz(p.y)}</text>` : ""}</g>`; }).join("");
+    return `<g class="ug-nok" data-k="${escHtml(p.k)}" opacity="${o}">${a ? `<circle cx="${x}" cy="${y}" r="15" fill="${p.c}" fill-opacity=".2"/>` : ""}${s} ${p.gecmis && !a ? `fill="#fff" fill-opacity=".85" stroke="${p.c}" stroke-width="2.2"` : `fill="${p.c}" stroke="#fff" stroke-width="1.6"`}/>${a ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${n + 1}</text>` : UA.goster.etiket ? `<text x="${x}" y="${y - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" stroke="#fff" stroke-width="3" paint-order="stroke">${isilYaz(p.y)}</text>` : ""}</g>`; }).join("");
   const C = uaCizimler(), sekil = C.map((c, i) => uaSekil(c, i, S)).join("") + (UA.tas ? uaSekil(UA.tas, -9, S) : "") + (UA.olcu ? uaSekil(UA.olcu, -9, S) : "");
   C.forEach(c => { if (c.t === "yatay" && c.y > v.y0 && c.y < v.y1) ek += uaEt(S.W - S.r + 3, S.Y(c.y), Math.round(c.y), "#7a3fb0", "start"); if (c.t === "dikey" && c.x > v.x0 && c.x < v.x1) ek += uaEt(S.X(c.x), S.H - S.b + 13, `%${fmtTR(c.x, 1)}`, "#7a3fb0"); });
   const A2 = UA.aktif.length === 2 ? UA.aktif.map(k => UA.Q.find(p => p.k === k)) : null, bag = A2 ? `<line x1="${S.X(A2[0].x)}" y1="${S.Y(A2[0].y)}" x2="${S.X(A2[1].x)}" y2="${S.Y(A2[1].y)}" stroke="#183049" stroke-width="1.3" stroke-dasharray="2 3"/>` : "";
   el.querySelector("#uaCizim").innerHTML = `<svg id="uaSvg" xmlns="http://www.w3.org/2000/svg" width="${S.W}" height="${S.H}" viewBox="0 0 ${S.W} ${S.H}" font-family="Inter, -apple-system, 'Segoe UI', Arial, sans-serif" role="img" aria-label="Nem ve alt ısıl dağılımı, ${UA.Q.length} analiz"><defs><clipPath id="uaKirp"><rect x="${S.l}" y="${S.u}" width="${S.gx}" height="${S.gy}"/></clipPath></defs><rect width="${S.W}" height="${S.H}" fill="#fff"/><rect x="${S.l}" y="${S.u}" width="${S.gx}" height="${S.gy}" fill="none" stroke="#d5dde5"/><g clip-path="url(#uaKirp)">${g}${bag}${nk}${sekil}</g>${ek}<text x="${S.l + 6}" y="${S.u + 16}" font-size="11.5" fill="#64748b">Alt ısıl (kcal/kg)</text><text x="${S.W - S.r - 6}" y="${S.H - S.b - 8}" text-anchor="end" font-size="11.5" fill="#64748b">Toplam nem</text>${UA.Q.length ? "" : `<text x="${S.l + S.gx / 2}" y="${S.H / 2}" text-anchor="middle" font-size="14" fill="#64748b">Bu seçimde analiz yok</text>`}<g id="uaImlec" pointer-events="none"></g></svg>`;
 }
 function uaOzet() { // borsa başlığı gibi tek satır özet
-  const el = document.getElementById("uaOzet"); if (!el) return; const g = UA.Q.filter(p => p.tur === "Gelen Malzeme"), G = g.filter(p => canon(p.t) !== "STOK" || ugTed.has(p.t)), K = UA.Q.filter(p => p.tur === "Karışım"), D = UA.Q.filter(p => p.tur === "Deneme"), [ad, L] = G.length ? ["Gelen", G] : K.length ? ["Karışım", K] : ["Deneme", D];
-  if (!L.length) { el.innerHTML = ""; return; } const y = L.map(p => p.y).sort((a, b) => a - b), o = uaOrt(y), sd = y.length > 1 ? Math.sqrt(y.reduce((a, b) => a + (b - o) ** 2, 0) / (y.length - 1)) : null, R = ad === "Gelen" ? uaReg(L) : null, h = (a, b, c = "") => `<div><span>${a}</span><b class="${c}">${b}</b></div>`;
-  el.innerHTML = h(ad, `${L.length} analiz`) + h("Ortalama", isilYaz(o), o >= UG_HEDEF ? "ok" : "") + (sd != null ? h("Sapma", `± ${isilYaz(sd)}`) + h("En düşük", isilYaz(y[0])) + h("En yüksek", isilYaz(y[y.length - 1])) : "") + h("Nem", `%${fmtTR(uaOrt(L.map(p => p.x)), 1)}`) + (R ? h("Nem +1 puan", `${uaIsaret(R.e)}${isilYaz(Math.abs(R.e))} kcal`) + h("Uyum (R²)", fmtTR(R.r2, 2)) : "") + (ad === "Gelen" && K.length ? h(`Karışım (${K.length})`, isilYaz(uaOrt(K.map(p => p.y)))) : "") + (g.length > G.length ? h("Stoktan", `${g.length - G.length}, ortalama dışı`) : "");
+  const el = document.getElementById("uaOzet"); if (!el) return; const E = UA.Q.filter(p => p.gecmis), Q = UA.Q.filter(p => !p.gecmis), g = Q.filter(p => p.tur === "Gelen Malzeme"), G = g.filter(p => canon(p.t) !== "STOK" || ugTed.has(p.t)), K = Q.filter(p => p.tur === "Karışım"), D = Q.filter(p => p.tur === "Deneme"), [ad, L] = G.length ? ["Gelen", G] : K.length ? ["Karışım", K] : ["Deneme", D];
+  const eg = E.filter(p => p.tur === "Gelen Malzeme"), ek = E.filter(p => p.tur === "Karışım"), eH = [["Geçmiş gelen", eg], ["Geçmiş karışım", ek]].filter(x => x[1].length).map(([a, l]) => `<div class="ua-esk"><span>${a} (${l.length})</span><b>${isilYaz(uaOrt(l.map(p => p.y)))} · %${fmtTR(uaOrt(l.map(p => p.x)), 1)}</b></div>`).join("");
+  if (!L.length) { el.innerHTML = eH; return; } const y = L.map(p => p.y).sort((a, b) => a - b), o = uaOrt(y), sd = y.length > 1 ? Math.sqrt(y.reduce((a, b) => a + (b - o) ** 2, 0) / (y.length - 1)) : null, R = ad === "Gelen" ? uaReg(L) : null, h = (a, b, c = "") => `<div><span>${a}</span><b class="${c}">${b}</b></div>`;
+  el.innerHTML = h(ad, `${L.length} analiz`) + h("Ortalama", isilYaz(o), o >= UG_HEDEF ? "ok" : "") + (sd != null ? h("Sapma", `± ${isilYaz(sd)}`) + h("En düşük", isilYaz(y[0])) + h("En yüksek", isilYaz(y[y.length - 1])) : "") + h("Nem", `%${fmtTR(uaOrt(L.map(p => p.x)), 1)}`) + (R ? h("Nem +1 puan", `${uaIsaret(R.e)}${isilYaz(Math.abs(R.e))} kcal`) + h("Uyum (R²)", fmtTR(R.r2, 2)) : "") + (ad === "Gelen" && K.length ? h(`Karışım (${K.length})`, isilYaz(uaOrt(K.map(p => p.y)))) : "") + (g.length > G.length ? h("Stoktan", `${g.length - G.length}, ortalama dışı`) : "") + eH;
 }
 function uaKarsi() { // aktif noktalar: karşılaştırma tablosu
   const el = document.getElementById("uaKarsi"); if (!el) return; const A = UA.aktif.map(k => UA.Q.find(p => p.k === k)); if (!A.length) { el.innerHTML = ""; return; }
@@ -4815,7 +4850,7 @@ function ucGrafikHtml(kAll) {
   return `${ugDonemHtml(kAll, g)}
     <div class="panel" id="ugRitim">${bas("Santral ritmi", "Ağırlıklı ortalama: çok karıştırılan gün sonucu daha çok etkiler. Dikey çizgi aynı karışımın nemini ve kalorisini bağlar, kesik çizgi ortalamadır.")}${ugRitim(kAll, g)}</div>
     <div class="panel" id="ugKarisim">${bas("Karışım: reçete ve sonucu", "Üstte ölçülen alt ısıl, altta aynı gün karıştırılan reçete. Kesik çizgi: seçili dönemin tonajla ağırlıklı ortalaması; üstündeki günler yeşil.")}${ugKarisim(g)}</div>
-    <div class="panel" id="ugAnalizPanel">${bas("Bütün analizler", "Her nokta bir analiz: yatayda nem, dikeyde alt ısıl.")}<div id="ugAnaliz"><div class="ua-ust" id="uaUst"></div><div class="ua-oz" id="uaOzet"></div><div class="ua-g"><div class="ua-sol" id="uaSol" role="toolbar" aria-label="Çizim araçları"></div><div class="ua-kutu" id="uaKutu"><div id="uaCizim"></div><div class="ua-eks y" title="Yukarı çek: aç · Aşağı çek: daralt · Çift tıkla: sıfırla"></div><div class="ua-eks x" title="Sola çek: aç · Sağa çek: daralt · Çift tıkla: sıfırla"></div></div></div><div class="ua-alt"><span>● gelen</span><span>■ karışım</span><span>◆ deneme</span><span id="uaIpucu"></span></div><div id="uaKarsi"></div></div></div>`;
+    <div class="panel" id="ugAnalizPanel">${bas("Bütün analizler", "Her nokta bir analiz: yatayda nem, dikeyde alt ısıl.")}<div id="ugAnaliz"><div class="ua-ust" id="uaUst"></div><div class="ua-oz" id="uaOzet"></div><div class="ua-g"><div class="ua-sol" id="uaSol" role="toolbar" aria-label="Çizim araçları"></div><div class="ua-kutu" id="uaKutu"><div id="uaCizim"></div><div class="ua-eks y" title="Yukarı çek: aç · Aşağı çek: daralt · Çift tıkla: sıfırla"></div><div class="ua-eks x" title="Sola çek: aç · Sağa çek: daralt · Çift tıkla: sıfırla"></div></div></div><div class="ua-alt"><span>● gelen</span><span>■ karışım</span><span>◆ deneme</span><span>○ □ geçmiş</span><span id="uaIpucu"></span></div><div id="uaKarsi"></div></div></div>`;
 }
 
 /* Panelin bütün uyarıları sol menünün altındaki kutuda toplanır; ana ekranda uyarı şeridi çıkmaz */
@@ -6432,7 +6467,8 @@ function exportFullReportExcel(yedek = false) {
     { name: "2_Kantar_Ham", headers: ["Satır Tipi", "Kayıt No", "Tarih", "Saat", "Döngü Tar.", "Plaka", "1.Tartım", "2.Tartım", "Firesiz Net (kg)", "Fire Oranı (%)", "Firma (Ham)", "Std Tedarikçi", "Malzeme (Ham)", "Std Malzeme", "Kategori", "Yer", "Açıklama", "Açılış Stoku (t)", "Ad Kontrolü"], rows: kantarRows },
     { name: "3_Saha_Ham", headers: ["Tarih", "Rapor Tar.", "Hafta", "Durum", "Stok Alanı", "Reçete Log", "00-08", "08-16", "16-00", "Toplam Parti", "Pirina (kg)", "Talaş (kg)", "Yeni Saha (kg)", "Kapalı Stok (kg)", "Zeytin Yaprağı (kg)", "Pamuk Tozu (kg)", "Kekik (kg)", "Mısır Sapı (kg)", "Mısır Balyası (kg)", "Toplam (kg)", "Not", "Gün Kurusu Pirina (kg)", "Odun Talaşı (kg)", "Diğer (ad=kg)", "Karışım No"], rows: sahaRows },
     { name: "4_Lab_Ham", headers: ["Tip", "Hafta", "Analiz Tar.", "Numune / Karıştırma Tar.", "Yakılan Tar.", "Saha Durum", "Fiş No", "Tedarikçi", "Malzeme / Alan", "Numuneyi Alan", "Toplam Nem (%)", "Orijinal Bazda Alt Isıl (kcal/kg)", "Not", "Numune No", "Deneme İçeriği"], rows: labRows },
-    ...buildStokSheets(rd)
+    ...buildStokSheets(rd),
+    ...(yedek && (STATE.labGecmis || []).length ? [{ name: "8_Gecmis_Lab", headers: GECMIS_BASLIK, rows: STATE.labGecmis.map(x => [x.analizTar, x.tur, x.no, x.numuneTar, x.fisNo, x.tedarikci, x.malzeme, x.alan, x.nem, x.aid, x.not]) }] : [])
   ]);
   const tag = rd.mode === "daily" ? rd.sel : (rd.mode === "weekly" ? getISOWeek(rd.sel) : rd.sel);
   const modeSlug = rd.mode === "daily" ? "Gunluk" : (rd.mode === "weekly" ? "Haftalik" : "Aylik");
@@ -6648,6 +6684,7 @@ async function importReportExcels(fileList, opts = {}) {
       const shLab = sheets["4_Lab_Ham"];
       if (!shKantar && !shSaha && !shLab) { alert(sheets["Rapor"] ? `${f.name} rapor çıktısıdır, geri yüklenmez. "Yedek Al" ile indirilen KinikBES_Yedek dosyasını seçin.` : `${f.name}: tanınan sayfa yok.`); continue; }
       loaded++;
+      if (sheets["8_Gecmis_Lab"] && !(STATE.labGecmis || []).length) STATE.labGecmis = gecmisOku(sheets["8_Gecmis_Lab"]);
       const gm = f.name.match(/Gunluk_Rapor_(\d{4}-\d{2}-\d{2})/); if (gm && !varKG.has(shiftDateISO(gm[1], -1)) && !varL.has(gm[1])) arsivGun.push(gm[1]);
       const labGun = new Set();
       const isoFromCell = v => parseDateToISO(String(v ?? "").trim());
