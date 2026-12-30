@@ -2282,7 +2282,7 @@ function saExcel(gun) {
   if (atla.length) s1.push({ h: [[`Kantarda görünmeyen fiş numarası: ${atla.join(", ")}. Bu numaralar bize gelen dosyalarda yok.`, 6, { b: 1, pt: 11, renk: "FF991B1B", sar: 1 }]], yuk: 34 });
   // 2) Kantar: günün fişleri; iç saha taşımaları araç bazında tek satır
   const K = getProcessedKantar().filter(k => kGun(k) === gun).sort((a, b) => (a.saat || "").localeCompare(b.saat || "")), ic = {}, belirsiz = new Set(Q.filter(q => "MB".includes(q.tur)).flatMap(q => q.fis)), cik = new Set(X.filter(x => x.kg != null).map(x => x.fis));
-  K.filter(k => k.cat === "IC_SAHA").forEach(k => { const a = k.plaka + "|" + k.malzeme + "|" + k.yerHam; ic[a] = ic[a] || { plaka: k.plaka, malz: k.malzeme, yer: k.yerHam, n: 0, kg: 0, dz: new Map() }; saDuzen(k).forEach(([i, m]) => ic[a].dz.set(m, i)); ic[a].n++; ic[a].kg += Number(k.netKg) || 0; });
+  K.filter(k => k.cat === "IC_SAHA" && !k.haric).forEach(k => { const a = k.plaka + "|" + k.malzeme + "|" + k.yerHam; ic[a] = ic[a] || { plaka: k.plaka, malz: k.malzeme, yer: k.yerHam, n: 0, kg: 0, dz: new Map() }; saDuzen(k).forEach(([i, m]) => ic[a].dz.set(m, i)); ic[a].n++; ic[a].kg += Number(k.netKg) || 0; });
   const s2 = K.filter(k => k.cat !== "IC_SAHA").map(k => ({ k, dz: saDuzen(k) })).map(({ k, dz }) => ({ hucre: saHucre(dz), dolgu: bek.has(k.kayitNo) ? "FFFFE0B2" : cik.has(k.kayitNo) ? "FFFDE8E8" : null, h: [say(k.kayitNo), (k.saat || "").slice(0, 5), k.plaka, k.firmaHam ? k.tedarikci || "" : "", k.malzemeHam ? k.malzeme || "" : "", belirsiz.has(k.kayitNo) ? "Belli değil" : k.cat === "DIS_YAKIT" ? "Dış yakıt" : "Yakıt dışı", titleCaseTR(k.yerHam || ""), Number(k.netKg) || 0, k.fireInfo && k.fireInfo.pct ? Number(k.fireInfo.pct) : null, k.aciklama || "", bek.has(k.kayitNo) ? "Doğrulanacak" : cik.has(k.kayitNo) ? "Toplama katılmadı" : "", dz.map(x => x[1]).join(" · ")] }))
     .concat(Object.values(ic).map(x => ({ hucre: saHucre([...x.dz].map(([m, i]) => [i, m])), dolgu: "FFEEF2F6", h: [`${x.n} sefer`, "", x.plaka, "Pir Enerji", x.malz, "İç saha", titleCaseTR(x.yer || ""), x.kg, null, "", "", [...x.dz.keys()].join(" · ")] })));
   // 3) İmalat
@@ -2317,11 +2317,27 @@ function saHamSayfa(gun) {
 function saSaglama(gun) {
   const R = saHam(gun), A = saAtlanan(gun), hamVar = R.length > 0 && R.every(k => k.ham), P = getProcessedKantar().filter(k => kGun(k) === gun), Q = saSorular(gun), bel = new Set(Q.filter(q => "MB".includes(q.tur)).flatMap(q => q.fis)), kg = L => L.reduce((a, k) => a + (Number(k.netKg) || 0), 0);
   const hamNet = k => { const H = (STATE.kantarHamBas[k.hb] || []).map(x => canon(x)), al = f => { const i = H.findIndex(f); return i < 0 ? 0 : parseIntClean(k.ham[i]); }, fz = al(x => x.includes("FIRESIZ")), t1 = al(x => x.includes("1 TARTIM") || x.includes("1TARTIM")), t2 = al(x => x.includes("2 TARTIM") || x.includes("2TARTIM")); return fz || Math.abs(t1 - t2) || al(x => x === "NET"); };
-  const b = [P.filter(k => bel.has(k.kayitNo)), P.filter(k => !bel.has(k.kayitNo) && k.cat === "DIS_YAKIT"), P.filter(k => !bel.has(k.kayitNo) && k.cat === "IC_SAHA"), P.filter(k => !bel.has(k.kayitNo) && k.cat === "YAKIT_DISI")];
+  const b = [P.filter(k => bel.has(k.kayitNo)), P.filter(k => !bel.has(k.kayitNo) && k.cat === "DIS_YAKIT"), P.filter(k => !bel.has(k.kayitNo) && k.cat === "IC_SAHA" && !k.haric), P.filter(k => !bel.has(k.kayitNo) && k.cat === "YAKIT_DISI"), P.filter(k => !bel.has(k.kayitNo) && k.haric)];
   const hn = hamVar ? R.length + A.length : 0, hk = hamVar ? R.reduce((a, k) => a + hamNet(k), 0) + A.reduce((a, k) => a + hamNet(k), 0) : 0, ak = A.reduce((a, k) => a + hamNet(k), 0);
   const tn = b.reduce((a, L) => a + L.length, 0) + A.length, tk = b.reduce((a, L) => a + kg(L), 0) + ak, tamam = hamVar && hn === tn && hk === tk;
-  return { tamam, hamVar, satir: [["Ham kantar dosyası", hn, hk], ["Dış yakıt", b[1].length, kg(b[1])], ["İç saha taşıması", b[2].length, kg(b[2])], ["Yakıt dışı (toplama katılmadı)", b[3].length, kg(b[3])], ["Sınıfı belli değil, doğrulanacak", b[0].length, kg(b[0])], ["Satırı okunamadı", A.length, ak], ["Raporun toplamı", tn, tk]],
+  return { tamam, hamVar, satir: [["Ham kantar dosyası", hn, hk], ["Dış yakıt", b[1].length, kg(b[1])], ["İç saha taşıması", b[2].length, kg(b[2])], ...(b[4].length ? [[`Rapora alınmayan iç saha taşıması (${[...new Set(b[4].map(k => k.malzeme))].join(", ")})`, b[4].length, kg(b[4])]] : []), ["Yakıt dışı (toplama katılmadı)", b[3].length, kg(b[3])], ["Sınıfı belli değil, doğrulanacak", b[0].length, kg(b[0])], ["Satırı okunamadı", A.length, ak], ["Raporun toplamı", tn, tk]],
     metin: !hamVar ? "Ham kantar dosyası panelde yok, sağlama yapılamadı." : tamam ? "Ham kantar ile rapor birebir tutuyor." : "DİKKAT: Ham kantar ile rapor tutmuyor." };
+}
+// İç saha taşımaları malzeme malzeme; tiki kaldırılan yalnız o gün için bütün raporlardan çıkar, stok hareketi değişmez
+function saIcSaha(gun) {
+  const g = new Map();
+  getProcessedKantar().filter(k => kGun(k) === gun && k.cat === "IC_SAHA").forEach(k => { const a = canon(k.malzeme), x = g.get(a) || { kod: a, ad: k.malzeme, n: 0, kg: 0, plaka: new Set(), fis: [], haric: true }; x.n++; x.kg += Number(k.netKg) || 0; x.plaka.add(k.plaka); x.fis.push(k.kayitNo); x.haric = x.haric && k.haric; g.set(a, x); });
+  return [...g.values()].sort((a, b) => b.kg - a.kg);
+}
+function saIcHtml(gun) {
+  const L = saIcSaha(gun); if (!L.length) return "";
+  return `<div style="font-size:12.5px; margin-top:12px; border:1px solid #cbd5e1; border-radius:8px; padding:9px 12px;"><b>İç saha taşımaları · Raporda olsun mu?</b>${L.map(x => `<label style="display:flex; align-items:center; gap:8px; margin-top:7px; cursor:pointer;"><input type="checkbox" data-ic="${escHtml(x.kod)}" ${x.haric ? "" : "checked"} onchange="saIcDegis(this.dataset.ic, this.checked)" style="margin:0; width:17px; height:17px;"><span><b>${escHtml(x.ad)}</b> · ${x.n} sefer · ${fmtTR(x.kg, 0)} kg · ${escHtml([...x.plaka].join(", "))}${x.haric ? ` · <b style="color:#991b1b;">rapora alınmıyor</b>` : ""}</span></label>`).join("")}<div style="color:var(--muted); margin-top:7px;">Tiki kaldırılan malzeme yalnız bu gün için ara, günlük, haftalık ve aylık rapordan çıkar. Sağlamada ayrı satırda görünür.</div></div>`;
+}
+function saIcDegis(kod, olsun) {
+  const x = saIcSaha(saGun).find(x => x.kod === kod); if (!x) return;
+  const F = new Set(x.fis); (STATE.kantarRaw || []).forEach(r => { if (F.has(r.kayitNo)) { if (olsun) delete r.raporDisi; else r.raporDisi = 1; } });
+  saveState(); renderAll(); saCiz();
+  showToast(`${x.ad}: ${olsun ? "rapora alındı" : "rapordan çıkarıldı"}.${((STATE.saDurum || {})[saGun] || {}).gonder ? " Ara raporu yeniden indirin." : ""}`);
 }
 function saIndir(gun) {
   const O = saSaglama(gun);
@@ -2364,6 +2380,7 @@ function saCiz() {
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;"><label style="font-size:12.5px; font-weight:700;">Konu günü <input type="date" id="saTar" value="${saGun}" max="${shiftDateISO(todayISO(), -1)}" onchange="if(this.value){saGun=this.value;saCiz();}" style="margin-left:6px;"></label><span style="font-size:12.5px; color:var(--muted);">${K.length} fiş · ${S.length ? S.reduce((a, s) => a + (Number(s.parti) || 0), 0) + " parti imalat" : "imalat yok"}</span></div>
     ${uy.length ? `<div style="font-size:12.5px; color:#92400e; background:#fef3c7; border:1px solid #f5d280; border-radius:6px; padding:7px 10px; margin-bottom:10px;">${uy.map(escHtml).join("<br>")}</div>` : ""}
     ${saSoruHtml(Q, K.length)}
+    ${saIcHtml(saGun)}
     <div style="font-size:12.5px; margin-top:12px;"><b>Yakıt toplamına katılmayan çekiler (${X.length})</b>${X.map(x => `<div style="margin-top:3px;">${escHtml(x.fis)} · <b>${escHtml(x.ham)}</b>${x.kg != null ? ` · ${fmtTR(x.kg, 0)} kg` : ""} · ${escHtml(x.neden)}</div>`).join("")}</div>
     ${O.tamam ? `<div style="font-size:12.5px; margin-top:8px; color:#0d5c46;"><b>✓ ${O.metin}</b> ${O.satir[0][1]} çeki, ${fmtTR(O.satir[0][2], 0)} kg.</div>` : ""}
     <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;"><button class="btn btn-primary" onclick="saIndir(saGun)">Excel İndir</button>${O.hamVar ? "" : `<button class="btn btn-navy" onclick="document.getElementById('saKantar').click()">Kantar Dosyası Yükle</button><input type="file" id="saKantar" accept=".xlsx,.csv,.tsv,.txt" style="display:none" onchange="window._repTargetDate=shiftDateISO(saGun,1); handleKantarFile(this.files[0]); this.value='';">`}</div></div>`;
@@ -2892,6 +2909,7 @@ function getProcessedKantar() {
       netExcelKg: r.netExcelKg || 0,
       fireOraniExcel: r.fireOraniExcel || 0,
       fireInfo,
+      haric: cat === "IC_SAHA" && !!r.raporDisi, // Ali ara raporda "Raporda olsun" tikini kaldırdı
       uyarilar
     };
   });
@@ -3013,6 +3031,7 @@ function ingestKantarMatrix(matrix, opts = {}) {
       yerHam:iY>=0?String(row[iY]??"").trim():"", aciklama:iA>=0?String(row[iA]??"").trim():"", ham: hs, hb
     });
     if (dold) doldur(byId.get(kno), dold);
+    if (eskiK && eskiK.raporDisi) byId.get(kno).raporDisi = 1;
   }
   STATE.kantarRaw = Array.from(byId.values()).sort((a,b)=>(a.tarih+a.saat).localeCompare(b.tarih+b.saat));
   if (!opts.silent) {
@@ -3328,6 +3347,7 @@ async function handleKantarFile(f) {
   try {
     const sayfa = /\.xlsx$/i.test(f.name) ? await parseXlsxSheets(await f.arrayBuffer()) : null;
     if (sayfa && yedekMi(sayfa)) { await importReportExcels([f]); return; }
+    if (sayfa && (sayfa["Doğrulanacak"] || sayfa["Doldurulacak"])) { alert("Bu dosya satın alma ara raporu, kantar dosyası değil. Hiçbir şey aktarılmadı.\nBuraya Tunaylar'dan gelen günlük kantar dosyasını yükleyin."); return; }
     const m = sayfa ? kantarMatrisi(sayfa) : parseDelimitedText(metinCoz(new Uint8Array(await f.arrayBuffer())));
     const p = m && onizleKantar(m, f.name);
     if (!p) { alert("Bu dosyada kantar kaydı bulunamadı.\nKAYIT NO, TARİH, FİRMA ve MALZEME sütunları olan kantar dosyasını seçin."); return; }
@@ -5385,7 +5405,7 @@ function matchLabForShipment(kRow, donem = null) {
 function buildReportData(mode, key) {
   const allProcessedK = getProcessedKantar();
   const ext = allProcessedK.filter(r => r.cat === "DIS_YAKIT");
-  const icAll = allProcessedK.filter(r => r.cat === "IC_SAHA");
+  const icHepsi = allProcessedK.filter(r => r.cat === "IC_SAHA"), icAll = icHepsi.filter(r => !r.haric);
   // Günlük raporda (Rapor Tarihi T): Konu günü D = T-1 (00–24 takvim günü) kantar + saha; Lab & beklenen malzeme = T
   const kDateOf = r => r.kantarTarih || r.tarih;
   const dates = mode === "daily"
@@ -5591,7 +5611,7 @@ function buildReportData(mode, key) {
   const stokBas = mode === "daily" ? sahaDate : (mode === "weekly" ? wkRange.start : `${sel}-01`);
   const stock = computeStockTable(stokGun);
   return {
-    stokGun, stokBas, kantarVar: kPeriod.length + icSahaPeriod.length > 0 || (mode === "daily" && aracGelmedi(sahaDate)), labVar: labReportRows.length + karPeriod.length + denPeriod.length > 0, karDun, karBugun, denPeriod,
+    stokGun, stokBas, kantarVar: kPeriod.length + icSahaPeriod.length > 0 || icHepsi.some(r => r.haric && (mode === "daily" ? kDateOf(r) === sahaDate : matchDate(kDateOf(r)))) || (mode === "daily" && aracGelmedi(sahaDate)), labVar: labReportRows.length + karPeriod.length + denPeriod.length > 0, karDun, karBugun, denPeriod,
     mode, modeTitle, sel, sahaDate, label: label + (stock.oncesi ? ` · Stok: ${fmtDateTR(stock.baseDate)} bazı` : ""), windows, dates, weeks, months, kPeriod, kShipments, exactMatchCount, sPeriod, lPeriod, labReportRows, labEsles: { fis: labReportRows.filter(l => l.kantarMatch && !l.kantarMatch.tahmini).length, tahmini: labReportRows.filter(l => l.kantarMatch && l.kantarMatch.tahmini).length, yok: labReportRows.filter(l => !l.kantarMatch).length }, karPeriod, kKar, kSummary,
     icSahaPeriod, icSahaByPlate, totIcSahaKg, totIcSahaTon,
     matSummary, weeklyBreakdown,
@@ -6446,7 +6466,7 @@ function exportFullReportExcel(yedek = false) {
     ...kRawPeriod.map(r => [
       "KANTAR", r.kayitNo || "", r.kantarTarih || r.tarih || "", r.saat || "", r.tarih || "", r.plakaHam || r.plaka || "",
       Number(r.t1) || 0, Number(r.t2) || 0, Number(r.netKg) || 0, (r.fireInfo && r.fireInfo.pct != null) ? r.fireInfo.pct : "",
-      r.firmaHam || "", r.tedarikci || "", r.malzemeHam || "", r.malzeme || "", r.cat || "", r.yerHam || "", r.aciklama || "", "", (r.uyarilar || []).length ? "" : "TAMAM"
+      r.firmaHam || "", r.tedarikci || "", r.malzemeHam || "", r.malzeme || "", r.cat || "", r.yerHam || "", r.aciklama || "", "", (r.uyarilar || []).length ? "" : "TAMAM", r.haric ? "RAPOR DIŞI" : ""
     ]),
     ...acilis.hammadde.map(([m, val]) => [
       "STOK_BAZ", "", acilis.baz, "", "", "", "", "", "", "", "", "", "", m, "", "", "", Number(val) || 0
@@ -6492,7 +6512,7 @@ function exportFullReportExcel(yedek = false) {
 
   const blob = buildXlsxBlob([
     { name: rd.mode === "daily" ? "1_Gunluk_Rapor" : (rd.mode === "weekly" ? "1_Haftalik_Rapor" : "1_Aylik_Rapor"), rapor: raporSayfasi(rd, burn) },
-    { name: "2_Kantar_Ham", headers: ["Satır Tipi", "Kayıt No", "Tarih", "Saat", "Döngü Tar.", "Plaka", "1.Tartım", "2.Tartım", "Firesiz Net (kg)", "Fire Oranı (%)", "Firma (Ham)", "Std Tedarikçi", "Malzeme (Ham)", "Std Malzeme", "Kategori", "Yer", "Açıklama", "Açılış Stoku (t)", "Ad Kontrolü"], rows: kantarRows },
+    { name: "2_Kantar_Ham", headers: ["Satır Tipi", "Kayıt No", "Tarih", "Saat", "Döngü Tar.", "Plaka", "1.Tartım", "2.Tartım", "Firesiz Net (kg)", "Fire Oranı (%)", "Firma (Ham)", "Std Tedarikçi", "Malzeme (Ham)", "Std Malzeme", "Kategori", "Yer", "Açıklama", "Açılış Stoku (t)", "Ad Kontrolü", "Rapor"], rows: kantarRows },
     { name: "3_Saha_Ham", headers: ["Tarih", "Rapor Tar.", "Hafta", "Durum", "Stok Alanı", "Reçete Log", "00-08", "08-16", "16-00", "Toplam Parti", "Pirina (kg)", "Talaş (kg)", "Yeni Saha (kg)", "Kapalı Stok (kg)", "Zeytin Yaprağı (kg)", "Pamuk Tozu (kg)", "Kekik (kg)", "Mısır Sapı (kg)", "Mısır Balyası (kg)", "Toplam (kg)", "Not", "Gün Kurusu Pirina (kg)", "Odun Talaşı (kg)", "Diğer (ad=kg)", "Karışım No"], rows: sahaRows },
     { name: "4_Lab_Ham", headers: ["Tip", "Hafta", "Analiz Tar.", "Numune / Karıştırma Tar.", "Yakılan Tar.", "Saha Durum", "Fiş No", "Tedarikçi", "Malzeme / Alan", "Numuneyi Alan", "Toplam Nem (%)", "Orijinal Bazda Alt Isıl (kcal/kg)", "Not", "Numune No", "Deneme İçeriği"], rows: labRows },
     ...buildStokSheets(rd),
@@ -6539,7 +6559,7 @@ function arsivIsle(gun) {
 // İndirdikten sonra o güne veri eklenir ya da değişirse imza tutmaz, dosya yeniden istenir
 function arsivImza(T, K = getProcessedKantar()) {
   const d = shiftDateISO(T, -1), n2 = v => Math.round((Number(v) || 0) * 100);
-  const m = JSON.stringify([K.filter(r => (r.kantarTarih || r.tarih) === d).map(r => [r.kayitNo, r.netKg, r.malzeme, r.tedarikci, r.cat, r.aciklama || ""]).sort(),
+  const m = JSON.stringify([K.filter(r => (r.kantarTarih || r.tarih) === d).map(r => [r.kayitNo, r.netKg, r.malzeme, r.tedarikci, r.cat, r.aciklama || "", ...(r.haric ? ["H"] : [])]).sort(),
     (STATE.saha || []).filter(r => r.tarih === d).map(s => [s.toplamKg, s.parti, ...Object.keys(STOK_SAHA_ALAN).map(f => Number(s[f]) || 0)]),
     [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).map(x => [x.fisNo || x.alan || "", x.malzeme || "", n2(x.nem), n2(x.aid)]).sort()]);
   let h = 5381; for (let i = 0; i < m.length; i++) h = ((h * 33) ^ m.charCodeAt(i)) >>> 0;
@@ -6732,7 +6752,8 @@ async function importReportExcels(fileList, opts = {}) {
               t1: Number(r[6]) || 0, t2: Number(r[7]) || 0, firesizKg: Number(r[8]) || 0, netHam: Number(r[8]) || 0,
               fireOraniExcel: r[9] !== "" && r[9] != null ? Number(r[9]) : null,
               firmaHam: String(r[10] || r[11] || "").trim(), malzemeHam: String(r[12] || r[13] || "").trim(),
-              yerHam: String(r[15] || "").trim(), aciklama: String(r[16] || "").trim()
+              yerHam: String(r[15] || "").trim(), aciklama: String(r[16] || "").trim(),
+              ...(canon(r[19]) === "RAPOR DISI" ? { raporDisi: 1 } : {})
             };
             const key = normFisNo(kNo) || (tar + "|" + rec.saat + "|" + rec.plakaHam);
             if (varK.has(key)) { korunan++; return; }
