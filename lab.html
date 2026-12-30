@@ -1654,7 +1654,7 @@ function tarihYenile(id) {
   kutu.querySelectorAll("[data-g]").forEach(b => b.classList.toggle("on", gunISO(Number(b.dataset.g)) === v));
 }
 let _acikGun = gunISO(0);
-function tarihBasligi() { document.getElementById("todayInfo").textContent = `${fmtDateTR(todayISO())} · ${getISOWeek(todayISO())}`; }
+function tarihBasligi() { document.getElementById("todayInfo").textContent = `${fmtDateTR(todayISO())} · ${getISOWeek(todayISO())} · v54`; }
 // Uygulama açık kalsa da gün değişince form, tarih ve liste yeni güne geçer
 function gunKontrol(donus) {
   if (gunISO(0) === _acikGun) return;
