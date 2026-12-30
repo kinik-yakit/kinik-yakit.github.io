@@ -1668,7 +1668,24 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) gunK
 window.addEventListener("pageshow", () => gunKontrol(true));
 setInterval(() => { if (!document.hidden) gunKontrol(false); }, 20000);
 function otoGun() { return calisGun ? 1 + Math.round((Date.parse(todayISO()) - Date.parse(calisGun)) / 86400000) : 1; }
-function formDolu() { return editingId !== null || ["f_fis", "f_ted", "f_malz", "f_nem", "f_alt", "f_not"].some(id => (document.getElementById(id)?.value || "").trim()) || dnOku().length > 0; }
+// Aynı tedarikçi ve malzemenin birden çok fişi tek analize bağlanabilir: numuneler karıştırılır, tek ölçüm yapılır
+let fisListe = [];
+const fisAyir = v => [...new Set(String(v ?? "").split(/[,;+\/]+/).map(x => x.trim().replace(/^#/, "").replace(/\s+/g, "")).filter(x => x && x !== "-"))].sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
+const fisHepsi = () => fisAyir([...fisListe, document.getElementById("f_fis")?.value || ""].join(","));
+const fisKisa = v => { const f = fisAyir(v); return !f.length ? "" : f.length === 1 ? "#" + f[0] : `${f.length} fiş`; };
+function fisEkle() {
+  const i = document.getElementById("f_fis"), yeni = fisAyir(i.value);
+  if (!yeni.length) { i.focus(); return; }
+  if (yeni.some(x => fisListe.includes(x))) showToast("Bu fiş zaten ekli.");
+  fisListe = fisAyir([...fisListe, ...yeni].join(",")); i.value = ""; fisCiz(); i.focus();
+}
+function fisSil(f) { fisListe = fisListe.filter(x => x !== f); fisCiz(); }
+function fisCiz() {
+  const k = document.getElementById("fisListe"); if (!k) return;
+  k.innerHTML = fisListe.map(f => `<span style="display:inline-flex; align-items:center; background:#d5e1ef; color:#1f3864; font-weight:800; font-size:16px; border:1px solid #b8c4d4;"><span style="padding:7px 4px 7px 11px;">#${escHtml(f)}</span><button type="button" aria-label="${escHtml(f)} fişini çıkar" onclick="fisSil('${escHtml(f).replace(/'/g, "")}')" style="border:0; background:none; color:#1f3864; font-size:20px; font-weight:700; padding:7px 11px; cursor:pointer;">×</button></span>`).join("");
+  syncWizSummaries();
+}
+function formDolu() { return editingId !== null || fisListe.length > 0 || ["f_fis", "f_ted", "f_malz", "f_nem", "f_alt", "f_not"].some(id => (document.getElementById(id)?.value || "").trim()) || dnOku().length > 0; }
 function yeniGunCiz() { currentTab = "giris"; document.querySelectorAll(".tab").forEach((b, i) => b.classList.toggle("active", i === 0)); renderMain(); }
 
 /* ========== LİSTELER ========== */
@@ -1872,6 +1889,7 @@ function setSelectedStokText(txt) {
 }
 /* ========== ANA RENDER ========== */
 function renderMain() {
+  fisListe = [];
   const panel = document.getElementById("mainPanel");
   const t = todayISO();
   const y = yesterdayISO();
@@ -1892,7 +1910,9 @@ function renderMain() {
       step1Html = `
         <div class="form-grid">
           <div class="full"><label>Geliş Tarihi</label>${tarihAlani("f_numtar", otoGun(), [0, 1, 2])}</div>
-          <div><label>Kantar Fiş No <span style="font-weight:500;color:var(--muted);">(raftaki etiket)</span></label><input type="text" id="f_fis" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="Örn: 58722" onfocus="this.select()" onkeydown="onKeyNext(event,'f_ted')" oninput="syncWizSummaries()"></div>
+          <div><label>Kantar Fiş No <span style="font-weight:500;color:var(--muted);">(raftaki etiket)</span></label><div style="display:flex; gap:8px;"><input type="text" id="f_fis" inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="Örn: 58722" onfocus="this.select()" onkeydown="onKeyNext(event,'f_ted')" oninput="syncWizSummaries()" style="flex:1; min-width:0;"><button type="button" class="btn btn-sec" style="flex:none; padding:8px 14px;" onclick="fisEkle()">+ Ekle</button></div>
+            <div id="fisListe" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+            <div id="fisBilgi" style="display:none; font-size:13px; font-weight:600; color:#7e5109; margin-top:6px;"></div></div>
           <div><label>Tedarikçi <span class="req">*</span></label><select id="f_ted" data-prev="" onchange="onListSelectChange(this,'tedarikciler','Yeni tedarikçi adı:','f_malz')">${optHtmlAdd(labTedarikciler(), "", "+ Yeni tedarikçi ekle...")}</select></div>
           <div><label>Malzeme Türü <span class="req">*</span></label><select id="f_malz" data-prev="" onchange="onListSelectChange(this,'malzemeler','Yeni malzeme adı:','f_nem')">${optHtmlAdd(lists.malzemeler, "", "+ Yeni malzeme ekle...")}</select></div>
         </div>
@@ -2140,9 +2160,10 @@ function syncWizSummaries() {
   const wv2 = document.getElementById("wv2");
   if (wv1) {
     if (mode === "gelen") {
-      const fis = (document.getElementById("f_fis")?.value || "").trim();
+      const F = fisHepsi(), fb = document.getElementById("fisBilgi");
+      if (fb) { fb.style.display = F.length > 1 ? "block" : "none"; fb.textContent = `${F.length} fiş, tek ölçüm. Her numuneden eşit gramaj alıp karıştırın. Yalnız aynı tedarikçi ve aynı malzeme.`; }
       const malz = document.getElementById("f_malz")?.value || "";
-      wv1.textContent = [dShort, fis ? "#" + fis : "", malzAd(malz)].filter(Boolean).join(" · ") || dShort;
+      wv1.textContent = [dShort, fisKisa(F.join(",")), malzAd(malz)].filter(Boolean).join(" · ") || dShort;
     } else if (mode === "karisim") {
       wv1.textContent = [document.getElementById("f_no")?.value, getSelectedStokText()].filter(Boolean).join(" · ") || dShort;
     } else {
@@ -2177,7 +2198,7 @@ function buildRecord() {
   let rec = null;
 
   if (mode === "gelen") {
-    const fis = (document.getElementById("f_fis")?.value || "").trim() || "-";
+    const fis = fisHepsi().join(", ") || "-";
     const ted = (document.getElementById("f_ted")?.value || "").trim();
     const malz = (document.getElementById("f_malz")?.value || "").trim();
     if (!ted || ted === "__NEW__") { errs.push("Tedarikçi seçin."); document.getElementById("f_ted")?.classList.add("err"); }
@@ -2232,7 +2253,10 @@ function saveRecord() {
   const wasEdit = editingId !== null, eskiKayit = wasEdit && loadAll().find(x => x.id === editingId);
   const gunu = eskiKayit ? eskiKayit.anaTar : aktifGun();
   let list = loadRecords(gunu);
-  if (!wasEdit && rec.tur === "Gelen Malzeme" && rec.fisAlan !== "-" && list.some(x => x.fisAlan === rec.fisAlan) && !confirm(`#${rec.fisAlan} bugün zaten girilmiş. İkinci kez kaydedilsin mi?`)) return;
+  if (rec.tur === "Gelen Malzeme") {
+    const F = fisAyir(rec.fisAlan), tekrar = F.filter(f => list.some(x => x.id !== editingId && x.tur === "Gelen Malzeme" && fisAyir(x.fisAlan).includes(f)));
+    if (tekrar.length && !confirm(`#${tekrar.join(", #")} bugün zaten girilmiş. İkinci kez kaydedilsin mi?`)) return;
+  }
   if (wasEdit) {
     const idx = list.findIndex(x => x.id === editingId);
     if (idx !== -1) {
@@ -2273,7 +2297,7 @@ function renderLog() {
     const shortTur = r.tur === "Gelen Malzeme" ? "Gelen" : r.tur;
     const subParts = [];
     if (r.tur === "Gelen Malzeme") {
-      if (r.fisAlan && r.fisAlan !== "-") subParts.push("#" + r.fisAlan);
+      if (r.fisAlan && r.fisAlan !== "-") subParts.push("#" + r.fisAlan + (fisAyir(r.fisAlan).length > 1 ? " (ortak analiz)" : ""));
       if (r.tedarikci && r.tedarikci !== "-") subParts.push(r.tedarikci);
       if (r.malzeme) subParts.push(malzAd(r.malzeme));
     } else if (r.tur === "Karışım") {
@@ -2319,7 +2343,7 @@ function editRecord(id) {
   }
   if (document.getElementById("f_not")) document.getElementById("f_not").value = r.not || "";
   if (mode === "gelen") {
-    document.getElementById("f_fis").value = r.fisAlan && r.fisAlan !== "-" ? r.fisAlan : "";
+    { const F = fisAyir(r.fisAlan); document.getElementById("f_fis").value = F.length === 1 ? F[0] : ""; fisListe = F.length > 1 ? F : []; fisCiz(); }
     const ts = document.getElementById("f_ted"); if (ts) { ts.innerHTML = optHtmlAdd(labTedarikciler(), r.tedarikci || ""); ts.value = r.tedarikci || ""; ts.dataset.prev = ts.value; }
     const ms = document.getElementById("f_malz"); if (ms) { ms.innerHTML = optHtmlAdd(loadLists().malzemeler, r.malzeme || ""); ms.value = r.malzeme || ""; ms.dataset.prev = ms.value; }
     document.getElementById("f_nem").value = String(r.nem ?? "").replace(".", ",");
@@ -2529,7 +2553,7 @@ function renderDayReportCanvas(records, dayIso) {
   const bol = s => { ctx.font = `500 27px ${FONT}`; const o = []; s.split(/\s+/).filter(Boolean).forEach(k => { const d = o.length ? o[o.length - 1] + " " + k : k; if (o.length && ctx.measureText(d).width <= innerW - 60) o[o.length - 1] = d; else o.push(k); }); return o; };
   // Çok analizli günde satırlar daralır: görsel uzarsa WhatsApp küçültür, QR okunmaz
   const o1 = records.length > 10 ? 0.66 : 1, rh = Math.round(104 * o1), P = v => Math.round(v * o1);
-  const hazir = L => L.map(r => { const n = [...(r.tur === "Deneme" ? bol("İçerik: " + bilesenYaz(r)) : r.bilesen && r.bilesen.length ? bol("Reçete: " + bilesenYaz(r)) : []), ...(notu(r) ? bol("Not: " + notu(r)) : [])]; return { r, n, h: rh + (n.length ? n.length * 32 + 12 : 0) }; });
+  const hazir = L => L.map(r => { const F = r.tur === "Gelen Malzeme" ? fisAyir(r.fisAlan) : [], n = [...(F.length > 1 ? bol(`Fişler: ${F.join(", ")} · ortak analiz, tek ölçüm`) : []), ...(r.tur === "Deneme" ? bol("İçerik: " + bilesenYaz(r)) : r.bilesen && r.bilesen.length ? bol("Reçete: " + bilesenYaz(r)) : []), ...(notu(r) ? bol("Not: " + notu(r)) : [])]; return { r, n, h: rh + (n.length ? n.length * 32 + 12 : 0) }; });
   const g = hazir(G), k = hazir(K), dn = hazir(D), topH = L => L.length ? 52 + L.reduce((a, x) => a + x.h, 0) : 0;
   const H = 88 + 14 + 74 + topH(g) + topH(k) + topH(dn) + 28;
   canvas.width = W; canvas.height = H;
@@ -2556,7 +2580,7 @@ function renderDayReportCanvas(records, dayIso) {
     ctx.fillStyle = serit; ctx.fillRect(padX, y, innerW, 52); yaz(`${ad} · ${L.length} analiz`, padX + 16, y + 36, yazi, 800, 28); y += 52;
     L.forEach(({ r, n, h }, i) => {
       ctx.fillStyle = kar ? zemin : (i % 2 ? zemin : "#ffffff"); ctx.fillRect(padX, y, innerW, h);
-      yaz(r.no ? r.no : kar ? "Karışım" : (r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"), xs[0] + 16, y + P(47), NAVY, 800, P(40), "left", kol[0] - 28);
+      yaz(r.no ? r.no : kar ? "Karışım" : (fisKisa(r.fisAlan) || "—"), xs[0] + 16, y + P(47), NAVY, 800, P(40), "left", kol[0] - 28);
       yaz(fmtDateTR(r.numtar || r.anaTar), xs[0] + 16, y + P(84), MUTED, 600, P(30));
       yaz(r.tur === "Deneme" ? "Karışım Denemesi" : kar ? dolu(r.fisAlan) : dolu(malzAd(r.malzeme)), xs[1] + 16, y + P(47), TXT, 800, P(40), "left", kol[1] - 28);
       yaz(r.tur === "Deneme" ? `${(r.bilesen || []).length} malzeme` : kar ? "Hazırlanmış Karışım" : dolu(r.tedarikci), xs[1] + 16, y + P(84), MUTED, 600, P(31), "left", kol[1] - 28);
@@ -2597,7 +2621,7 @@ async function paylasTikla() {
 function openCard(id) {
   const r = loadAll().find(x => x.id === id);
   if (!r) return;
-  const png = buildTaggedPng(renderCardToCanvas(r), null), kisa = String(r.no ? r.no : r.tur === "Karışım" ? "Karisim" : (r.fisAlan && r.fisAlan !== "-" ? "Fis_" + r.fisAlan : malzAd(r.malzeme))).replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_");
+  const png = buildTaggedPng(renderCardToCanvas(r), null), kisa = String(r.no ? r.no : r.tur === "Karışım" ? "Karisim" : (r.fisAlan && r.fisAlan !== "-" ? "Fis_" + fisAyir(r.fisAlan).join("_") : malzAd(r.malzeme))).replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_");
   document.getElementById("shareOverlayTitle").textContent = "Analiz Kartı";
   const badge = document.getElementById("shareStateBadge");
   badge.textContent = "HAZIR"; badge.className = "draft-pill saved";
@@ -2620,7 +2644,7 @@ function renderCardToCanvas(r) {
   [icerik ? bilesenYaz(r) + (notTxt ? " ·" : "") : "", notTxt].join(" ").split(/\s+/).filter(Boolean).forEach(k => { const s = notlar.length ? notlar[notlar.length - 1] + " " + k : k; if (notlar.length && ctx.measureText(s).width <= innerW - 36) notlar[notlar.length - 1] = s; else notlar.push(k); });
   const analiz = ["Analiz Tarihi", fmtDateTR(r.anaTar) + (r.saat && r.saat !== "-" ? " · " + r.saat : "")], tarih = fmtDateTR(r.numtar || r.anaTar);
   const bilgi = gelen
-    ? [[["Kantar Fiş No", r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"], ["Numuneyi Alan", dolu(r.alan)]], [["Tedarikçi", dolu(r.tedarikci)], ["Malzeme", dolu(malzAd(r.malzeme))]], [["Geliş Tarihi", tarih], analiz]]
+    ? [[["Kantar Fiş No" + (fisAyir(r.fisAlan).length > 1 ? ` · ${fisAyir(r.fisAlan).length} fiş, ortak analiz` : ""), r.fisAlan && r.fisAlan !== "-" ? "#" + r.fisAlan : "—"], ["Numuneyi Alan", dolu(r.alan)]], [["Tedarikçi", dolu(r.tedarikci)], ["Malzeme", dolu(malzAd(r.malzeme))]], [["Geliş Tarihi", tarih], analiz]]
     : denm ? [[["Deneme No", dolu(r.no)], ["Numuneyi Alan", dolu(r.alan)]], [["Deneme Tarihi", tarih], analiz]]
     : [[["Karışım No", dolu(r.no)], ["Stok Alanı", dolu(r.fisAlan)]], [["Karıştırma Tarihi", tarih], analiz], [["Numuneyi Alan", dolu(r.alan)], ["Malzeme", "Hazırlanmış Karışım"]]];
   const sonuc = [["Toplam Nem", `%${fmtTR(r.nem, 1)}`, ""], ["Orijinal Bazda Alt Isıl", isilYaz(r.alt), "kcal/kg"]];
