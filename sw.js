@@ -1,4 +1,4 @@
-const SURUM = 54, CACHE = `kinik-bes-pwa-v${SURUM}`, BEKLE = 4000;
+const SURUM = 55, CACHE = `kinik-bes-pwa-v${SURUM}`, BEKLE = 4000;
 const ASSETS = ["./panel.html", "./saha.html", "./lab.html", "./manifest-panel.json", "./manifest-saha.json", "./manifest-lab.json", "./icon.png"];
 
 self.addEventListener("install", e => {

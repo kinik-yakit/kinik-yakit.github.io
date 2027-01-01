@@ -51,9 +51,6 @@
   .sb-item.active { background: var(--green); color: #fff; }
   .sb-item .sb-sub { font-size: 10.5px; font-weight: 600; color: #a7c5d8; }
   .sb-item.active .sb-sub { color: #d4f4e7; }
-  .sb-ara { border: 1.5px solid #f0b429; background: rgba(240,180,41,0.14); color: #fff; margin: 3px 0; padding: 11px; }
-  .sb-ara.ok { border-color: #3fae85; background: rgba(63,174,133,0.16); }
-  .sb-ara .sb-sub { color: #fbd87a; text-align: right; } .sb-ara.ok .sb-sub { color: #a9e5cb; }
   .sb-uyari { position: sticky; bottom: 0; margin-top: auto; background: var(--navy); padding: 10px 8px; }
   .sb-uyari:not([hidden]) + .sb-footer { margin-top: 0; }
   .uy-kutu { border: 1px solid rgba(240,180,41,0.55); border-radius: 9px; background: #21394f; max-height: 46vh; overflow-y: auto; }
@@ -338,25 +335,26 @@
   .brm-verdict.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
   .src-card.brm-bad { border: 2px solid var(--red); background: #fff7f6; }
   .tarih-hata { background: #fdecea; border: 2px solid var(--red); color: #8f1d14; border-radius: 8px; padding: 9px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
-  .brm-tarih { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; font-weight: 800; color: var(--navy); }
-  .brm-tarih input { font-weight: 800; border: 1.5px solid #0d5c46; }
-  .brm-eski { color: #9a3412; font-size: 12px; }
-  .brm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  @media (max-width: 700px) { .brm-grid { grid-template-columns: 1fr; } }
-  .brm-kart { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
-  .brm-kart.ok { border-color: #86efac; background: #f0fdf4; }
-  .brm-kart.yok { background: #f8fafc; }
-  .brm-kart.bad { border: 2px solid var(--red); background: #fff7f6; }
-  .brm-bas { display: flex; justify-content: space-between; font-size: 14px; color: var(--navy); }
-  .brm-bas span { font-size: 12px; color: var(--muted); font-weight: 700; }
-  .brm-durum { font-size: 14px; font-weight: 700; color: #64748b; min-height: 20px; }
-  .brm-kart.ok .brm-durum { color: #14532d; }
-  .brm-birak { margin-top: auto; border: 2px dashed #b9ccd8; border-radius: 9px; padding: 12px 8px; text-align: center; background: #fff; cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--navy); }
-  .brm-kart.ok .brm-birak { border-width: 1px; padding: 6px; font-weight: 600; color: #475569; }
+  .brm-tarih { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; color: var(--navy); }
+  .brm-tarih h3 { margin: 0; font-size: 18px; } .brm-tarih input { font-weight: 700; border: 1px solid #cbd5e1; } .brm-eski { color: #9a3412; font-size: 12.5px; }
+  .brm-kapat { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 8px; background: #eef2f6; color: #334155; font-size: 19px; line-height: 1; cursor: pointer; }
+  .brm-adim { border: 1px solid #dbe3ec; border-radius: 12px; margin-bottom: 8px; background: #fff; } .brm-adim.sira { border-color: #f0b429; box-shadow: 0 0 0 1px #f0b429; } .brm-adim.ok { background: #f6fbf8; border-color: #cfe8da; }
+  .brm-adim > summary { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; list-style: none; color: var(--navy); font-size: 15px; } .brm-adim > summary::-webkit-details-marker { display: none; }
+  .brm-adim > summary > span { margin-left: auto; font-size: 13px; color: #475569; text-align: right; } .brm-adim.ok > summary > span { color: #14532d; }
+  .brm-adim > summary > i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; background: #e2e8f0; color: #475569; } .brm-adim.sira > summary > i { background: #f0b429; color: #3b2a00; } .brm-adim.ok > summary > i { background: var(--green); color: #fff; }
+  .brm-ic { padding: 0 14px 13px 48px; } @media (max-width: 700px) { .brm-ic { padding-left: 14px; } }
+  .brm-kart { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 4px 12px; padding: 7px 0; } .brm-kart + .brm-kart { border-top: 1px solid #eef2f6; }
+  .brm-bas { font-size: 13.5px; color: var(--navy); } .brm-bas span { color: var(--muted); font-size: 12.5px; margin-left: 5px; }
+  .brm-durum { font-size: 13.5px; color: #64748b; } .brm-kart.ok .brm-durum { color: #14532d; font-weight: 700; } .brm-kart.bad .brm-durum { color: var(--red); } .brm-kart > .brm-verdict { grid-column: 1 / -1; }
+  .brm-birak { border: 1.5px dashed #94a3b8; border-radius: 8px; padding: 8px 16px; min-width: 150px; text-align: center; background: #fff; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--navy); } .brm-kart.ok .brm-birak { border: 1px solid #cbd5e1; font-weight: 500; color: #475569; padding: 6px 12px; }
   .brm-birak.drag { background: var(--green-bg); border-color: var(--green); }
-  .brm-alt { display: flex; justify-content: space-between; gap: 8px; min-height: 18px; }
-  .brm-alt button { background: none; border: none; padding: 0; cursor: pointer; font-size: 11.5px; color: #475569; text-decoration: underline; }
-  .brm-alt button.sil { margin-left: auto; color: var(--red); }
+  .brm-alt { grid-column: 2 / -1; display: flex; justify-content: flex-end; gap: 14px; } .brm-alt:empty { display: none; } .brm-alt button { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: #475569; text-decoration: underline; } .brm-alt button.sil { color: var(--red); }
+  @media (max-width: 700px) { .brm-kart { grid-template-columns: 1fr 1fr; } .brm-birak { grid-column: 1 / -1; } .brm-alt { grid-column: 1 / -1; } }
+  .sq-grup { margin: 0 0 12px; } .sq-grup > h4 { margin: 0 0 2px; font-size: 12.5px; color: #92400e; display: flex; gap: 7px; align-items: center; } .sq-grup > h4 b { background: #f0b429; color: #3b2a00; border-radius: 99px; padding: 0 7px; font-size: 12px; }
+  .sq { border-left: 3px solid #f0b429; padding: 8px 0 8px 11px; margin-top: 7px; } .sq.hata { border-color: #dc2626; background: #fef2f2; }
+  .sq-ust { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 700; color: var(--navy); } .sq-ust span:last-child { white-space: nowrap; }
+  .sq-alt { font-size: 12.5px; color: #475569; margin: 1px 0 6px; } .sq-sec { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; } .sq-sec select:not([data-hazir]) { padding: 7px 9px; font-size: 13px; min-width: 250px; max-width: 100%; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; color: var(--navy); } .sq-sec input { padding: 6px 9px; font-size: 13px; flex: 1; min-width: 170px; }
+  .sq-ayr { margin-top: 11px; font-size: 12.5px; color: #475569; } .sq-ayr summary { cursor: pointer; } .sq-ayr div { margin-top: 4px; }
   .brm-uyari { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 7px 11px; margin-bottom: 10px; font-size: 12px; color: #92400e; }
   .brm-verdict .brm-sub-warn { margin-top: 2px; font-size: 10.5px; color: #9a3412; }
   .modal.open { display: flex; }
@@ -439,7 +437,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     </nav></details>
 
     <div class="sb-uyari" id="sbUyari" hidden></div>
-    <div class="sb-footer">Arşiv Drive'da Excel + PDF tutulur<br>Yakım kabulü: 300 t/gün · v54</div>
+    <div class="sb-footer">Arşiv Drive'da Excel + PDF tutulur<br>Yakım kabulü: 300 t/gün · v55</div>
   </aside>
 
   <main class="main-content">
@@ -1757,7 +1755,7 @@ const ktMi = s => /^(k\.?|kümes)\s*tala[sş][iıİI]?$/i.test(s);
 ["fillText", "measureText"].forEach(f => { const P = CanvasRenderingContext2D.prototype, a = P[f]; P[f] = function (s, ...x) { return a.call(this, ktAd(s), ...x); }; });
 new MutationObserver(L => {
   const yaz = n => {
-    const y = ktAd(n.data), p = n.parentElement; if (y === n.data || !p || p.closest("script,style,[data-ham],#satinalmaModal")) return;
+    const y = ktAd(n.data), p = n.parentElement; if (y === n.data || !p || p.closest("script,style,[data-ham]")) return;
     if (p.tagName === "OPTION" && !p.hasAttribute("value")) p.setAttribute("value", n.data.trim());
     n.data = y;
   };
@@ -2140,9 +2138,9 @@ function getISOWeek(iso) {
 }
 /* Rapor bölümleri: önizlemede kapatılan bölüm PDF'e, Excel'e ve kopyalanan metne girmez */
 const RAPOR_BOLUM = {
-  daily: [["ozet", "Özet"], ["saha", "Saha imalatı"], ["gelen", "Gelen yakıt özeti"], ["fis", "Kantar fişleri"], ["icsaha", "İç saha taşıması"], ["lab", "Lab"]],
+  daily: [["ozet", "Özet"], ["saha", "Saha imalatı"], ["gelen", "Gelen yakıt özeti"], ["fis", "Kantar fişleri"], ["lab", "Lab"]],
   weekly: [["ritim", "Gün gün tablo"], ["malzeme", "Malzeme tedariği"], ["karisim", "Karıştırılan yakıt"], ["fis", "Kantar fişleri"], ["lab", "Lab"]],
-  monthly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Hafta hafta tablo"], ["malzeme", "Malzeme tedariği"], ["icsaha", "İç saha taşıması"], ["odun", "Kırılacak odun"], ["stok", "Stok"], ["lab", "Lab"]]
+  monthly: [["karisim", "Karıştırılan yakıt"], ["ritim", "Hafta hafta tablo"], ["malzeme", "Malzeme tedariği"], ["odun", "Kırılacak odun"], ["stok", "Stok"], ["lab", "Lab"]]
 };
 const RAPOR_NO = { daily: ["gelen", "fis", "lab"], weekly: ["ritim", "malzeme", "graf1", "karisim", "graf2", "fis", "lab"], monthly: ["ritim", "malzeme", "odun", "stok", "lab"] };
 let repGizli = new Set(), repGizliKey = "";
@@ -2153,7 +2151,7 @@ function bno(rd, id) { // haftalıkta kantar fişleri en sonda: lab tabloları �
 function filtreliRapor() { const rd = buildReportData(repMode, repKey); rd.gizli = repGizli; return rd; }
 function pencereler(rd) {
   const g = rd.mode === "daily", k = g ? gor(rd, "dis") : gor(rd, "malzeme") || gor(rd, "ritim");
-  return [["Kantar", rd.windows.kantar, k || gor(rd, "icsaha")], ["Saha", rd.windows.saha, g ? gor(rd, "saha") : gor(rd, "karisim") || gor(rd, "ritim")], ["Lab", rd.windows.lab, gor(rd, "lab")]].filter(x => x[2]).map(x => [x[0], x[1]]);
+  return [["Kantar", rd.windows.kantar, k], ["Saha", rd.windows.saha, g ? gor(rd, "saha") : gor(rd, "karisim") || gor(rd, "ritim")], ["Lab", rd.windows.lab, gor(rd, "lab")]].filter(x => x[2]).map(x => [x[0], x[1]]);
 }
 function bolumDegis(id) { repGizli.has(id) ? repGizli.delete(id) : repGizli.add(id); openReport(repMode, repKey); }
 function filtreSatiri(mode) {
@@ -2182,6 +2180,7 @@ async function ciktiAl() {
   await exportReportPdf();
   await new Promise(r => setTimeout(r, 500));
   exportCiktiExcel();
+  if (repMode === "daily") { saNot(shiftDateISO(buildReportData("daily", repKey).sel, -1), "gunluk"); renderAll(); }
 }
 /* Geri yükleme dosyası: içinde bulunulan ay + (verisi varsa) önceki ay */
 function yedekAl() {
@@ -2227,16 +2226,35 @@ function saCikan(gun, bek) {
     .concat(saAtlanan(gun).map((x, i) => ({ kod: "X|" + x.kno + "-" + (i + 1), fis: x.kno, ham: "(satır rapora alınamadı)", kg: null, bilgi: x.ham.filter(Boolean).join(" · "), neden: x.neden })));
 }
 function saSonGun() { return shiftDateISO(todayISO(), -1); } // gece kantar, sabah saha gelir: rapor hep dünün verisidir
+// Tartım şüphesi: panel kiloyu değiştirmez, sorar. Aracın alışılmış boş ağırlığı, öteki fişlerindeki küçük tartımın ortancasıdır.
+function saTartim(gun) {
+  const P = getProcessedKantar(), bos = k => Math.min(k.t1, k.t2), dolu = k => Math.max(k.t1, k.t2), dk = k => { const [s, d] = String(k.saat || "").split(":").map(Number); return s * 60 + d; }, pl = new Map(), out = new Map();
+  P.forEach(k => { if (k.t1 > 0 && k.t2 > 0 && canon(k.plaka)) { const a = canon(k.plaka); if (!pl.has(a)) pl.set(a, []); pl.get(a).push(k); } });
+  P.filter(k => kGun(k) === gun && k.cat !== "YAKIT_DISI" && k.t1 > 0 && k.t2 > 0 && k.netKg === dolu(k) - bos(k) && !(STATE.saOnay || {})["T|" + k.kayitNo]).forEach(k => {
+    const ote = (pl.get(canon(k.plaka)) || []).filter(x => x.kayitNo !== k.kayitNo), B = ote.map(bos).sort((a, b) => a - b), n = B.length, alis = n < 2 ? null : (B[(n - 1) >> 1] + B[n >> 1]) / 2, N = [];
+    const sapma = alis != null && Math.abs(bos(k) - alis) > 1000, az = dolu(k) - bos(k) < dolu(k) * 0.15;
+    const Kn = [];
+    if (sapma) Kn.push(`boş ağırlık ${fmtTR(bos(k), 0)}, genelde ${fmtTR(alis, 0)}`), N.push(`boş ağırlık ${fmtTR(bos(k), 0)} kg, araç genelde ${fmtTR(alis, 0)} kg`);
+    if (az && !sapma) Kn.push("yük çok az");
+    if (az) N.push(`yük çok az, ${fmtTR(dolu(k) - bos(k), 0)} kg`);
+    const es = ote.find(x => kGun(x) === gun && x.t2 === k.t2 && Math.abs(dk(x) - dk(k)) <= 15 && (canon(x.firmaHam) !== canon(k.firmaHam) || canon(x.malzemeHam) !== canon(k.malzemeHam)));
+    if (es) Kn.push(`${es.kayitNo} ile aynı tartım`), N.push(`2. tartım fiş ${es.kayitNo} ile aynı (${fmtTR(k.t2, 0)} kg)`);
+    if (k.cat === "IC_SAHA" && ote.some(x => x.cat === "DIS_YAKIT")) Kn.push("dış araç, iç taşıma"), N.push("dışarıdan gelen araç iç taşıma yapmış");
+    if (N.length) out.set(k.kayitNo, { neden: N.join("; "), kisa: Kn.join(" · "), tahmin: (sapma || az) && alis != null && dolu(k) > alis ? Math.round(dolu(k) - alis) : null });
+  });
+  return out;
+}
 // Konu gününün çözülemeyen kayıtları. Bizim çözdüğümüz yazım farkları (PRİNA → Pirina) burada yer almaz.
 function saSorular(gun) {
-  const g = new Map(), K = getProcessedKantar().filter(k => kGun(k) === gun), ek = (kod, o, k) => { if (!g.has(kod)) g.set(kod, { kod, ...o, fis: [], kg: 0, bilgi: new Set() }); const x = g.get(kod); x.fis.push(k.kayitNo); x.kg += Number(k.netKg) || 0; [o.tur === "F" ? k.malzemeHam : k.firmaHam, k.yerHam, k.aciklama].forEach(v => String(v || "").trim() && x.bilgi.add(String(v).trim())); };
+  const g = new Map(), TR = saTartim(gun), K = getProcessedKantar().filter(k => kGun(k) === gun), ek = (kod, o, k) => { if (!g.has(kod)) g.set(kod, { kod, ...o, fis: [], kg: 0, bilgi: new Set() }); const x = g.get(kod); x.fis.push(k.kayitNo); x.kg += Number(k.netKg) || 0; [o.tur === "F" ? k.malzemeHam : k.firmaHam, k.yerHam, k.aciklama].forEach(v => String(v || "").trim() && x.bilgi.add(String(v).trim())); };
   K.forEach(k => {
     const u = k.uyarilar || [], cf = canon(k.firmaHam), harici = cf === "MIMA TARIM" || (STATE.kantarHarici || {})[cf];
     if (u.includes("firma")) ek("F|" + cf, { tur: "F", ham: k.firmaHam, soru: "Bu firma listemizde yok. Yeni tedarikçi mi, yoksa bildiğimiz bir tedarikçinin başka yazılışı mı?", sec: SA_FIRMA }, k);
     if (u.includes("malzeme")) ek("M|" + canon(k.malzemeHam), { tur: "M", ham: k.malzemeHam, soru: "Bu malzeme listemizde yok. Hangi sınıfa girer, doğru adı nedir?", sec: SA_MALZ }, k);
     if (!canon(k.malzemeHam) && !harici) ek("B|" + k.kayitNo, { tur: "B", ham: "(malzeme yazılmamış)", soru: "Kantarda malzeme yazılmamış. Ne tartıldı?", sec: SA_MALZ }, k);
     if (!cf && k.cat === "DIS_YAKIT") ek("E|" + k.kayitNo, { tur: "E", ham: "(firma yazılmamış)", soru: "Kantarda firma yazılmamış. Kimin malı?", sec: SA_FIRMA }, k);
-    if (k.netExcelKg > 0 && Math.abs(k.t1 - k.t2) > 0 && k.netExcelKg !== k.netKg && k.fireInfo.pct == null && !(STATE.saOnay || {})["N|" + k.kayitNo]) ek("N|" + k.kayitNo, { tur: "N", ham: `Net ${fmtTR(k.netExcelKg, 0)}, tartım farkı ${fmtTR(Math.abs(k.t1 - k.t2), 0)}`, soru: "Kantardaki net, iki tartımın farkını tutmuyor. Rapora yazılan kg doğru mu?", sec: null }, k);
+    const ts = TR.get(k.kayitNo); if (ts) ek("T|" + k.kayitNo, { tur: "T", ham: [k.plaka, k.tedarikci, k.malzeme].filter(Boolean).join(" · "), tahmin: ts.tahmin, kisa: ts.kisa, soru: `Tartım hatası olabilir: ${ts.neden}.${ts.tahmin ? ` Alışılmış boş ağırlıkla net yaklaşık ${fmtTR(ts.tahmin, 0)} kg olur.` : ""} Doğru net kaç kg?`, sec: null }, k);
+    if (!(k.doldurulan || {}).net && k.netExcelKg > 0 && Math.abs(k.t1 - k.t2) > 0 && k.netExcelKg !== k.netKg && k.fireInfo.pct == null && !(STATE.saOnay || {})["N|" + k.kayitNo]) ek("N|" + k.kayitNo, { tur: "N", ham: `Net ${fmtTR(k.netExcelKg, 0)}, tartım farkı ${fmtTR(Math.abs(k.t1 - k.t2), 0)}`, soru: "Kantardaki net, iki tartımın farkını tutmuyor. Rapora yazılan kg doğru mu?", sec: null }, k);
     if (k.fireInfo && k.fireInfo.hasFire && k.fireInfo.pct == null) ek("R|" + k.kayitNo, { tur: "R", ham: k.aciklama || "", soru: "Fire yazılmış ama oranı yok. Yüzde kaç?", sec: null }, k);
   });
   return [...g.values()].map(x => ({ ...x, bilgi: [...x.bilgi].join(" · ") }));
@@ -2254,6 +2272,7 @@ function saDuzen(k) {
   if (d.firma) L.push([3, `Firma boştu: ${k.tedarikci}`]); else if (k.firmaHam && saBuyuk(k.firmaHam) !== saBuyuk(k.tedarikci)) L.push([3, `${tek(k.firmaHam)}: ${k.tedarikci}`]);
   if (d.malzeme) L.push([4, `Malzeme boştu: ${k.malzeme}`]); else if (k.malzemeHam && saBuyuk(k.malzemeHam) !== saBuyuk(k.malzeme)) L.push([4, `${tek(k.malzemeHam)}: ${k.malzeme}`]);
   if (tek(k.plakaHam) !== tek(k.plaka)) L.push([2, `${tek(k.plakaHam)}: ${k.plaka}`]);
+  if (d.net) L.push([7, `Tartım düzeltmesi, net ${fmtTR(Math.abs(k.t1 - k.t2), 0)}: ${fmtTR(d.net, 0)}`]);
   if (d.fire) L.push([8, `Fire oranı yazılmamıştı: %${fmtTR(d.fire, d.fire % 1 ? 1 : 0)}`]); else if (k.fireInfo && k.fireInfo.pct && !(k.fireOraniExcel > 0)) L.push([8, `Fire oranı açıklamadan alındı: %${fmtTR(k.fireInfo.pct, k.fireInfo.pct % 1 ? 1 : 0)}`]);
   return L;
 }
@@ -2262,12 +2281,12 @@ function saExcel(gun) {
   const Q = saSorular(gun), bek = new Set(Q.flatMap(q => q.fis)), X = saCikan(gun, bek), T = fmtDateTR(gun), say = v => /^\d+$/.test(String(v || "")) ? Number(v) : (v || "");
   const bas = { b: 1, pt: 14, renk: "FF0D5C46" }, alt = { pt: 11, renk: "FF475569", sar: 1 }, kol = { b: 1, renk: "FFFFFFFF", dolgu: "FF183049", k: 1, sar: 1, pt: 11 }, kolC = { ...kol, dolgu: "FFB45309" }, h = { k: 1, pt: 11, sar: 1 }, cv = { k: 1, pt: 11, sar: 1, dolgu: "FFFEF3C7" };
   // 1) Sorular
-  const s1 = [{ h: [[`Satın Alma Ara Raporu · ${T} verileri (00–24) · Rapor tarihi ${fmtDateTR(shiftDateISO(gun, 1))}`, 6, bas]], yuk: 24 }, { h: [[Q.length ? `${Q.length} kaydı listelerimizle eşleştiremedik. Aşağıdaki sorular doğrulanacak.` : "Doğrulanacak soru yok.", 6, alt]], yuk: 20 }];
+  const s1 = [{ h: [[`Satın Alma Ara Raporu · ${T} verileri (00–24) · Rapor tarihi ${fmtDateTR(shiftDateISO(gun, 1))}`, 6, bas]], yuk: 24 }, { h: [[Q.length ? `${Q.length} kayıt için doğrulama gerekiyor.` : ((STATE.saDurum || {})[gun] || {}).onay ? `Revize rapor. Cevaplar işlendi, onaylandı: ${STATE.saDurum[gun].onay}` : "Doğrulanacak soru yok.", 6, alt]], yuk: 20 }];
   if (Q.length) {
     s1.push({ h: [["No", 1, kol], ["Doğrulanacak soru", 1, kolC], ["Kantarda yazan", 1, kol], ["Fiş no", 1, kol], ["Firesiz (kg)", 1, { ...kol, y: "right" }], ["Fişteki diğer bilgiler", 1, kol]], yuk: 32 });
     Q.forEach((q, i) => {
       const f = q.fis.join(", ");
-      s1.push({ h: [[i + 1, 1, h], [q.soru, 1, cv], [q.ham, 1, { ...h, b: 1 }], [q.fis.length === 1 ? say(f) : f, 1, h], [Math.round(q.kg), 1, { ...h, nf: "#,##0", y: "right" }], [q.bilgi, 1, h]], yuk: Math.max(48, 16 * Math.ceil(f.length / 15), 16 * Math.ceil(q.bilgi.length / 44)) });
+      s1.push({ h: [[i + 1, 1, h], [q.soru, 1, cv], [q.ham, 1, { ...h, b: 1 }], [q.fis.length === 1 ? say(f) : f, 1, h], [Math.round(q.kg), 1, { ...h, nf: "#,##0", y: "right" }], [q.bilgi, 1, h]], yuk: Math.max(48, 16 * Math.ceil(q.soru.length / 40), 16 * Math.ceil(f.length / 15), 16 * Math.ceil(q.bilgi.length / 44)) });
     });
   }
   if (X.length) {
@@ -2282,9 +2301,8 @@ function saExcel(gun) {
   if (atla.length) s1.push({ h: [[`Kantarda görünmeyen fiş numarası: ${atla.join(", ")}. Bu numaralar bize gelen dosyalarda yok.`, 6, { b: 1, pt: 11, renk: "FF991B1B", sar: 1 }]], yuk: 34 });
   // 2) Kantar: günün fişleri; iç saha taşımaları araç bazında tek satır
   const K = getProcessedKantar().filter(k => kGun(k) === gun).sort((a, b) => (a.saat || "").localeCompare(b.saat || "")), ic = {}, belirsiz = new Set(Q.filter(q => "MB".includes(q.tur)).flatMap(q => q.fis)), cik = new Set(X.filter(x => x.kg != null).map(x => x.fis));
-  K.filter(k => k.cat === "IC_SAHA" && !k.haric).forEach(k => { const a = k.plaka + "|" + k.malzeme + "|" + k.yerHam; ic[a] = ic[a] || { plaka: k.plaka, malz: k.malzeme, yer: k.yerHam, n: 0, kg: 0, dz: new Map() }; saDuzen(k).forEach(([i, m]) => ic[a].dz.set(m, i)); ic[a].n++; ic[a].kg += Number(k.netKg) || 0; });
-  const s2 = K.filter(k => k.cat !== "IC_SAHA").map(k => ({ k, dz: saDuzen(k) })).map(({ k, dz }) => ({ hucre: saHucre(dz), dolgu: bek.has(k.kayitNo) ? "FFFFE0B2" : cik.has(k.kayitNo) ? "FFFDE8E8" : null, h: [say(k.kayitNo), (k.saat || "").slice(0, 5), k.plaka, k.firmaHam ? k.tedarikci || "" : "", k.malzemeHam ? k.malzeme || "" : "", belirsiz.has(k.kayitNo) ? "Belli değil" : k.cat === "DIS_YAKIT" ? "Dış yakıt" : "Yakıt dışı", titleCaseTR(k.yerHam || ""), Number(k.netKg) || 0, k.fireInfo && k.fireInfo.pct ? Number(k.fireInfo.pct) : null, k.aciklama || "", bek.has(k.kayitNo) ? "Doğrulanacak" : cik.has(k.kayitNo) ? "Toplama katılmadı" : "", dz.map(x => x[1]).join(" · ")] }))
-    .concat(Object.values(ic).map(x => ({ hucre: saHucre([...x.dz].map(([m, i]) => [i, m])), dolgu: "FFEEF2F6", h: [`${x.n} sefer`, "", x.plaka, "Pir Enerji", x.malz, "İç saha", titleCaseTR(x.yer || ""), x.kg, null, "", "", [...x.dz.keys()].join(" · ")] })));
+  K.filter(k => k.cat === "IC_SAHA").forEach(k => { const a = k.plaka + "|" + k.malzeme + "|" + k.yerHam; ic[a] = ic[a] || { plaka: k.plaka, malz: k.malzeme, yer: k.yerHam, n: 0, kg: 0, dz: new Map() }; saDuzen(k).forEach(([i, m]) => ic[a].dz.set(m, i)); ic[a].n++; ic[a].kg += Number(k.netKg) || 0; });
+  const icT = Object.values(ic).sort((a, b) => a.malz.localeCompare(b.malz, "tr") || b.kg - a.kg), s2 = K.filter(k => k.cat !== "IC_SAHA").map(k => ({ k, dz: saDuzen(k) })).map(({ k, dz }) => ({ hucre: saHucre(dz), dolgu: bek.has(k.kayitNo) ? "FFFFE0B2" : cik.has(k.kayitNo) ? "FFFDE8E8" : null, h: [say(k.kayitNo), (k.saat || "").slice(0, 5), k.plaka, k.firmaHam ? k.tedarikci || "" : "", k.malzemeHam ? k.malzeme || "" : "", belirsiz.has(k.kayitNo) ? "Belli değil" : k.cat === "DIS_YAKIT" ? "Dış yakıt" : "Yakıt dışı", titleCaseTR(k.yerHam || ""), Number(k.netKg) || 0, k.fireInfo && k.fireInfo.pct ? Number(k.fireInfo.pct) : null, k.aciklama || "", bek.has(k.kayitNo) ? "Doğrulanacak" : cik.has(k.kayitNo) ? "Toplama katılmadı" : "", dz.map(x => x[1]).join(" · ")] }));
   // 3) İmalat
   const S = (STATE.saha || []).filter(s => s.tarih === gun).sort((a, b) => (a.no || "").localeCompare(b.no || "")), s3 = [{ h: [[`İmalat · ${T}`, 3, bas]], yuk: 24 }];
   const et = { k: 1, pt: 11, b: 1, dolgu: "FFE7EEF6" }, sag = { ...h, y: "right" };
@@ -2301,6 +2319,8 @@ function saExcel(gun) {
   });
   return [{ name: "Doğrulanacak", rapor: saSayfa([5, 46, 30, 18, 15, 48], s1, "FFB45309", [], Q.length ? 3 : 0) },
     { name: "Kantar", rapor: veriSayfasi([{ t: "Fiş No", w: 11, nf: "no", b: 1 }, { t: "Saat", w: 8 }, { t: "Plaka", w: 12 }, { t: "Tedarikçi", w: 22 }, { t: "Malzeme", w: 26, b: 1 }, { t: "Tür", w: 12 }, { t: "Geldiği Yer", w: 20 }, { t: "Firesiz Net (kg)", w: 16, nf: "t", y: "right", b: 1 }, { t: "Fire (%)", w: 9, nf: "d1", y: "right" }, { t: "Açıklama", w: 28 }, { t: "Durum", w: 20, b: 1 }, { t: "Veri Düzenleme", w: 52 }], s2, "FF0D5C46") },
+    { name: "İç Taşımalar", rapor: veriSayfasi([{ t: "Malzeme", w: 28, b: 1 }, { t: "Araç", w: 14 }, { t: "Nereden", w: 24 }, { t: "Sefer", w: 9, nf: "t", y: "right" }, { t: "Net (kg)", w: 15, nf: "t", y: "right", b: 1 }, { t: "Veri Düzenleme", w: 40 }],
+      icT.length ? [...icT.map(x => ({ h: [x.malz, x.plaka, titleCaseTR(x.yer || "") || "Yazılmamış", x.n, x.kg, [...x.dz.keys()].join(" · ")] })), { dolgu: "FFE8F5EE", h: ["TOPLAM", "", "", icT.reduce((a, x) => a + x.n, 0), icT.reduce((a, x) => a + x.kg, 0), ""] }] : [{ h: ["İç taşıma yok", "", "", null, null, ""] }], "FF334155") },
     { name: "İmalat", rapor: saSayfa([32, 24, 24], s3, "FF183049") },
     { name: "Ham Kantar", rapor: saHamSayfa(gun) }];
 }
@@ -2317,98 +2337,90 @@ function saHamSayfa(gun) {
 function saSaglama(gun) {
   const R = saHam(gun), A = saAtlanan(gun), hamVar = R.length > 0 && R.every(k => k.ham), P = getProcessedKantar().filter(k => kGun(k) === gun), Q = saSorular(gun), bel = new Set(Q.filter(q => "MB".includes(q.tur)).flatMap(q => q.fis)), kg = L => L.reduce((a, k) => a + (Number(k.netKg) || 0), 0);
   const hamNet = k => { const H = (STATE.kantarHamBas[k.hb] || []).map(x => canon(x)), al = f => { const i = H.findIndex(f); return i < 0 ? 0 : parseIntClean(k.ham[i]); }, fz = al(x => x.includes("FIRESIZ")), t1 = al(x => x.includes("1 TARTIM") || x.includes("1TARTIM")), t2 = al(x => x.includes("2 TARTIM") || x.includes("2TARTIM")); return fz || Math.abs(t1 - t2) || al(x => x === "NET"); };
-  const b = [P.filter(k => bel.has(k.kayitNo)), P.filter(k => !bel.has(k.kayitNo) && k.cat === "DIS_YAKIT"), P.filter(k => !bel.has(k.kayitNo) && k.cat === "IC_SAHA" && !k.haric), P.filter(k => !bel.has(k.kayitNo) && k.cat === "YAKIT_DISI"), P.filter(k => !bel.has(k.kayitNo) && k.haric)];
+  const b = [P.filter(k => bel.has(k.kayitNo)), P.filter(k => !bel.has(k.kayitNo) && k.cat === "DIS_YAKIT"), P.filter(k => !bel.has(k.kayitNo) && k.cat === "IC_SAHA"), P.filter(k => !bel.has(k.kayitNo) && k.cat === "YAKIT_DISI")], D = P.filter(k => (k.doldurulan || {}).net), fark = D.reduce((a, k) => a + k.netKg - Math.abs(k.t1 - k.t2), 0);
   const hn = hamVar ? R.length + A.length : 0, hk = hamVar ? R.reduce((a, k) => a + hamNet(k), 0) + A.reduce((a, k) => a + hamNet(k), 0) : 0, ak = A.reduce((a, k) => a + hamNet(k), 0);
-  const tn = b.reduce((a, L) => a + L.length, 0) + A.length, tk = b.reduce((a, L) => a + kg(L), 0) + ak, tamam = hamVar && hn === tn && hk === tk;
-  return { tamam, hamVar, satir: [["Ham kantar dosyası", hn, hk], ["Dış yakıt", b[1].length, kg(b[1])], ["İç saha taşıması", b[2].length, kg(b[2])], ...(b[4].length ? [[`Rapora alınmayan iç saha taşıması (${[...new Set(b[4].map(k => k.malzeme))].join(", ")})`, b[4].length, kg(b[4])]] : []), ["Yakıt dışı (toplama katılmadı)", b[3].length, kg(b[3])], ["Sınıfı belli değil, doğrulanacak", b[0].length, kg(b[0])], ["Satırı okunamadı", A.length, ak], ["Raporun toplamı", tn, tk]],
-    metin: !hamVar ? "Ham kantar dosyası panelde yok, sağlama yapılamadı." : tamam ? "Ham kantar ile rapor birebir tutuyor." : "DİKKAT: Ham kantar ile rapor tutmuyor." };
+  const tn = b.reduce((a, L) => a + L.length, 0) + A.length, tk = b.reduce((a, L) => a + kg(L), 0) + ak - fark, tamam = hamVar && hn === tn && hk === tk;
+  return { tamam, hamVar, satir: [["Ham kantar dosyası", hn, hk], ["Dış yakıt", b[1].length, kg(b[1])], ["İç taşıma (yalnız ara raporda)", b[2].length, kg(b[2])], ["Yakıt dışı (toplama katılmadı)", b[3].length, kg(b[3])], ["Sınıfı belli değil, doğrulanacak", b[0].length, kg(b[0])], ["Satırı okunamadı", A.length, ak], ...(D.length ? [[`Tartım düzeltmesinin farkı (fiş ${D.map(k => k.kayitNo).join(", ")})`, "", -fark]] : []), ["Raporun toplamı", tn, tk]],
+    metin: !hamVar ? "Ham kantar dosyası panelde yok, sağlama yapılamadı." : tamam ? (D.length ? "Girilen tartım düzeltmesi dışında ham kantar ile rapor birebir tutuyor." : "Ham kantar ile rapor birebir tutuyor.") : "DİKKAT: Ham kantar ile rapor tutmuyor." };
 }
-// İç saha taşımaları malzeme malzeme; tiki kaldırılan yalnız o gün için bütün raporlardan çıkar, stok hareketi değişmez
-function saIcSaha(gun) {
-  const g = new Map();
-  getProcessedKantar().filter(k => kGun(k) === gun && k.cat === "IC_SAHA").forEach(k => { const a = canon(k.malzeme), x = g.get(a) || { kod: a, ad: k.malzeme, n: 0, kg: 0, plaka: new Set(), fis: [], haric: true }; x.n++; x.kg += Number(k.netKg) || 0; x.plaka.add(k.plaka); x.fis.push(k.kayitNo); x.haric = x.haric && k.haric; g.set(a, x); });
-  return [...g.values()].sort((a, b) => b.kg - a.kg);
-}
+// İç taşımalar: yalnız ara raporda görünür, günlük, haftalık ve aylık rapora girmez (Ali, 01.01.2027)
 function saIcHtml(gun) {
-  const L = saIcSaha(gun); if (!L.length) return "";
-  return `<div style="font-size:12.5px; margin-top:12px; border:1px solid #cbd5e1; border-radius:8px; padding:9px 12px;"><b>İç saha taşımaları · Raporda olsun mu?</b>${L.map(x => `<label style="display:flex; align-items:center; gap:8px; margin-top:7px; cursor:pointer;"><input type="checkbox" data-ic="${escHtml(x.kod)}" ${x.haric ? "" : "checked"} onchange="saIcDegis(this.dataset.ic, this.checked)" style="margin:0; width:17px; height:17px;"><span><b>${escHtml(x.ad)}</b> · ${x.n} sefer · ${fmtTR(x.kg, 0)} kg · ${escHtml([...x.plaka].join(", "))}${x.haric ? ` · <b style="color:#991b1b;">rapora alınmıyor</b>` : ""}</span></label>`).join("")}<div style="color:var(--muted); margin-top:7px;">Tiki kaldırılan malzeme yalnız bu gün için ara, günlük, haftalık ve aylık rapordan çıkar. Sağlamada ayrı satırda görünür.</div></div>`;
-}
-function saIcDegis(kod, olsun) {
-  const x = saIcSaha(saGun).find(x => x.kod === kod); if (!x) return;
-  const F = new Set(x.fis); (STATE.kantarRaw || []).forEach(r => { if (F.has(r.kayitNo)) { if (olsun) delete r.raporDisi; else r.raporDisi = 1; } });
-  saveState(); renderAll(); saCiz();
-  showToast(`${x.ad}: ${olsun ? "rapora alındı" : "rapordan çıkarıldı"}.${((STATE.saDurum || {})[saGun] || {}).gonder ? " Ara raporu yeniden indirin." : ""}`);
+  const g = new Map();
+  getProcessedKantar().filter(k => kGun(k) === gun && k.cat === "IC_SAHA").forEach(k => { const x = g.get(k.malzeme) || { ad: k.malzeme, n: 0, kg: 0, plaka: new Set() }; x.n++; x.kg += Number(k.netKg) || 0; x.plaka.add(k.plaka); g.set(k.malzeme, x); });
+  const L = [...g.values()].sort((a, b) => b.kg - a.kg); if (!L.length) return "";
+  return `${L.map(x => `<div>İç taşıma · ${escHtml(x.ad)} · ${x.n} sefer · ${fmtTR(x.kg, 0)} kg · ${escHtml([...x.plaka].join(", "))}</div>`).join("")}`;
 }
 function saIndir(gun) {
   const O = saSaglama(gun);
   if (!O.hamVar) { alert("Bu günün ham kantar dosyası panelde yok. Önce Tunaylar'dan gelen günlük kantar dosyasını yükleyin; ham veri olmadan bu rapor çıkmaz."); return; }
   if (!O.tamam) { alert("Ham kantar ile rapor tutmuyor. Rapor indirilmedi; kantar dosyasını yeniden yükleyin."); return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(buildXlsxBlob(saExcel(gun))); a.download = `KinikBES_Satinalma_Ara_Rapor_${gun}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  saNot(gun, "gonder"); renderAll(); if (document.getElementById("buildReportModal")?.classList.contains("open")) renderBuildReportModal(window._repTargetDate);
+  saNot(gun, "gonder"); if (((STATE.saDurum || {})[gun] || {}).onay && !saSorular(gun).length) saNot(gun, "revize"); renderAll();
   showToast("Satın alma ara raporu indirildi.");
 }
 let saGun = "";
 const saNot = (gun, k) => { STATE.saDurum = STATE.saDurum || {}; STATE.saDurum[gun] = { ...(STATE.saDurum[gun] || {}), [k]: `${fmtDateTR(todayISO()).slice(0, 5)} ${nowHM()}` }; saveState(); };
-function saSerit(gun, kantar, saha) {
-  const n = saSorular(gun).length, d = (STATE.saDurum || {})[gun] || {}, tamam = d.gonder && !n;
-  const ne = !kantar || !saha ? `${[!kantar && "kantar", !saha && "saha"].filter(Boolean).join(" ve ")} gelince çıkarılır` : `${d.gonder ? `çıkarıldı (${d.gonder})` : "hazır"}, ${n ? `${n} soru doğrulanacak` : "soru yok"}`;
-  return `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; border:1px solid ${tamam ? "#a9dfbf" : "#cbd5e1"}; background:${tamam ? "#f0f9f4" : "#f8fafc"}; border-radius:8px; padding:9px 12px; margin-bottom:10px; font-size:12.5px;"><span><b>Ara rapor (Ahmet Bey):</b> ${ne}</span><button class="btn btn-sec btn-sm" onclick="openSatinalma('${gun}')">Ara Raporu Aç</button></div>`;
-}
 // Günün işi: dünün kantar ve sahası → ara rapor → bugünün labı → günlük rapor
 function gunIsi() {
   const T = todayISO(), dun = shiftDateISO(T, -1), k = getProcessedKantar().some(x => kGun(x) === dun), s = (STATE.saha || []).some(x => x.tarih === dun), d = (STATE.saDurum || {})[dun] || {}, n = saSorular(dun).length;
-  const lab = [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).length, ok = !!d.gonder && !n, pazar = !lab && pazarMi(T);
-  const [kisa, uzun] = !k || !s ? ["veri bekliyor", `${[!k && "Kantar", !s && "Saha"].filter(Boolean).join(" ve ")} gelince çıkarılır`] : [n ? `${n} soru` : d.gonder ? "tamam ✓" : "çıkarılacak", `${d.gonder ? `Çıkarıldı (${d.gonder})` : "Çıkarılacak"} · ${n ? `${n} soru doğrulanacak` : "soru yok"}`];
-  return { T, dun, k, s, lab, pazar, ok, kisa, uzun };
+  const lab = [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).length, ok = !!(d.onay || d.gonder) && !n, pazar = !lab && pazarMi(T);
+  const [kisa, uzun] = !k || !s ? ["veri bekliyor", `${[!k && "Kantar", !s && "Saha"].filter(Boolean).join(" ve ")} gelince çıkarılır`] : [n ? `${n} soru` : d.onay || d.gonder ? "tamam ✓" : "çıkarılacak", `${d.gonder ? `Çıkarıldı (${d.gonder})` : "Çıkarılacak"} · ${n ? `${n} soru doğrulanacak` : "soru yok"}`];
+  return { T, dun, k, s, lab, pazar, ok, kisa, uzun, gunluk: d.gunluk };
 }
 function gunAkisHtml() { // tek satır: yeşil bitti, sarı sıradaki iş
-  const g = gunIsi(), A = [["Kantar, saha", g.k && g.s, !g.k && !g.s ? "bekleniyor" : !g.k ? "kantar bekleniyor" : !g.s ? "saha bekleniyor" : "", "setView('giris')", g.dun], ["Ara rapor", g.ok, g.ok ? "" : g.kisa, `openSatinalma('${g.dun}')`, g.dun], ["Lab", g.lab || g.pazar, g.lab ? `${g.lab} analiz` : g.pazar ? "pazar" : "bekleniyor", "setView('giris')", g.T], ["Günlük rapor", false, "", `openReport('daily','${g.T}')`, g.T]], sira = A.findIndex(x => !x[1]);
+  const g = gunIsi(), A = [["Kantar, saha", g.k && g.s, !g.k && !g.s ? "bekleniyor" : !g.k ? "kantar bekleniyor" : !g.s ? "saha bekleniyor" : "", "openBuildReportModal(todayISO())", g.dun], ["Ara rapor", g.ok, g.ok ? "" : g.kisa, `openSatinalma('${g.dun}')`, g.dun], ["Lab", g.lab || g.pazar, g.lab ? `${g.lab} analiz` : g.pazar ? "pazar" : "bekleniyor", "openBuildReportModal(todayISO())", g.T], ["Günlük rapor", !!g.gunluk, "", "openBuildReportModal(todayISO())", g.T]], sira = A.findIndex(x => !x[1]);
   return `<div class="gun-akis"><span>Bugün</span>${A.map(([ad, ok, not, git, gun], i) => `${i ? "<u>›</u>" : ""}<button class="${ok ? "ok" : i === sira ? "sira" : ""}" title="${fmtDateTR(gun)}" onclick="${git}"><i></i><b>${ad}</b>${not ? `<span>${not}</span>` : ""}</button>`).join("")}</div>`;
 }
-function openSatinalma(gun) {
-  saGun = gun || saSonGun();
-  let m = document.getElementById("satinalmaModal");
-  if (!m) { m = document.createElement("div"); m.id = "satinalmaModal"; m.className = "modal"; m.style.zIndex = "1200"; m.onclick = e => { if (e.target === m) m.classList.remove("open"); }; document.body.appendChild(m); }
-  m.classList.add("open"); saCiz();
+function openSatinalma(gun) { openBuildReportModal(shiftDateISO(gun || saSonGun(), 1)); document.getElementById("brmAra")?.scrollIntoView({ block: "start" }); }
+const saCiz = () => { if (document.getElementById("buildReportModal")?.classList.contains("open")) renderBuildReportModal(window._repTargetDate); };
+// Günlük pencerenin 2. adımı: sorular, iç taşıma, toplama katılmayanlar, sağlama, Excel
+function saIcerik(gun) {
+  const Q = saSorular(gun), K = getProcessedKantar().filter(k => kGun(k) === gun), atla = saAtlayan(gun); if (!K.length) return "";
+  const O = saSaglama(gun), X = saCikan(gun, new Set(Q.flatMap(q => q.fis))), ic = K.filter(k => k.cat === "IC_SAHA").length, uy = [!O.hamVar ? "Ham kantar dosyası panelde yok." : !O.tamam && O.metin, atla.length && `Eksik fiş no: ${atla.join(", ")}`].filter(Boolean);
+  return `${uy.length ? `<div class="brm-uyari">${uy.map(escHtml).join("<br>")}</div>` : ""}${saSoruHtml(Q)}
+    <details class="sq-ayr"><summary>${[`${K.length} çeki`, ic && `${ic} iç taşıma`, X.length && `${X.length} yakıt dışı`, O.tamam && "sağlama ✓"].filter(Boolean).join(" · ")}</summary>
+      ${saIcHtml(gun)}${X.map(x => `<div>${escHtml(x.fis)} · ${escHtml(x.ham)}${x.kg != null ? ` · ${fmtTR(x.kg, 0)} kg` : ""} · ${escHtml(x.neden)}</div>`).join("")}${O.tamam ? `<div>${O.metin} ${fmtTR(O.satir[0][2], 0)} kg.</div>` : ""}</details>`;
 }
-function saCiz() {
-  const yazili = Object.fromEntries([...document.querySelectorAll("#satinalmaModal [data-kod]")].map(r => [r.dataset.kod, [...r.querySelectorAll("select,input")].map(e => e.value)]));
-  const m = document.getElementById("satinalmaModal"), Q = saSorular(saGun), K = getProcessedKantar().filter(k => kGun(k) === saGun), S = (STATE.saha || []).filter(s => s.tarih === saGun);
-  const O = saSaglama(saGun), X = saCikan(saGun, new Set(Q.flatMap(q => q.fis))), uy = [!O.hamVar ? "Bu günün ham kantar dosyası panelde yok. Dosyayı yüklemeden rapor çıkmaz." : !O.tamam && O.metin, saAtlayan(saGun).length && `Fiş numarası atlıyor: ${saAtlayan(saGun).join(", ")}`, !S.length && "Bu günün saha kaydı panelde yok; İmalat sayfası boş çıkar."].filter(Boolean);
-  m.innerHTML = `<div class="modal-box" style="max-width:860px; width:96%; max-height:92vh; overflow-y:auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;"><b style="font-size:16px; color:var(--navy);">Satın Alma Ara Raporu</b><button class="btn btn-sec btn-sm" onclick="document.getElementById('satinalmaModal').classList.remove('open')">Kapat</button></div>
-    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;"><label style="font-size:12.5px; font-weight:700;">Konu günü <input type="date" id="saTar" value="${saGun}" max="${shiftDateISO(todayISO(), -1)}" onchange="if(this.value){saGun=this.value;saCiz();}" style="margin-left:6px;"></label><span style="font-size:12.5px; color:var(--muted);">${K.length} fiş · ${S.length ? S.reduce((a, s) => a + (Number(s.parti) || 0), 0) + " parti imalat" : "imalat yok"}</span></div>
-    ${uy.length ? `<div style="font-size:12.5px; color:#92400e; background:#fef3c7; border:1px solid #f5d280; border-radius:6px; padding:7px 10px; margin-bottom:10px;">${uy.map(escHtml).join("<br>")}</div>` : ""}
-    ${saSoruHtml(Q, K.length)}
-    ${saIcHtml(saGun)}
-    <div style="font-size:12.5px; margin-top:12px;"><b>Yakıt toplamına katılmayan çekiler (${X.length})</b>${X.map(x => `<div style="margin-top:3px;">${escHtml(x.fis)} · <b>${escHtml(x.ham)}</b>${x.kg != null ? ` · ${fmtTR(x.kg, 0)} kg` : ""} · ${escHtml(x.neden)}</div>`).join("")}</div>
-    ${O.tamam ? `<div style="font-size:12.5px; margin-top:8px; color:#0d5c46;"><b>✓ ${O.metin}</b> ${O.satir[0][1]} çeki, ${fmtTR(O.satir[0][2], 0)} kg.</div>` : ""}
-    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;"><button class="btn btn-primary" onclick="saIndir(saGun)">Excel İndir</button>${O.hamVar ? "" : `<button class="btn btn-navy" onclick="document.getElementById('saKantar').click()">Kantar Dosyası Yükle</button><input type="file" id="saKantar" accept=".xlsx,.csv,.tsv,.txt" style="display:none" onchange="window._repTargetDate=shiftDateISO(saGun,1); handleKantarFile(this.files[0]); this.value='';">`}</div></div>`;
-  Object.entries(yazili).forEach(([kod, v]) => { const r = m.querySelector(`[data-kod="${CSS.escape(kod)}"]`); if (r) r.querySelectorAll("select,input").forEach((e, n) => { e.value = v[n]; }); });
+const SA_KUME = [["Tartım", "TN"], ["Tedarikçi", "FE"], ["Malzeme", "MB"], ["Fire oranı", "R"]];
+function saSoruHtml(Q) {
+  if (!Q.length) return "";
+  const yer = q => q.tur === "T" ? `Doğru net${q.tahmin ? `, tahmin ${fmtTR(q.tahmin, 0)}` : ""}` : "Yüzde";
+  const satir = q => `<div class="sq" data-kod="${escHtml(q.kod)}" oninput="this.classList.remove('hata')" onclick="this.classList.remove('hata')"><div class="sq-ust"><span>${escHtml(q.ham)}</span><span>${fmtTR(q.kg, 0)} kg</span></div>
+      <div class="sq-alt">${q.fis.map(escHtml).join(", ")} · ${escHtml(q.kisa || q.bilgi)}</div>
+      <div class="sq-sec">${"FEMB".includes(q.tur) ? `<select aria-label="Listeden seç" onchange="saYeniAc(this)">${saListe(q)}</select><input type="text" data-yeni hidden aria-label="Yeni ad" placeholder="Listeye eklenecek ad" value="${"FM".includes(q.tur) ? escHtml(titleCaseTR(q.ham)) : ""}">`
+        : `${saSecim(q).length ? `<select data-dugme data-bossuz aria-label="Cevap"><option value="">Seçin</option>${saSecim(q).map(x => `<option value="${x}">${x}</option>`).join("")}</select>` : ""}${q.tur === "N" ? "" : `<input type="text" aria-label="${escHtml(yer(q))}" inputmode="${q.tur === "T" ? "numeric" : "decimal"}" placeholder="${escHtml(yer(q))}">`}`}</div></div>`;
+  return SA_KUME.map(([ad, t]) => [ad, Q.filter(q => t.includes(q.tur))]).filter(x => x[1].length).map(([ad, L]) => `<div class="sq-grup"><h4>${ad} <b>${L.length}</b></h4>${L.map(satir).join("")}</div>`).join("")
+    + `<button class="btn btn-primary" onclick="saKaydet()">Seçimleri Kaydet ve Onayla</button>`;
 }
-function saSoruHtml(Q, fis) {
-  const bas = `<div style="font-size:14px; margin-bottom:8px; color:var(--navy);"><b>Doğrulanacak sorular${Q.length ? ` (${Q.length})` : ""}</b></div>`;
-  if (!fis) return bas + `<div style="font-size:12.5px; color:var(--muted);">${fmtDateTR(saGun)} kantarı yüklenince sorular burada çıkar.</div>`;
-  if (!Q.length) return bas + `<div style="font-size:12.5px; color:#0d5c46;"><b>✓ Doğrulanacak soru yok.</b></div>`;
-  return bas + Q.map(q => `<div data-kod="${escHtml(q.kod)}" style="border:1.5px solid #f0b429; background:#fffaeb; border-radius:9px; padding:11px 13px; margin-bottom:9px; font-size:13px; line-height:1.5;">
-      <div style="font-size:14px; font-weight:700; color:var(--navy);">${escHtml(q.soru)}</div>
-      <div><b>${escHtml(q.ham)}</b> · ${fmtTR(q.kg, 0)} kg · Fiş ${q.fis.map(escHtml).join(", ")}${q.bilgi ? ` · ${escHtml(q.bilgi)}` : ""}</div>
-      <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:7px;">${q.tur === "N" ? "" : `${q.sec ? `<select data-dugme data-bossuz aria-label="Cevap"><option value="">Seçin</option>${q.sec.map(s => `<option value="${s}">${s}</option>`).join("")}</select>` : ""}<input type="text" ${q.tur === "R" ? 'inputmode="decimal" placeholder="Fire yüzdesi (ör. 10)"' : `list="${"FE".includes(q.tur) ? "saTedDL" : "saMalzDL"}" placeholder="${"FM".includes(q.tur) ? "Doğru adı: " + escHtml(titleCaseTR(q.ham)) : "Doğru adı yazın"}"`} style="padding:6px 9px; font-size:13px; flex:1; min-width:200px;">`}<button class="btn btn-primary btn-sm" onclick="saKaydet(this)">${q.tur === "N" ? "Kontrol ettim, doğru" : "Kaydet"}</button></div></div>`).join("")
-    + `<datalist id="saTedDL">${getSupplierList().map(x => `<option value="${escHtml(x)}">`).join("")}</datalist><datalist id="saMalzDL">${getFuelList().map(x => `<option value="${escHtml(x)}">`).join("")}</datalist>`;
+// Listede olmayan ad elle yazılmaz, açılır listeden seçilir. Değer: "sınıf|ad"; ad "+" ise listeye yeni ad eklenir.
+function saListe(q) {
+  const o = getOrtak(), ted = "FE".includes(q.tur), sirali = L => [...new Set(L)].sort((a, b) => a.localeCompare(b, "tr")), ic = sirali(Object.values(o.kantarMalzemeKurallari || {}).filter(x => x.cat === "IC_SAHA").map(x => x.std));
+  const G = ted ? [["Tedarikçilerimiz", "Var olan tedarikçi", sirali(o.tedarikciler || [])]] : [["Dış yakıt", "Dış yakıt", sirali(o.malzemeler || [])], ["Yakıt dışı", "Yakıt dışı", sirali(o.yakitDisi || [])], ["İç saha", "İç saha", ic]];
+  const iki = v => { const c = canon(v).replace(/ /g, ""); return new Set([...c].slice(1).map((h, i) => c[i] + h)); }, A = iki("FM".includes(q.tur) ? q.ham : ""), puan = v => { const B = iki(v); return A.size + B.size ? 2 * [...B].filter(x => A.has(x)).length / (A.size + B.size) : 0; };
+  const op = (sinif, ad, yazi = ktAd(ad)) => `<option value="${escHtml(sinif + "|" + ad)}">${escHtml(yazi)}</option>`, grup = (ad, ic) => ic ? `<optgroup label="${ad}">${ic}</optgroup>` : "";
+  const benzer = G.flatMap(([, sn, L]) => L.map(v => [puan(v), sn, v])).filter(x => x[0] >= 0.5).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  return `<option value="">Listeden seç</option>${grup("Benzer", benzer.map(x => op(x[1], x[2], ktAd(x[2]) + (ted ? "" : ` (${x[1].toLocaleLowerCase("tr")})`))).join(""))}${G.map(([ad, sn, L]) => grup(ad, L.map(v => op(sn, v)).join(""))).join("")}
+    ${grup("Listede yok", (ted ? [["Yeni tedarikçi", "Yeni tedarikçi ekle"]] : [["Dış yakıt", "Yeni dış yakıt ekle"], ["Yakıt dışı", "Yeni yakıt dışı ekle"], ["İç saha", "Yeni iç saha malzemesi ekle"]]).map(([sn, y]) => op(sn, "+", y)).join("") + op("Yalnız kantarı kullandı", "", "Yalnız kantarı kullandı"))}`;
 }
-function saKaydet(btn) {
-  const r = btn.closest("[data-kod]"), q = saSorular(saGun).find(x => x.kod === r.dataset.kod); if (!q) { saCiz(); return; }
-  if (q.tur === "N") { STATE.saOnay = { ...(STATE.saOnay || {}), [q.kod]: 1 }; saveState(); }
-  else {
-    const x = { kod: q.kod, ham: q.ham, sinif: r.querySelector("select")?.value || "", ad: r.querySelector("input").value.trim() }, e = saEksik(x);
-    if (e) { showToast(e[0].toLocaleUpperCase("tr-TR") + e.slice(1) + "."); return; }
-    const s = saUygula(x); if (s) { alert(s); return; }
-  }
-  r.remove(); renderAll(); saCiz(); showToast("Cevap kaydedildi.");
+function saYeniAc(sel) { const g = sel.parentElement.querySelector("[data-yeni]"), yeni = sel.value.endsWith("|+"); if (g) g.hidden = !yeni; }
+const saListede = (tur, ad) => { const o = getOrtak(), c = canon(ad); return ("FE".includes(tur) ? o.tedarikciler : [...o.malzemeler, ...o.yakitDisi]).find(x => canon(x) === c); };
+const saSecim = q => q.sec || (q.tur === "T" ? ["Kantardaki doğru", "Neti düzelt"] : q.tur === "N" ? ["Kontrol ettim, doğru"] : []);
+// Bütün cevaplar birlikte işlenir. Yarım cevap varsa hiçbiri kaydedilmez; açık soru kalmayınca ara raporun revize hali onaylanmış olur.
+function saKaydet() {
+  const Q = saSorular(saGun), L = [...document.querySelectorAll("#brmAra [data-kod]")].map(r => { const q = Q.find(x => x.kod === r.dataset.kod); if (!q) return null; const v = r.querySelector("select")?.value || "", y = (r.querySelector("input")?.value || "").trim(), liste = "FEMB".includes(q.tur), [sinif, ad] = liste ? v.split("|") : [v, y]; return { r, q, yeni: ad === "+", x: { kod: q.kod, ham: q.ham, sinif: sinif || "", ad: ad === "+" ? y : ad || "" } }; }).filter(a => a && (a.x.sinif || a.x.ad));
+  if (!L.length) { showToast("Önce en az bir soruyu cevaplayın."); return; }
+  const dogru = a => a.q.tur === "N" || (a.q.tur === "T" && a.x.sinif === "Kantardaki doğru"), H = L.map(a => [a, dogru(a) ? "" : a.yeni && !a.x.ad ? "yeni adı yazın" : a.yeni && saListede(a.q.tur, a.x.ad) ? `"${saListede(a.q.tur, a.x.ad)}" listede var, listeden seçin` : saEksik(a.x)]).filter(y => y[1]);
+  document.querySelectorAll("#brmAra [data-kod]").forEach(r => r.classList.remove("hata"));
+  if (H.length) { H.forEach(([a]) => { a.r.classList.add("hata"); }); H[0][0].r.scrollIntoView({ block: "center" }); showToast(`Kaydedilmedi. Fiş ${H[0][0].q.fis.join(", ")}: ${H[0][1]}.`); return; }
+  const S = [];
+  L.forEach(a => { if (dogru(a)) STATE.saOnay = { ...(STATE.saOnay || {}), [a.q.kod]: 1 }; else { const h = saUygula(a.x); if (h) { S.push(`${a.q.ham}: ${h}`); return; } } a.r.remove(); });
+  saveState(); const n = saSorular(saGun).length; if (!n) saNot(saGun, "onay"); renderAll();
+  if (S.length) alert(S.join("\n")); else showToast(n ? `${L.length} cevap kaydedildi, ${n} soru açık.` : "Kaydedildi. Ara raporun revize hali onaylandı.");
 }
 // Cevap uygulanabilir mi; değilse nedeni
 function saEksik(x) {
   const t = x.kod[0], harici = x.sinif === "Yalnız kantarı kullandı";
+  if (t === "T") { const n = parseIntClean(x.ad); return n > 0 && n < 60000 ? "" : "doğru neti kg olarak yazın"; }
   if (t !== "R" && !x.sinif) return "önce cevabı seçin";
   if (t === "R") { const p = parseFloat(x.ad.replace("%", "").replace(",", ".")); return p > 0 && p < 100 ? "" : "fire oranı okunamadı"; }
   if (harici) return "";
@@ -2420,11 +2432,12 @@ function saUygula(x) {
   const t = x.kod[0], k = x.kod.slice(2), o = getOrtak(), harici = x.sinif === "Yalnız kantarı kullandı", ad = x.ad || titleCaseTR(x.ham), cat = { "Dış yakıt": "DIS_YAKIT", "İç saha": "IC_SAHA", "Yakıt dışı": "YAKIT_DISI" }[x.sinif];
   const listeye = (l, v) => { if (!l.some(y => canon(y) === canon(v))) l.push(v); }, tedEkle = (ham, v) => { const b = resolveSupplier(v), std = b.known ? b.std : v; if (canon(ham) !== canon(std)) o.kantarTedarikciKurallari[canon(ham)] = std; listeye(o.tedarikciler, std); return std; };
   const fis = (STATE.kantarRaw || []).find(r => String(r.kayitNo) === k), malzEkle = (ham, v) => { o.kantarMalzemeKurallari[canon(ham)] = { cat, std: v }; if (cat !== "IC_SAHA") listeye(cat === "DIS_YAKIT" ? o.malzemeler : o.yakitDisi, v); };
-  if ("BER".includes(t) && !fis) return "Fiş panelde yok.";
+  if ("BERT".includes(t) && !fis) return "Fiş panelde yok.";
   if (t === "F") { if (harici) { STATE.kantarHarici = STATE.kantarHarici || {}; STATE.kantarHarici[k] = 1; } else tedEkle(x.ham, ad); }
   if (t === "M") { if (harici) o.kantarMalzemeKurallari[k] = { cat: "YAKIT_DISI", std: HARICI_AD }; else malzEkle(x.ham, ad); }
   if (t === "B") { const v = harici ? HARICI_AD : ad; if (harici) o.kantarMalzemeKurallari[canon(v)] = { cat: "YAKIT_DISI", std: v }; else if (!(o.kantarMalzemeKurallari[canon(v)] && o.kantarMalzemeKurallari[canon(v)].cat === cat)) malzEkle(v, v); doldur(fis, { ...(fis.doldurulan || {}), malzeme: v }); }
   if (t === "E") { const v = harici ? x.ad || "HARİCİ ARAÇ" : tedEkle(ad, ad); if (harici) { STATE.kantarHarici = STATE.kantarHarici || {}; STATE.kantarHarici[canon(v)] = 1; } doldur(fis, { ...(fis.doldurulan || {}), firma: v }); }
+  if (t === "T") doldur(fis, { ...(fis.doldurulan || {}), net: parseIntClean(x.ad) });
   if (t === "R") doldur(fis, { ...(fis.doldurulan || {}), fire: parseFloat(x.ad.replace("%", "").replace(",", ".")) });
   saveOrtak(o); saveState(); return "";
 }
@@ -2441,12 +2454,12 @@ function exportCiktiExcel() {
     L.push({ name: "Lab", rapor: raporVeri([{ t: "Analiz Tarihi", w: 14, nf: "tar" }, { t: "Tür", w: 18, b: 1 }, { t: "Karışım No", w: 15, b: 1 }, { t: "Numune / Karıştırma Tarihi", w: 18, nf: "tar" }, { t: "Fiş No", w: Math.max(10, ...rd.labReportRows.map(l => String(l.fisNo || "").length + 2)), nf: "no" }, { t: "Tedarikçi", w: 20 }, { t: "Malzeme", w: 22, b: 1 }, { t: "Stok Alanı", w: 14 }, { t: "Toplam Nem (%)", w: 12, nf: "d1", y: "right" }, { t: "Orijinal Bazda Alt Isıl (kcal/kg)", w: 22, nf: "isi", y: "right", b: 1 }, { t: "Not", w: 34 }, ...(U ? [{ t: "Kantar Fişi", w: Math.max(13, ...rd.labReportRows.map(l => String(l.fisNo || "").length + 2)), nf: "no", b: 1 }, { t: "Eşleşme", w: 32 }] : []), ...(icSutun ? [{ t: "Reçete / İçerik", w: 46 }] : [])],
       G.concat(K, D).sort((a, b) => String(a.h[0]).localeCompare(String(b.h[0]))), "FF183049") });
   }
-  const dis = gor(rd, rd.mode === "daily" ? "fis" : "malzeme"), ic = gor(rd, "icsaha");
-  if (dis || ic) {
-    const ds = new Set(rd.kPeriod.map(r => r.kayitNo)), is = new Set(rd.icSahaPeriod.map(r => r.kayitNo));
-    const R = getProcessedKantar().filter(r => (dis && ds.has(r.kayitNo)) || (ic && is.has(r.kayitNo))).sort((a, b) => ((a.kantarTarih || a.tarih) + (a.saat || "")).localeCompare((b.kantarTarih || b.tarih) + (b.saat || "")));
+  const dis = gor(rd, rd.mode === "daily" ? "fis" : "malzeme");
+  if (dis) {
+    const ds = new Set(rd.kPeriod.map(r => r.kayitNo));
+    const R = getProcessedKantar().filter(r => ds.has(r.kayitNo)).sort((a, b) => ((a.kantarTarih || a.tarih) + (a.saat || "")).localeCompare((b.kantarTarih || b.tarih) + (b.saat || "")));
     L.push({ name: "Kantar", rapor: raporVeri([{ t: "Fiş No", w: 10, nf: "no", b: 1 }, { t: "Tarih", w: 13, nf: "tar" }, { t: "Saat", w: 8 }, { t: "Plaka", w: 12 }, { t: "Tedarikçi", w: 21 }, { t: "Malzeme", w: 25, b: 1 }, { t: "Tür", w: 12 }, { t: "Geldiği Yer", w: 20 }, { t: "Firesiz Net (kg)", w: 17, nf: "t", y: "right", b: 1 }, { t: "Fire (%)", w: 9, nf: "d1", y: "right" }, { t: "Açıklama", w: 28 }],
-      R.map(r => ({ dolgu: r.cat === "IC_SAHA" ? "FFEEF2F6" : null, h: [no(r.kayitNo), r.kantarTarih || r.tarih, String(r.saat || "").slice(0, 5), r.plaka || "", r.tedarikci || "", r.malzeme || "", r.cat === "IC_SAHA" ? "İç saha" : "Dış yakıt", titleCaseTR(r.yerHam || ""), Number(r.netKg) || 0, r.fireInfo && r.fireInfo.pct ? Number(r.fireInfo.pct) : null, r.aciklama || ""] })), "FF0D5C46") });
+      R.map(r => ({ dolgu: null, h: [no(r.kayitNo), r.kantarTarih || r.tarih, String(r.saat || "").slice(0, 5), r.plaka || "", r.tedarikci || "", r.malzeme || "", "Dış yakıt", titleCaseTR(r.yerHam || ""), Number(r.netKg) || 0, r.fireInfo && r.fireInfo.pct ? Number(r.fireInfo.pct) : null, r.aciklama || ""] })), "FF0D5C46") });
   }
   if (gor(rd, rd.mode === "daily" ? "saha" : "karisim")) {
     const A = [["Pirina", "yasPirina"], ["Talaş", "kumes"], ["Kırılmış Malzeme (Yeni Saha)", "yeniSaha"], ["Kırılmış Malzeme (Kapalı Stok)", "kapaliStok"], ["Pamuk Tozu", "pamukTozu"], ["Zeytin Yaprağı", "zeytinYapragi"], ["Kekik", "kekik"], ["Gün Kurusu Pirina", "gunKurusu"], ["Odun Talaşı", "odunTalasi"], ["Mısır Sapı", "misirSapi"]].filter(([, f]) => rd.sPeriod.some(s => Number(s[f]) > 0));
@@ -2662,9 +2675,9 @@ function ritimSatirlari(rd) {
   const G = rd.dailyBreakdown, T = f => G.reduce((s, d) => s + (f(d) || 0), 0), gun = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
   const h = (var_, ton, adet, ad) => !var_ ? "veri gelmedi" : adet || ton ? `${kgT(ton || 0)} kg · ${adet || 0} ${ad}` : "—";
   return {
-    basliklar: ["Gün", "Gelen dış yakıt", "İç sahaya", "Karıştırılan"],
-    rows: G.map(d => [`${gun[new Date(d.tarih + "T12:00:00").getDay()]} ${fmtDateTR(d.tarih).slice(0, 5)}`, h(d.kantarVar, d.kantarTon, d.tir, "tır"), h(true, d.icTon, d.icSefer, "sefer"), h(d.sahaVar, d.sahaTon, d.parti, "parti")]),
-    top: ["TOPLAM", h(true, T(d => d.kantarTon), T(d => d.tir), "tır"), h(true, T(d => d.icTon), T(d => d.icSefer), "sefer"), h(true, T(d => d.sahaTon), T(d => d.parti), "parti")]
+    basliklar: ["Gün", "Gelen dış yakıt", "Karıştırılan"],
+    rows: G.map(d => [`${gun[new Date(d.tarih + "T12:00:00").getDay()]} ${fmtDateTR(d.tarih).slice(0, 5)}`, h(d.kantarVar, d.kantarTon, d.tir, "tır"), h(d.sahaVar, d.sahaTon, d.parti, "parti")]),
+    top: ["TOPLAM", h(true, T(d => d.kantarTon), T(d => d.tir), "tır"), h(true, T(d => d.sahaTon), T(d => d.parti), "parti")]
   };
 }
 const kgT = v => v == null || isNaN(v) ? "-" : fmtTR(Math.round(Number(v) * 1000), 0);
@@ -2890,7 +2903,7 @@ function getProcessedKantar() {
     }
     const yon = cat === "IC_SAHA" ? "İÇ TAŞIMA" : (r.t2 > r.t1 ? "ÇIKIŞ" : "GİRİŞ");
     // Kantar dosyasında: FİRESİZ NET (G) = fiziksel kantar neti, NET (H) = G*(1-M) fire düşülmüş net!
-    const firesizKg = (r.firesizKg > 0) ? r.firesizKg : (Math.abs(r.t1 - r.t2) > 0 ? Math.abs(r.t1 - r.t2) : (r.netHam || 0));
+    const firesizKg = (r.doldurulan || {}).net > 0 ? r.doldurulan.net : (r.firesizKg > 0) ? r.firesizKg : (Math.abs(r.t1 - r.t2) > 0 ? Math.abs(r.t1 - r.t2) : (r.netHam || 0));
     const netKg = firesizKg;
     const fireInfo = parseFireInfo(r.aciklama, netKg, r.fireOraniExcel);
     // Zaman ayrımı: kantarTarih = gerçek 00–24 takvim günü (stok, grafik, haftalık/aylık);
@@ -2910,7 +2923,6 @@ function getProcessedKantar() {
       netExcelKg: r.netExcelKg || 0,
       fireOraniExcel: r.fireOraniExcel || 0,
       fireInfo,
-      haric: cat === "IC_SAHA" && !!r.raporDisi, // Ali ara raporda "Raporda olsun" tikini kaldırdı
       uyarilar
     };
   });
@@ -3130,7 +3142,7 @@ async function dosyaYonlendir(liste) {
   }
   kantar = kantar || F.find(f => /\.(csv|tsv|txt)$/i.test(f.name));
   if (yedek.length) await importReportExcels(yedek);
-  if (donus) alert("Bu dosya satın alma ara raporu, panele geri yüklenmez. Cevapları Ara Rapor penceresinden girin.");
+  if (donus) alert("Bu dosya satın alma ara raporu, panele geri yüklenmez. Cevapları günlük pencerenin 2. adımından girin.");
   if (kantar) await handleKantarFile(kantar);
   if (gecmis) await gecmisYukle(gecmis);
   if (foto.length) await handleLabPhotoFiles(foto);
@@ -3280,7 +3292,7 @@ function commitKantar() {
   const gunler = [...new Set(matrix.length ? onizleGunler(matrix) : [])];
   STATE.kantarAtlanan = (STATE.kantarAtlanan || []).filter(x => !x.gunler.some(g => gunler.includes(g))).concat(r.red.filter(x => x.ham).map(x => ({ kno: x.kno, neden: x.neden, ham: x.ham, hb: x.hb, gunler }))).slice(-300);
   const sinir = shiftDateISO(todayISO(), -22); STATE.kantarRaw.forEach(k => { if (k.ham && k.tarih < sinir) { delete k.ham; delete k.hb; } });
-  saveState(); closeKantarPreview(); renderAll(); if (document.getElementById("satinalmaModal")?.classList.contains("open")) saCiz();
+  saveState(); closeKantarPreview(); renderAll();
   showToast(`Kantar aktarıldı: +${r.added} yeni fiş.`);
 }
 /* Yazım önerisi: en yakın bilinen ad (harf farkı). Öneri otomatik uygulanmaz; kullanıcı onaylar. */
@@ -4250,9 +4262,8 @@ function renderAll() {
   const rdDay = buildReportData("daily", "");
   const rdWk  = buildReportData("weekly");
   const rdMo  = buildReportData("monthly");
-  const gi = gunIsi(), sekme = (id, lbl, b) => `<button class="sb-item ${activeView === id ? "active" : ""}" onclick="setView('${id}')"><span>${lbl}</span>${b ? `<span class="badge-dot">${b}</span>` : ""}</button>`;
+  const sekme = (id, lbl, b) => `<button class="sb-item ${activeView === id ? "active" : ""}" onclick="setView('${id}')"><span>${lbl}</span>${b ? `<span class="badge-dot">${b}</span>` : ""}</button>`;
   document.getElementById("mainTabs").innerHTML = sekme("genel", "📊 Genel Bakış", "") + sekme("giris", "📥 Veri Girişi", ktCnt ? `${ktCnt} !` : "")
-    + `<button class="sb-item sb-ara ${gi.ok ? "ok" : ""}" onclick="openSatinalma()"><span>🧾 Ara Rapor</span><span class="sb-sub">${gi.kisa}</span></button>`
     + `<button class="sb-item" onclick="openReport('daily','${rdDay.sel}')"><span>📄 Günlük Rapor</span><span class="sb-sub">${fmtDateTR(rdDay.sel).slice(0, 5)}</span></button>`;
   if (!(STATE.kantarRaw || []).length) document.getElementById("sbDiger").open = true;
   const repNav = document.getElementById("reportNav");
@@ -5411,7 +5422,7 @@ function matchLabForShipment(kRow, donem = null) {
 function buildReportData(mode, key) {
   const allProcessedK = getProcessedKantar();
   const ext = allProcessedK.filter(r => r.cat === "DIS_YAKIT");
-  const icHepsi = allProcessedK.filter(r => r.cat === "IC_SAHA"), icAll = icHepsi.filter(r => !r.haric);
+  const icAll = allProcessedK.filter(r => r.cat === "IC_SAHA"); // iç tartımlar yalnız ara raporda görünür (Ali, 01.01.2027)
   // Günlük raporda (Rapor Tarihi T): Konu günü D = T-1 (00–24 takvim günü) kantar + saha; Lab & beklenen malzeme = T
   const kDateOf = r => r.kantarTarih || r.tarih;
   const dates = mode === "daily"
@@ -5591,32 +5602,12 @@ function buildReportData(mode, key) {
         saha: mode === "weekly" ? `${fmtDateTR(wkRange.start)}–${fmtDateTR(wkRange.end)} (00–24)` : `${sel} (00–24)`,
         lab: mode === "weekly" ? `${fmtDateTR(wkRange.start)}–${fmtDateTR(shiftDateISO(wkRange.end, 1))} (Cmt labı dahil)` : sel
       };
-  // İç saha kırılmış malzeme taşıması (Uzay Çatıya çekilen — dış yakıt & maliyet toplamına dahil edilmez)
-  const icSahaPeriod = mode === "daily"
-    ? icAll.filter(r => kDateOf(r) === sahaDate)
-    : icAll.filter(r => matchDate(kDateOf(r)));
-  const icGrp = {};
-  icSahaPeriod.forEach(r => {
-    const pl = String(r.plaka || r.plakaHam || "-").trim().replace(/^[*-]+/, "") || "-";
-    const mz = r.malzeme || "Kırılmış Kesim Artığı";
-    const yer = r.yerHam || "Yeni Stok Sahası";
-    const gk = `${pl}|||${mz}|||${yer}`;
-    if (!icGrp[gk]) icGrp[gk] = { plaka: pl, malzeme: mz, yer, cnt: 0, kg: 0 };
-    icGrp[gk].cnt++;
-    icGrp[gk].kg += Number(r.netKg) || 0;
-  });
-  const icSahaByPlate = Object.values(icGrp).sort((a, b) => b.kg - a.kg);
-  const totIcSahaKg = icSahaPeriod.reduce((s, r) => s + (Number(r.netKg) || 0), 0);
-  const totIcSahaTon = totIcSahaKg / 1000;
-  dailyBreakdown.forEach(g => { const L = icSahaPeriod.filter(r => kDateOf(r) === g.tarih); g.icSefer = L.length; g.icTon = L.reduce((t, r) => t + (Number(r.netKg) || 0), 0) / 1000; });
-
   const stokGun = mode === "daily" ? sahaDate : (mode === "weekly" ? wkRange.end : `${sel}-${String(new Date(Number(sel.slice(0,4)), Number(sel.slice(5,7)), 0).getDate()).padStart(2,"0")}`);
   const stokBas = mode === "daily" ? sahaDate : (mode === "weekly" ? wkRange.start : `${sel}-01`);
   const stock = computeStockTable(stokGun);
   return {
-    stokGun, stokBas, kantarVar: kPeriod.length + icSahaPeriod.length > 0 || icHepsi.some(r => r.haric && (mode === "daily" ? kDateOf(r) === sahaDate : matchDate(kDateOf(r)))) || (mode === "daily" && aracGelmedi(sahaDate)), labVar: labReportRows.length + karPeriod.length + denPeriod.length > 0, karDun, karBugun, denPeriod,
+    stokGun, stokBas, kantarVar: kPeriod.length > 0 || icAll.some(r => mode === "daily" ? kDateOf(r) === sahaDate : matchDate(kDateOf(r))) || (mode === "daily" && aracGelmedi(sahaDate)), labVar: labReportRows.length + karPeriod.length + denPeriod.length > 0, karDun, karBugun, denPeriod,
     mode, modeTitle, sel, sahaDate, label: label + (stock.oncesi ? ` · Stok: ${fmtDateTR(stock.baseDate)} bazı` : ""), windows, dates, weeks, months, kPeriod, kShipments, exactMatchCount, sPeriod, lPeriod, labReportRows, labEsles: { fis: labReportRows.filter(l => l.kantarMatch && !l.kantarMatch.tahmini).length, tahmini: labReportRows.filter(l => l.kantarMatch && l.kantarMatch.tahmini).length, yok: labReportRows.filter(l => !l.kantarMatch).length }, karPeriod, kKar, kSummary,
-    icSahaPeriod, icSahaByPlate, totIcSahaKg, totIcSahaTon,
     matSummary, weeklyBreakdown,
     avgKarAid, avgKarNem, karCount: karPeriod.length, dayCount: pDates.length, dailyBreakdown,
     totKantarTon,
@@ -5759,7 +5750,6 @@ function openReport(mode, key = "") {
           <table>
             <tbody>
               <tr data-kutu="dis"><td style="width:46%; color:#64748b; font-weight:700;">Dış Yakıt (Firesiz Net)</td><td>${rd.kantarVar ? `<b style="color:var(--green);">${kgT(rd.totKantarTon)} kg</b><span style="float:right; color:#475569;">${rd.kPeriod.length} kamyon</span>` : '<b>veri gelmedi</b>'}</td></tr>
-              <tr data-kutu="icsaha"><td style="color:#64748b; font-weight:700;">Uzay Çatıya Çekilen (İç)</td><td>${rd.kantarVar ? `<b>${kgT(rd.totIcSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.icSahaPeriod.length} sefer · kırılmış</span>` : '<b>veri gelmedi</b>'}</td></tr>
               <tr data-kutu="saha"><td style="color:#64748b; font-weight:700;">Saha İmalatı (Dün 00–24)</td><td>${!sRowDay ? '<b>veri gelmedi</b>' : (rd.totSahaTon > 0 ? `<b>${kgT(rd.totSahaTon)} kg</b><span style="float:right; color:#475569;">${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)}</span>` : '<b>Karışım yapılmadı</b>')}</td></tr>
               ${(() => { const o = karOzet(rd), S = (ad, s, renk) => { const [a, b] = ikiyeBol(s); return `<tr data-kutu="lab"><td style="color:#64748b; font-weight:700;">${ad}</td><td><b${renk ? ' style="color:var(--green);"' : ""}>${a}</b>${b ? `<span style="float:right; color:#475569;">${b}</span>` : ""}</td></tr>`; };
                 return karKutu(rd).map(x => S(...x)).join(""); })()}
@@ -5846,26 +5836,6 @@ function openReport(mode, key = "") {
           </tr>` : ''}
         </tbody>
       </table>
-
-      ${rd.icSahaPeriod.length ? `
-      <div class="a4-sec" data-b="icsaha" style="background:#334155;">İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)</div>
-      <table>
-        <thead><tr><th>Araç / Plaka</th><th>Malzeme</th><th>Çıkış Yeri</th><th class="num">Sefer</th><th class="num">Net (kg)</th></tr></thead>
-        <tbody>
-          ${rd.icSahaByPlate.map(x=>`<tr style="background:#f8fafc;">
-            <td><b>${escHtml(x.plaka)}</b></td>
-            <td>${escHtml(x.malzeme)}</td>
-            <td style="color:#475569;">${escHtml(x.yer)}</td>
-            <td class="num">${x.cnt}</td>
-            <td class="num"><b>${fmtTR(x.kg,0)}</b></td>
-          </tr>`).join("")}
-          <tr class="tot-row">
-            <td colspan="3">TOPLAM İÇ TAŞIMA <span style="font-weight:500; font-size:10px;">(Dış yakıt toplamına dahil edilmez)</span></td>
-            <td class="num">${rd.icSahaPeriod.length}</td>
-            <td class="num">${fmtTR(rd.totIcSahaKg,0)}</td>
-          </tr>
-        </tbody>
-      </table>` : ''}
 
       ${(() => { const lb = labBirlesik(rd); return `<div class="a4-sec" data-b="lab">${escHtml(lb.baslik)}</div>
       <table>
@@ -6182,12 +6152,11 @@ function raporSayfasi(rd, burn) {
   const VG = "veri gelmedi", et = { k: 1, renk: "FF475569", b: 1 }, dg = v => ({ k: 1, b: 1, y: "left", renk: v === VG ? RENK.amber : RENK.yesil });
   const ozet = [
     ["Dış yakıt (firesiz)", rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : VG],
-    ["Uzay çatıya çekilen (iç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer)` : VG],
     ["Saha imalatı", !rd.sPeriod.length ? VG : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti)` : "Karışım yapılmadı")],
     ...(gunluk ? karKutu(rd).map(x => x.slice(0, 2))
       : rd.mode === "weekly" ? [] : [["Karışım alt ısıl (orijinal baz)", rd.avgKarAid != null ? `${isilYaz(rd.avgKarAid)} kcal/kg` : "ölçüm yok"], ["Karışım toplam nem", rd.avgKarNem != null ? `%${fmtTR(rd.avgKarNem, 1)}` : "ölçüm yok"]]),
     ["Lab analizleri", rd.labVar ? `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${gunluk && rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}` : labYok(rd)]
-  ].filter((_, i) => gor(rd, ["dis", "icsaha", gunluk ? "saha" : "karisim"][i] || "lab"));
+  ].filter((_, i) => gor(rd, ["dis", gunluk ? "saha" : "karisim"][i] || "lab"));
   if (gunluk) {
     const kar = !sG || !(sG.toplamKg > 0) ? [] : [["Pirina", sG.yasPirina], ["Talaş", sG.kumes], ["Kırılmış Malzeme (Yeni Saha)", sG.yeniSaha], ["Kırılmış Malzeme (Kapalı Stok)", sG.kapaliStok], ["Zeytin Yaprağı", sG.zeytinYapragi], ["Pamuk Tozu", sG.pamukTozu], ["Kekik", sG.kekik], ["Gün Kurusu Pirina", sG.gunKurusu], ["Odun Talaşı", sG.odunTalasi], ["Mısır Sapı", sG.misirSapi], ...(sG.eslesmeyen || []).map(e => [e.ad, e.kg])]
       .filter(([, kg]) => Number(kg) > 0).sort((a, b) => b[1] - a[1]);
@@ -6217,7 +6186,7 @@ function raporSayfasi(rd, burn) {
     if (burn && burn.rows.length && rd.mode !== "weekly") ciz("karisim")("KARIŞTIRILAN YAKIT", [{ t: "Bileşen", en: 4, b: 1 }, { t: "Karıştırılan (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 2, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       burn.rows.map(r => [r.lbl, r.yakilanTon, r.pct, r.nem, r.aid]), ["TOPLAM / ORT.", burn.burnedTon, 100, rd.avgKarNem ?? "-", rd.avgKarAid ?? "-"]);
     const hf = rd.mode === "weekly", kir = hf ? rd.dailyBreakdown : rd.weeklyBreakdown, ag = (f, w) => { const v = weightedAvg(kir, f, w); return v == null ? "-" : v; };
-    if (hf) { const R = ritimSatirlari(rd); ciz("ritim")(bno(rd, "ritim") + "GÜN GÜN HAFTA", R.basliklar.map((t, i) => ({ t, en: 3, b: i ? 0 : 1, sag: i ? 1 : 0 })), R.rows, R.top); }
+    if (hf) { const R = ritimSatirlari(rd); ciz("ritim")(bno(rd, "ritim") + "GÜN GÜN HAFTA", R.basliklar.map((t, i) => ({ t, en: 4, b: i ? 0 : 1, sag: i ? 1 : 0 })), R.rows, R.top); }
     else ciz("ritim")(bno(rd, "ritim") + "HAFTA HAFTA AY", [{ t: hf ? "Tarih" : "Hafta", en: 2, b: 1 }, { t: "Dış yakıt (kg)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Saha imalat (kg)", en: 2, nf: "t1", topla: 1 }, { t: "Parti", en: 1, nf: "t", topla: 1 }, { t: `Karışım ${NEM}`, en: 2, nf: "yuz" }, { t: `Karışım ${ISI}`, en: 2, nf: "isi", b: 1 }],
       kir.map(d => [hf ? fmtDateTR(d.tarih) : d.week, hf && !d.kantarVar ? VG : d.kantarTon, hf && !d.kantarVar ? "-" : d.tir, hf && !d.sahaVar ? VG : d.sahaTon, d.parti || "-", d.nem, d.aid]),
       ["TOPLAM / ORT.", top(kir, d => d.kantarTon), top(kir, d => d.tir), top(kir, d => d.sahaTon), top(kir, d => d.parti), ag(d => d.nem, d => d.sahaTon > 0 ? d.sahaTon : (d.days || 1)), ag(d => d.aid, d => d.sahaTon > 0 ? d.sahaTon : (d.days || 1))]);
@@ -6225,8 +6194,6 @@ function raporSayfasi(rd, burn) {
     ciz("malzeme")(`${bno(rd, "malzeme")}MALZEME BAZLI TEDARİK (firesiz${rd.fireFis ? ` · ${rd.fireFis} fişte fire var` : ""})`, [{ t: "Malzeme", en: 4, b: 1 }, { t: "Tır", en: 1, nf: "t", topla: 1 }, { t: "Kg (firesiz)", en: 2, nf: "t1", b: 1, topla: 1 }, { t: "Pay", en: 1, nf: "yuz" }, { t: `Ort. ${NEM}`, en: 2, nf: "yuz" }, { t: `Ort. ${ISI}`, en: 2, nf: "isi", b: 1 }],
       rd.matSummary.map(m => [m.malzeme, m.cnt, m.ton, m.sharePct, m.nem, m.aid]), ["TOPLAM / AĞIR. ORT.", top(rd.matSummary, m => m.cnt), rd.totKantarTon, 100, mo(m => m.nem), mo(m => m.aid)], (rd.kantarVar ? "Yakıt aracı gelmedi" : `Kantar: ${VG}`));
   }
-  if (rd.mode !== "weekly" && rd.icSahaPeriod.length) ciz("icsaha")("İÇ SAHA · KIRILMIŞ MALZEME (dış yakıt toplamına girmez)", [{ t: "Araç / Plaka", en: 2, b: 1 }, { t: "Malzeme", en: 4 }, { t: "Çıkış yeri", en: 3 }, { t: "Sefer", en: 1, nf: "t", topla: 1 }, { t: "Net (kg)", en: 2, nf: "t2", b: 1, topla: 1 }],
-    rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, x.kg / 1000]), ["TOPLAM", "", "", rd.icSahaPeriod.length, rd.totIcSahaTon]);
   if (gunluk) {
     const lb = labBirlesik(rd);
     ciz("lab")(lb.baslik.toLocaleUpperCase("tr-TR"), [{ t: "Fiş / Karışım No", en: 1, b: 1 }, { t: "Geliş / Karıştırma", en: 1 }, { t: "Tedarikçi / Stok", en: 2 }, { t: "Malzeme", en: 2, b: 1 }, { t: NEM, en: 1, nf: "yuz" }, { t: ISI, en: 1, nf: "isi", b: 1 }, { t: "Kantar / İmalat (kg)", en: 1, nf: "t" }, { t: "Not", en: 3 }],
@@ -6309,7 +6276,6 @@ function ensureBuildReportModal() {
     m.className = "modal";
     m.onclick = e => { if (e.target === m) closeBuildReportModal(); };
     m.innerHTML = `<div class="modal-box" style="max-width:760px; width:96%; max-height:94vh; overflow-y:auto; padding:18px 20px;">
-      <b style="display:block; font-size:16px; color:var(--navy); margin-bottom:12px;">Günün verileri</b>
       <div id="brmBody"></div>
     </div>`;
     document.body.appendChild(m);
@@ -6333,9 +6299,15 @@ function toggleBuildReportConfirm(checked) {
 }
 function confirmBuildReport() {
   const d = window._repTargetDate || getDefaultReportTargetDate();
-  closeBuildReportModal();
+  document.getElementById("reportModal").style.zIndex = "70"; // günlük pencere arkada açık kalır
   openReport("daily", d);
   showToast("Rapor hazır — bölümleri seçip Çıktı Al'a basın.");
+}
+// Rapor penceresini açmadan çıktı ve e-posta; bölüm seçimi önizlemede yapıldıysa korunur
+function brmRapor(is) {
+  const T = window._repTargetDate; if (buildReportData("daily", T).sel !== T) { showToast("Bu gün için veri yok."); return; }
+  if (repGizliKey !== "daily" + T) { repGizli.clear(); repGizliKey = "daily" + T; }
+  repMode = "daily"; repKey = T; return is();
 }
 function summarizeOtherDates(dateList) {
   const clean = [...new Set(dateList.filter(Boolean))].sort();
@@ -6360,36 +6332,48 @@ function renderBuildReportModal(dateIso) {
 
   const kart = k => `<div class="brm-kart ${k.hata ? "bad" : k.var ? "ok" : k.gerekmez ? "yok" : ""}">
     <div class="brm-bas"><b>${k.ad}</b><span>${kisa(k.gun)}</span></div>
-    <div class="brm-durum">${k.var ? `✓ ${k.ozet}` : k.gerekmez ? k.gerekmez : "Bekleniyor"}</div>
+    <div class="brm-durum">${k.var ? k.ozet : k.gerekmez ? k.gerekmez : "Bekleniyor"}</div>
     ${k.hata}
     <div class="brm-birak" id="${k.dz}" onclick="document.getElementById('${k.inp}').click()" ondragover="event.preventDefault();this.classList.add('drag');" ondragleave="this.classList.remove('drag');" ondrop="event.preventDefault();this.classList.remove('drag');${k.birak}">${k.var ? k.yeni : k.ekle}</div>
     <input type="file" id="${k.inp}" accept="${k.tur}" ${k.coklu ? "multiple" : ""} style="display:none" onchange="${k.sec} this.value='';">
-    <div class="brm-alt">${k.yapistir ? `<button onclick="${k.yapistir}">Yapıştır (Cmd+V)</button>` : ""}${k.var ? `<button class="sil" onclick="brmGunSil('${k.slot}','${k.gun}')">Sil</button>` : ""}</div>
+    <div class="brm-alt">${k.yapistir ? `<button onclick="${k.yapistir}">Yapıştır</button>` : ""}${k.var ? `<button class="sil" onclick="brmGunSil('${k.slot}','${k.gun}')">Sil</button>` : ""}</div>
   </div>`;
 
   const K = [
-    { slot: "kantar", ad: "Kantar", gun: D, var: kGunu.length > 0, ozet: `${kDis.length} kamyon · ${fmtTR(kTon, 1)} t`, ekle: "Kantar Excel'i ekle", yeni: "Yeni dosya yükle", dz: "dzKantar", inp: "inpKantar", tur: ".xlsx,.csv,.tsv,.txt", birak: "handleKantarFile(event.dataTransfer.files[0]);", sec: "handleKantarFile(this.files[0]);" },
-    { slot: "saha", ad: "Saha imalatı", gun: D, var: saha.length > 0, ozet: saha.every(r => !Number(r.parti)) ? "Karışım yapılmadı" : `${parti} parti · ${fmtTR(sTon, 1)} t`, ekle: "Saha fotoğrafı ekle", yeni: "Yeni fotoğraf ekle", dz: "dzSahaPhoto", inp: "inpSaha", tur: "image/png,image/jpeg,image/webp", coklu: true, birak: "handleSahaPhotoFiles(event.dataTransfer.files);", sec: "handleSahaPhotoFiles(this.files);", yapistir: "openSahaPhotoPastePrompt()" },
-    { slot: "lab", ad: "Lab", gun: T, var: lab.length > 0, ozet: `${lab.length} analiz`, gerekmez: pazarMi(T) ? "Pazar, lab yok" : "", ekle: "Lab fotoğrafı ekle", yeni: "Yeni fotoğraf ekle", dz: "dzLabPhoto", inp: "inpLab", tur: "image/png,image/jpeg,image/webp", coklu: true, birak: "handleLabFile(event.dataTransfer.files[0]);", sec: "handleLabPhotoFiles(this.files);", yapistir: "openLabPhotoPastePrompt()" }
+    { slot: "kantar", ad: "Kantar", gun: D, var: kGunu.length > 0, ozet: `${kDis.length} kamyon · ${fmtTR(kTon, 1)} t`, ekle: "Excel ekle", yeni: "Değiştir", dz: "dzKantar", inp: "inpKantar", tur: ".xlsx,.csv,.tsv,.txt", birak: "handleKantarFile(event.dataTransfer.files[0]);", sec: "handleKantarFile(this.files[0]);" },
+    { slot: "saha", ad: "Saha imalatı", gun: D, var: saha.length > 0, ozet: saha.every(r => !Number(r.parti)) ? "Karışım yapılmadı" : `${parti} parti · ${fmtTR(sTon, 1)} t`, ekle: "Fotoğraf ekle", yeni: "Fotoğraf ekle", dz: "dzSahaPhoto", inp: "inpSaha", tur: "image/png,image/jpeg,image/webp", coklu: true, birak: "handleSahaPhotoFiles(event.dataTransfer.files);", sec: "handleSahaPhotoFiles(this.files);", yapistir: "openSahaPhotoPastePrompt()" },
+    { slot: "lab", ad: "Lab", gun: T, var: lab.length > 0, ozet: `${lab.length} analiz`, gerekmez: pazarMi(T) ? "Pazar, lab yok" : "", ekle: "Fotoğraf ekle", yeni: "Fotoğraf ekle", dz: "dzLabPhoto", inp: "inpLab", tur: "image/png,image/jpeg,image/webp", coklu: true, birak: "handleLabFile(event.dataTransfer.files[0]);", sec: "handleLabPhotoFiles(this.files);", yapistir: "openLabPhotoPastePrompt()" }
   ].map(k => ({ ...k, hata: kaynakHatasi(k.slot, T) }));
 
   const eksik = K.filter(k => !k.var && !k.gerekmez).map(k => k.ad);
   const uyariDetay = receteUyariDetay(T);
   const uyari = uyariDetay.map(x => x.text);
+  saGun = D;
+  const sd = (STATE.saDurum || {})[D] || {}, nSoru = saSorular(D).length, araTamam = !nSoru && !!(sd.onay || sd.gonder), revize = !!sd.onay && !nSoru;
+  const sira = [K[0].var && K[1].var, araTamam, K[2].var || !!K[2].gerekmez, !!sd.gunluk].findIndex(x => !x) + 1;
+  const adim = (n, ad, ok, ic, not = "", dugme = "") => { const a = (window._brmAc || {})[T + n], acik = ic && (a && a.ok === ok && a.sira === sira ? a.acik : n === 4 && ok || !ok && (n === sira || n === 2)); return `<details class="brm-adim ${ok ? "ok" : n === sira ? "sira" : ""}" ${n === 2 ? 'id="brmAra" data-ham' : ""} ${acik ? "open" : ""}><summary onclick="${ic ? `(window._brmAc = window._brmAc || {})['${T + n}'] = { ok: ${ok}, sira: ${sira}, acik: !this.parentElement.open }` : "event.preventDefault()"}"><i>${ok ? "✓" : n}</i><b>${ad}</b><span>${not}</span>${dugme}</summary>${ic ? `<div class="brm-ic">${ic}</div>` : ""}</details>`; }; // biten ve sırası gelmeyen adım tek satırdır, tıklayınca açılır
+  const onay = eksik.length || uyari.length ? `if(confirm('${[eksik.length && `Eksik: ${eksik.join(", ")}.`, uyari.length && `Saha ve lab birbirini tutmuyor (${uyari.length} uyarı).`].filter(Boolean).join(" ")} Rapor bu haliyle çıkarılsın mı?')) ` : "";
+  // Yazılmakta olan cevaplar pencere yenilenince silinmez
+  const yazili = window._brmCizilen === T ? [...body.querySelectorAll("[data-kod]")].map(r => [r.dataset.kod, [...r.querySelectorAll("select,input")].map(e => e.value)]) : [];
+  window._brmCizilen = T;
   body.innerHTML = `
     <div class="brm-tarih">
-      <label for="brmDate">Rapor günü</label>
-      <input type="date" id="brmDate" value="${escHtml(T)}" onchange="renderBuildReportModal(this.value)">
+      <h3>Günün işi</h3>
+      <input type="date" id="brmDate" aria-label="Rapor günü" value="${escHtml(T)}" onchange="renderBuildReportModal(this.value)">
       ${T !== todayISO() ? `<b class="brm-eski">Bugün değil</b><button class="btn btn-sec btn-sm" onclick="renderBuildReportModal(todayISO())">Bugüne dön</button>` : ""}
+      <button class="brm-kapat" aria-label="Kapat" onclick="closeBuildReportModal()">×</button>
     </div>
-    <div class="brm-grid">${K.map(kart).join("")}</div>
-    ${saSerit(D, kGunu.length > 0, saha.length > 0)}
+    ${adim(1, "Sabah verileri", K[0].var && K[1].var, kart(K[0]) + kart(K[1]), K[0].var && K[1].var ? `${K[0].ozet} · ${K[1].ozet}` : "")}
+    ${adim(2, "Ara rapor", araTamam, saIcerik(D), !kGunu.length ? "Kantar bekliyor" : nSoru ? `${nSoru} soru açık` : revize ? `Onaylandı ${sd.onay}` : sd.gonder ? `İndirildi ${sd.gonder}` : "Soru yok",
+      kGunu.length ? `<button class="btn btn-sm ${sd.gonder && !(revize && !sd.revize) ? "btn-sec" : "btn-primary"}" onclick="event.preventDefault(); event.stopPropagation(); saIndir('${D}')">${revize ? "Revizeyi İndir" : "Ara Raporu İndir"}</button>` : "")}
+    ${adim(3, "Lab", K[2].var || !!K[2].gerekmez, kart({ ...K[2], ad: "Analizler" }), K[2].var ? K[2].ozet : K[2].gerekmez || "Bekleniyor")}
     ${uyariDetay.length ? `<div class="brm-uyari"><b>⚠ Saha ve lab birbirini tutmuyor</b>${uyariDetay.map(noUyariSatirHtml).join("")}<div style="margin-top:5px; font-weight:500;">${uyariDetay.some(u => u.fix) ? "Hangisinin doğru olduğunu seç: panel seçimine göre yanlış tarafın karışım numarasını düzeltir." : "Biri yanlış girmiş. Sorun, telefonda Düz. ile düzeltip yeniden gönderin."}</div></div>` : ""}
-    <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; flex-wrap:wrap;">
-      ${eksik.length ? `<span style="font-size:12px; color:#92400e; margin-right:auto;">Eksik: ${eksik.join(", ")}. Girdiklerin kalır, sonra devam edebilirsin.</span>` : ""}
-      <button class="btn btn-sec btn-sm" onclick="closeBuildReportModal()">Kapat</button>
-      <button class="btn btn-primary" id="brmCreateBtn" onclick="${eksik.length || uyari.length ? `if(confirm('${[eksik.length && `Eksik: ${eksik.join(", ")}.`, uyari.length && `Saha ve lab birbirini tutmuyor (${uyari.length} uyarı).`].filter(Boolean).join(" ")} Rapor bu haliyle oluşturulsun mu?')) confirmBuildReport()` : "confirmBuildReport()"}">Raporu Oluştur</button>
-    </div>`;
+    ${adim(4, "Günlük rapor", !!sd.gunluk, `<div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sec" onclick="confirmBuildReport()">Raporu Gör</button>
+        <button class="btn ${sd.gunluk || eksik.length ? "btn-sec" : "btn-primary"}" id="brmCreateBtn" onclick="${onay}brmRapor(ciktiAl)">PDF ve Excel İndir</button>
+        <button class="btn ${sd.gunluk ? "btn-primary" : "btn-sec"}" onclick="brmRapor(gunlukEpostaAc)">E-postayı Hazırla</button>
+      </div>`, sd.gunluk ? `İndirildi ${sd.gunluk}` : eksik.length ? `Eksik: ${eksik.join(", ")}` : "Hazır")}`;
+  yazili.forEach(([kod, v]) => { const r = body.querySelector(`[data-kod="${CSS.escape(kod)}"]`); if (r) r.querySelectorAll("select,input").forEach((e, n) => { e.value = v[n]; }); if (r && r.querySelector("[data-yeni]")) saYeniAc(r.querySelector("select")); });
 }
 function brmGunSil(slot, gun) {
   if (!confirm(`${fmtDateTR(gun)} ${KAYNAK_AD[slot]} silinsin mi?`)) return;
@@ -6469,7 +6453,7 @@ function exportFullReportExcel(yedek = false) {
     ...kRawPeriod.map(r => [
       "KANTAR", r.kayitNo || "", r.kantarTarih || r.tarih || "", r.saat || "", r.tarih || "", r.plakaHam || r.plaka || "",
       Number(r.t1) || 0, Number(r.t2) || 0, Number(r.netKg) || 0, (r.fireInfo && r.fireInfo.pct != null) ? r.fireInfo.pct : "",
-      r.firmaHam || "", r.tedarikci || "", r.malzemeHam || "", r.malzeme || "", r.cat || "", r.yerHam || "", r.aciklama || "", "", (r.uyarilar || []).length ? "" : "TAMAM", r.haric ? "RAPOR DIŞI" : ""
+      r.firmaHam || "", r.tedarikci || "", r.malzemeHam || "", r.malzeme || "", r.cat || "", r.yerHam || "", r.aciklama || "", "", (r.uyarilar || []).length ? "" : "TAMAM", r.raporDisi ? "RAPOR DIŞI" : ""
     ]),
     ...acilis.hammadde.map(([m, val]) => [
       "STOK_BAZ", "", acilis.baz, "", "", "", "", "", "", "", "", "", "", m, "", "", "", Number(val) || 0
@@ -6562,7 +6546,7 @@ function arsivIsle(gun) {
 // İndirdikten sonra o güne veri eklenir ya da değişirse imza tutmaz, dosya yeniden istenir
 function arsivImza(T, K = getProcessedKantar()) {
   const d = shiftDateISO(T, -1), n2 = v => Math.round((Number(v) || 0) * 100);
-  const m = JSON.stringify([K.filter(r => (r.kantarTarih || r.tarih) === d).map(r => [r.kayitNo, r.netKg, r.malzeme, r.tedarikci, r.cat, r.aciklama || "", ...(r.haric ? ["H"] : [])]).sort(),
+  const m = JSON.stringify([K.filter(r => (r.kantarTarih || r.tarih) === d).map(r => [r.kayitNo, r.netKg, r.malzeme, r.tedarikci, r.cat, r.aciklama || "", ...(r.raporDisi ? ["H"] : [])]).sort(),
     (STATE.saha || []).filter(r => r.tarih === d).map(s => [s.toplamKg, s.parti, ...Object.keys(STOK_SAHA_ALAN).map(f => Number(s[f]) || 0)]),
     [...(STATE.labGelen || []), ...(STATE.labKarisim || []), ...(STATE.labDeneme || [])].filter(x => x.analizTar === T).map(x => [x.fisNo || x.alan || "", x.malzeme || "", n2(x.nem), n2(x.aid)]).sort()]);
   let h = 5381; for (let i = 0; i < m.length; i++) h = ((h * 33) ^ m.charCodeAt(i)) >>> 0;
@@ -7462,11 +7446,10 @@ async function exportReportPdf() {
     const sumCols = [{ t: "Metrik", w: 36, bold: true, color: () => "#475569" }, { t: "Değer", w: 37 }, { t: "", w: 27, align: "right" }];
     const sumRows = [
       ["Dış Yakıt (Firesiz Net)", { text: rd.kantarVar ? `${kgT(rd.totKantarTon)} kg (${rd.kPeriod.length} kamyon)` : "veri gelmedi", bold: true, color: rd.kantarVar ? "#0d5c46" : "#92400e" }],
-      ["Uzay Çatıya Çekilen (İç)", rd.kantarVar ? `${kgT(rd.totIcSahaTon)} kg (${rd.icSahaPeriod.length} sefer · kırılmış)` : "veri gelmedi"],
       ["Saha İmalatı (Dün 00–24)", !sRowDay ? "veri gelmedi" : (rd.totSahaTon > 0 ? `${kgT(rd.totSahaTon)} kg (${rd.totSahaParti} parti · ${fmtDateTR(rd.sahaDate)})` : "Karışım yapılmadı")],
       ...karKutu(rd).map(([ad, s, renk]) => [ad, { text: s, bold: true, ...(renk ? { color: "#0d5c46" } : {}) }]),
       ["Lab Analizleri", !rd.labVar ? labYok(rd) : `${rd.labReportRows.length} gelen + ${rd.karPeriod.length} karışım${denSay(rd)}${rd.exactMatchCount > 0 ? ` · ${rd.exactMatchCount} birebir fiş` : ""}`]
-    ].filter((_, i) => gor(rd, ["dis", "icsaha", "saha"][i] || "lab")).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
+    ].filter((_, i) => gor(rd, ["dis", "saha"][i] || "lab")).map(([ad, d]) => { const o = typeof d === "object" ? d : { text: d }, [sol, sag] = ikiyeBol(o.text); return [ad, { ...o, text: sol }, { text: sag, color: "#475569", align: "right" }]; });
     const dailyPieParts = (() => {
       if (!sRowDay || !(sRowDay.toplamKg > 0)) return [];
       const compMap = [
@@ -7601,23 +7584,6 @@ async function exportReportPdf() {
       cells: [`TOPLAM (${rd.kShipments.length} fiş)`, { text: fmtTR(rd.kShipments.reduce((s, x) => s + (Number(x.netKg) || 0), 0), 0), align: "right" }, rd.exactMatchCount > 0 ? `${rd.exactMatchCount} birebir lab` : "-"].slice(0, fLab ? 3 : 2)
     } : null, M, CW, { emptyText: rd.kantarVar ? "Yakıt aracı gelmedi" : "Kantar: veri gelmedi", rowH: 21, padY: 3.5, fontSize: 10.2 });
 
-    // İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen)
-    if (rd.icSahaPeriod.length) {
-      ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)`, [
-        { t: "Araç / Plaka", w: 17, bold: true },
-        { t: "Malzeme", w: 28 },
-        { t: "Çıkış Yeri", w: 25 },
-        { t: "Sefer", w: 8, align: "right" },
-        { t: "Net (kg)", w: 22, align: "right", bold: true }
-      ], rd.icSahaByPlate.map(x => ({
-        bg: "#f8fafc",
-        cells: [x.plaka, x.malzeme, { text: x.yer, color: "#475569" }, x.cnt, fmtTR(x.kg, 0)]
-      })), {
-        spans: [3, 1, 1],
-        cells: [{ text: "TOPLAM İÇ TAŞIMA", note: "(Dış yakıt toplamına dahil edilmez)" }, { text: rd.icSahaPeriod.length, align: "right" }, { text: fmtTR(rd.totIcSahaKg, 0), align: "right" }]
-      }, M, CW, { secColor: "#334155", rowH: 22, padY: 4 });
-    }
-
     const lb = labBirlesik(rd);
     ciz("lab")(lb.baslik, [
       { t: "Fiş / Karışım No", w: 11, bold: true },
@@ -7659,7 +7625,7 @@ async function exportReportPdf() {
 
     if (rd.mode === "weekly" && rd.dailyBreakdown.length) {
       const R = ritimSatirlari(rd);
-      ciz("ritim")(`${bno(rd, "ritim")}Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)`, R.basliklar.map((t, i) => ({ t, w: i ? 28 : 16, align: i ? "right" : "left", bold: !i })), R.rows, R.top, M, CW, { rowH: 23, padY: 4 });
+      ciz("ritim")(`${bno(rd, "ritim")}Haftalık Günlük Ritim (${rd.dayCount} gün · Cmt–Cuma)`, R.basliklar.map((t, i) => ({ t, w: i ? 40 : 20, align: i ? "right" : "left", bold: !i })), R.rows, R.top, M, CW, { rowH: 23, padY: 4 });
     } else if (rd.mode === "monthly" && rd.weeklyBreakdown && rd.weeklyBreakdown.length) {
       const wAvgAid = weightedAvg(rd.weeklyBreakdown, w => w.aid, w => w.sahaTon > 0 ? w.sahaTon : w.days);
       const wAvgNem = weightedAvg(rd.weeklyBreakdown, w => w.nem, w => w.sahaTon > 0 ? w.sahaTon : w.days);
@@ -7706,15 +7672,6 @@ async function exportReportPdf() {
       mAvgAid != null ? isilYaz(mAvgAid) : "-"
     ] : null, M, CW, { rowH: 22, padY: 3.5 });
 
-    if (rd.mode === "monthly" && rd.icSahaPeriod.length) {
-      ciz("icsaha")(`İç Saha · Kırılmış Malzeme (Uzay Çatıya Çekilen · ${kgT(rd.totIcSahaTon)} kg · ${rd.icSahaPeriod.length} sefer)`, [
-        { t: "Araç / Plaka", w: 18, bold: true }, { t: "Malzeme", w: 28 }, { t: "Çıkış Yeri", w: 24 },
-        { t: "Sefer", w: 8, align: "right" }, { t: "Net (kg)", w: 22, align: "right", bold: true }
-      ], rd.icSahaByPlate.map(x => [x.plaka, x.malzeme, x.yer, x.cnt, fmtTR(x.kg, 0)]), {
-        spans: [3, 1, 1],
-        cells: [{ text: "TOPLAM İÇ TAŞIMA", note: "(Dış yakıt toplamına dahil edilmez)" }, { text: rd.icSahaPeriod.length, align: "right" }, { text: fmtTR(rd.totIcSahaKg, 0), align: "right" }]
-      }, M, CW, { secColor: "#334155", rowH: 22, padY: 4 });
-    }
 
     if (rd.mode === "weekly") {
       const H = haftaFisleri(rd), n = fLab ? 6 : 4;
