@@ -437,7 +437,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
     </nav></details>
 
     <div class="sb-uyari" id="sbUyari" hidden></div>
-    <div class="sb-footer">Arşiv Drive'da Excel + PDF tutulur<br>Yakım kabulü: 300 t/gün · v56</div>
+    <div class="sb-footer">Arşiv Drive'da Excel + PDF tutulur<br>Yakım kabulü: 300 t/gün · v57</div>
   </aside>
 
   <main class="main-content">
@@ -2686,10 +2686,10 @@ const ikiyeBol = s => { s = String(s); let m = s.match(/^(.*?) \((.+)\)$/) || s.
 const HAFTALIK_YAZI = "haftalık sayılır";
 const isaretli = (v, b = 1) => `${v > 0.04 ? "+" : ""}${fmtTR(Math.abs(v) < 0.05 ? 0 : v, b)}`;
 function stokTopla(t) { const g = t.filter(x => !x.haftalik); return { anlik: g.reduce((a, x) => a + x.anlik, 0), deger: g.reduce((a, x) => a + x.deger, 0), gelen: g.reduce((a, x) => a + x.gelen, 0), kullanilan: g.reduce((a, x) => a + x.kullanilan, 0) }; }
-function stokTabloHtml(t, kg = false) {
+function stokTabloHtml(t, kg = false, orhan = false) {
   const Y = (v, b) => kg ? kgT(v) : fmtTR(v, b);
   const T = stokTopla(t);
-  return `<table><thead><tr><th style="width:32%;">Malzeme</th><th class="num">Son Sayım (${kg ? "kg" : "t"})</th><th class="num">Sayım Günü</th><th class="num">Sonradan Gelen (${kg ? "kg" : "t"})</th><th class="num">Karıştırılan (${kg ? "kg" : "t"})</th><th class="num" style="background:#d5eee2; color:#0d5c46;">Anlık Stok (${kg ? "kg" : "t"})</th></tr></thead><tbody>${t.map((x, i) => `<tr${x.haftalik ? ` style="background:#fffaf0;${!t[i - 1]?.haftalik ? " border-top:2px solid #f0b35a;" : ""}"` : ""}><td><b${!x.haftalik && stokEksi(x.anlik) ? ' style="color:#b91c1c;"' : ""}>${escHtml(x.malzeme)}${!x.haftalik && stokEksi(x.anlik) ? " (eksi)" : ""}</b></td><td class="num">${x.haftalik ? `<b>${Y(x.deger, 0)}</b>` : Y(x.deger, 0)}</td><td class="num" style="color:#64748b;">${fmtDateTR(x.tar)}</td><td class="num">${x.gelen ? Y(x.gelen, 1) : "-"}</td>${x.haftalik ? `<td class="num">-</td><td class="num" style="color:#92600a;">${HAFTALIK_YAZI}</td>` : `<td class="num">${x.kullanilan ? Y(x.kullanilan, 1) : "-"}</td><td class="num" style="background:#f1faf6; font-size:1.08em;"><b>${Y(x.anlik, 0)}</b></td>`}</tr>`).join("")}<tr class="tot-row"><td>TOPLAM (anlık izlenenler)</td><td class="num">${Y(T.deger, 0)}</td><td></td><td class="num">${Y(T.gelen, 1)}</td><td class="num">${Y(T.kullanilan, 1)}</td><td class="num">${Y(T.anlik, 0)}</td></tr></tbody></table>`;
+  return `<table><thead><tr><th style="width:32%;">Malzeme</th><th class="num">Son Sayım (${kg ? "kg" : "t"})</th><th class="num">Sayım Günü</th><th class="num">Sonradan Gelen (${kg ? "kg" : "t"})</th><th class="num">Karıştırılan (${kg ? "kg" : "t"})</th><th class="num" style="background:#d5eee2; color:#0d5c46;">Anlık Stok (${kg ? "kg" : "t"})</th>${orhan ? `<th class="num">Orhan Abi (t)</th><th class="num">Fark (t)</th>` : ""}</tr></thead><tbody>${t.map((x, i) => `<tr${x.haftalik ? ` style="background:#fffaf0;${!t[i - 1]?.haftalik ? " border-top:2px solid #f0b35a;" : ""}"` : ""}><td><b${!x.haftalik && stokEksi(x.anlik) ? ' style="color:#b91c1c;"' : ""}>${escHtml(x.malzeme)}${!x.haftalik && stokEksi(x.anlik) ? " (eksi)" : ""}</b></td><td class="num">${x.haftalik ? `<b>${Y(x.deger, 0)}</b>` : Y(x.deger, 0)}</td><td class="num" style="color:#64748b;">${fmtDateTR(x.tar)}</td><td class="num">${x.gelen ? Y(x.gelen, 1) : "-"}</td>${x.haftalik ? `<td class="num">-</td><td class="num" style="color:#92600a;">${HAFTALIK_YAZI}</td>` : `<td class="num">${x.kullanilan ? Y(x.kullanilan, 1) : "-"}</td><td class="num" style="background:#f1faf6; font-size:1.08em;"><b>${Y(x.anlik, 0)}</b></td>`}${orhan ? `<td class="num"><b>${x.orhan == null ? "-" : Y(x.orhan, 0)}</b></td><td class="num"${x.kirmizi ? ' style="color:#b91c1c; font-weight:800;"' : ""}>${x.haftalik || x.fark == null ? "-" : isaretli(x.fark, 0)}</td>` : ""}</tr>`).join("")}<tr class="tot-row"><td>TOPLAM (anlık izlenenler)</td><td class="num">${Y(T.deger, 0)}</td><td></td><td class="num">${Y(T.gelen, 1)}</td><td class="num">${Y(T.kullanilan, 1)}</td><td class="num">${Y(T.anlik, 0)}</td>${orhan ? (() => { const o = t.filter(x => !x.haftalik).reduce((a, x) => a + (x.orhan || 0), 0); return `<td class="num">${Y(o, 0)}</td><td class="num">${isaretli(o - T.anlik, 0)}</td>`; })() : ""}</tr></tbody></table>`;
 }
 function odunTablosu(rd) {
   const D = rd.stock.defter, L = D.mutabakat.filter(x => x.tarih >= rd.stokBas), m = L[L.length - 1];
@@ -4010,47 +4010,67 @@ function stokSonVeriTarihi() {
 const STOK_EXCEL_AD = { "KESIM ATIGI CAM": "Kesim Artığı Çam", "KESIM ATIGI MESE": "Kesim Artığı Meşe", "KESIM ATIGI ZEYTIN": "Kesim Artığı Zeytin", "KOK ODUNU CAM": "Kök Odunu Çam", "KOK ODUNU ZEYTIN": "Kök Odunu Zeytin", "PIRINA GUN KURUSU": "Gün Kurusu Pirina", "MISIR SAPI BALYA": "Mısır Sapı", "KUMES TALASI": "Talaş", "YAKACAK ODUN PALMIYE": "Yakacak Odun (Palmiye)", "HAZIRLANMIS KARISIM": STOK_KARISIM, "ON KIRILMIS MALZEME": STOK_ONKIRIK };
 const seAnahtar = x => canon(x).replace(/[^A-Z0-9]+/g, " ").trim();
 const seAd = x => { const s = String(x || "").trim(), k = seAnahtar(s); return STOK_EXCEL_AD[k] || [...STOK_HAMMADDE, ...STOK_GRUP, ...STOK_ARA].find(m => seAnahtar(m) === k) || s; };
-/* Biçim: A malzeme, B ay başı stok, sonra her hafta Gelen | Yakılan çifti (başlık cumartesi tarihi), ANLIK STOK sütunu, TOPLAM satırı.
-   Hafta sonu stoğu = Excel'in kendi formülü: ay başı + gelenler − yakılanlar, eksiye düşerse 0. Karışım, cips ve ön kırılmış doğrudan sayımdır. */
+/* Biçim: A malzeme, B ay başı stok, sonra her hafta Gelen | Yakılan (2027'den beri Karıştırılan) çifti (başlık cumartesi tarihi), ANLIK STOK sütunu, TOPLAM satırı.
+   Hafta sonu stoğu = Excel'in kendi formülü: ay başı + gelenler − çıkanlar, eksiye düşerse 0. Karışım, cips ve ön kırılmış doğrudan sayımdır.
+   Yıllık dosyada her ay ayrı sekmedir; boş aylar atlanır. */
+const STOK_SAYILAN = new Set([STOK_KARISIM, STOK_ONKIRIK, "Kırılmış Cips"]);
+function stokSayfaOku(M) {
+  if (!M || M.length < 5) return null;
+  const bi = M.slice(0, 6).findIndex(r => (r || []).some(x => canon(x) === "ANLIK STOK")); if (bi < 0) return null;
+  const B = M[bi], A2 = M[bi + 1] || [], iA = B.findIndex(x => canon(x) === "ANLIK STOK"), iB = B.findIndex(x => canon(x).startsWith("AY BASI STOK"));
+  if (iB < 0 || !canon(B[0]).includes("STOK TAKIP")) return null;
+  const S = [], hata = []; for (let c = iB + 1; c < iA; c++) { const t = parseDateToISO(String(B[c] ?? "").trim()); if (t) S.push({ c, tar: t }); else if (String(B[c] ?? "").trim()) hata.push(`"${B[c]}" başlığı tarih olarak okunamadı`); }
+  S.forEach(s => { if (canon(A2[s.c]) !== "GELEN" || !["YAKILAN", "KARISTIRILAN"].includes(canon(A2[s.c + 1]))) hata.push(`${fmtDateTR(s.tar)} sütununun altında Gelen / Karıştırılan yok`); });
+  if (!S.length) hata.push("Hafta sütunu bulunamadı");
+  const top = M.findIndex((r, i) => i > bi + 1 && canon((r || [])[0]) === "TOPLAM"), L = M.slice(bi + 2, top < 0 ? undefined : top).filter(r => r && String(r[0] || "").trim());
+  if (top < 0) hata.push("TOPLAM satırı bulunamadı");
+  const say = v => { if (v == null || String(v).trim() === "") return null; const n = typeof v === "number" ? v : Number(/^-?\d+(\.\d+)?$/.test(String(v).trim()) ? String(v).trim() : String(v).trim().replace(/\./g, "").replace(",", ".")); return isNaN(n) ? NaN : n; };
+  L.forEach(r => S.concat({ c: iB, tek: 1 }).forEach(s => [s.c, ...(s.tek ? [] : [s.c + 1])].forEach(c => { if (Number.isNaN(say(r[c]))) hata.push(`${r[0]}: "${r[c]}" sayı değil`); })));
+  const dolu = S.filter(s => L.some(r => say(r[s.c]) != null || say(r[s.c + 1]) != null));
+  const haftalar = dolu.map(s => {
+    const d = {}, det = {}, sayilmadi = [];
+    L.forEach(r => {
+      const ad = seAd(r[0]), onceki = S.filter(x => x.c < s.c);
+      if (STOK_SAYILAN.has(ad)) {
+        const v = say(r[s.c]) ?? say(r[s.c + 1]); let son = say(r[iB]); onceki.forEach(x => { son = say(r[x.c]) ?? say(r[x.c + 1]) ?? son; });
+        if (v == null && canon(A2[s.c + 1]) === "YAKILAN") hata.push(`${fmtDateTR(s.tar)}: ${r[0]} sayımı yazılmamış`);
+        if (v == null) sayilmadi.push(ad); // o hafta yazılmadıysa dosya da son yazılanı gösterir
+        d[ad] = ton3(v ?? son ?? 0); det[ad] = { s: d[ad], tek: 1 }; return;
+      }
+      let v = say(r[iB]) || 0; onceki.forEach(x => { v += (say(r[x.c]) || 0) - (say(r[x.c + 1]) || 0); });
+      const b = Math.max(0, v), g = say(r[s.c]) || 0, k = say(r[s.c + 1]) || 0;
+      d[ad] = ton3(Math.max(0, v + g - k)); det[ad] = { b: ton3(b), g: ton3(g), k: ton3(k), s: d[ad] };
+    });
+    const cmt = new Date(s.tar + "T12:00:00").getDay() === 6;
+    return { baslik: s.tar, cmt, tarih: cmt ? shiftDateISO(s.tar, -1) : s.tar, deger: d, det, sayilmadi, toplam: ton3(Object.values(d).reduce((a, v) => a + v, 0)) };
+  });
+  // Sağlama: son haftanın sonucu, dosyadaki ANLIK STOK sütunuyla aynı olmalı
+  const son = haftalar[haftalar.length - 1]; let kontrol = 0;
+  if (son) { L.forEach(r => { const m = say(r[iA]); if (m == null) return; kontrol++; if (Math.abs(m - son.deger[seAd(r[0])]) > 0.01) hata.push(`${r[0]}: ANLIK STOK ${fmtTR(m, 1)}, okunan ${fmtTR(son.deger[seAd(r[0])], 1)}`); });
+    const tm = top < 0 ? null : say(M[top][iA]); if (tm != null && Math.abs(tm - son.toplam) > 0.01) hata.push(`TOPLAM ${fmtTR(tm, 1)}, okunan ${fmtTR(son.toplam, 1)}`);
+    if (!kontrol) hata.push("ANLIK STOK sütunu boş; dosyayı Excel'de açıp kaydedin"); }
+  return { haftalar, hata };
+}
 function stokExcelOku(sheets) {
-  for (const M of Object.values(sheets || {})) {
-    if (!M || M.length < 5) continue;
-    const bi = M.slice(0, 6).findIndex(r => (r || []).some(x => canon(x) === "ANLIK STOK")); if (bi < 0) continue;
-    const B = M[bi], A2 = M[bi + 1] || [], iA = B.findIndex(x => canon(x) === "ANLIK STOK"), iB = B.findIndex(x => canon(x).startsWith("AY BASI STOK"));
-    if (iB < 0 || !canon(B[0]).includes("STOK TAKIP")) continue;
-    const S = [], hata = []; for (let c = iB + 1; c < iA; c++) { const t = parseDateToISO(String(B[c] ?? "").trim()); if (t) S.push({ c, tar: t }); else if (String(B[c] ?? "").trim()) hata.push(`"${B[c]}" başlığı tarih olarak okunamadı`); }
-    S.forEach(s => { if (canon(A2[s.c]) !== "GELEN" || canon(A2[s.c + 1]) !== "YAKILAN") hata.push(`${fmtDateTR(s.tar)} sütununun altında Gelen / Yakılan yok`); });
-    if (!S.length) hata.push("Hafta sütunu bulunamadı");
-    const top = M.findIndex((r, i) => i > bi + 1 && canon((r || [])[0]) === "TOPLAM"), L = M.slice(bi + 2, top < 0 ? undefined : top).filter(r => r && String(r[0] || "").trim());
-    if (top < 0) hata.push("TOPLAM satırı bulunamadı");
-    const say = v => { if (v == null || String(v).trim() === "") return null; const n = typeof v === "number" ? v : Number(/^-?\d+(\.\d+)?$/.test(String(v).trim()) ? String(v).trim() : String(v).trim().replace(/\./g, "").replace(",", ".")); return isNaN(n) ? NaN : n; };
-    L.forEach(r => S.concat({ c: iB, tek: 1 }).forEach(s => [s.c, ...(s.tek ? [] : [s.c + 1])].forEach(c => { if (Number.isNaN(say(r[c]))) hata.push(`${r[0]}: "${r[c]}" sayı değil`); })));
-    const dolu = S.filter(s => L.some(r => say(r[s.c]) != null || say(r[s.c + 1]) != null)), ara = new Set([STOK_KARISIM, STOK_ONKIRIK, "Kırılmış Cips"]);
-    const haftalar = dolu.map(s => { const d = {}; L.forEach(r => { const ad = seAd(r[0]); let v; if (ara.has(ad)) v = say(r[s.c]) ?? say(r[s.c + 1]); else { v = say(r[iB]) || 0; S.filter(x => x.c <= s.c).forEach(x => { v += (say(r[x.c]) || 0) - (say(r[x.c + 1]) || 0); }); v = Math.max(0, v); } if (v == null) hata.push(`${fmtDateTR(s.tar)}: ${r[0]} sayımı yazılmamış`); d[ad] = ton3(v); });
-      const cmt = new Date(s.tar + "T12:00:00").getDay() === 6; return { baslik: s.tar, cmt, tarih: cmt ? shiftDateISO(s.tar, -1) : s.tar, deger: d, toplam: ton3(Object.values(d).reduce((a, v) => a + v, 0)) }; });
-    // Sağlama: son haftanın sonucu, dosyadaki ANLIK STOK sütunuyla aynı olmalı
-    const son = haftalar[haftalar.length - 1]; let kontrol = 0;
-    if (son) { L.forEach(r => { const m = say(r[iA]); if (m == null) return; kontrol++; if (Math.abs(m - son.deger[seAd(r[0])]) > 0.01) hata.push(`${r[0]}: ANLIK STOK ${fmtTR(m, 1)}, okunan ${fmtTR(son.deger[seAd(r[0])], 1)}`); });
-      const tm = top < 0 ? null : say(M[top][iA]); if (tm != null && Math.abs(tm - son.toplam) > 0.01) hata.push(`TOPLAM ${fmtTR(tm, 1)}, okunan ${fmtTR(son.toplam, 1)}`); }
-    if (!son) hata.push("Dolu hafta yok"); else if (!kontrol) hata.push("ANLIK STOK sütunu boş; dosyayı Excel'de açıp kaydedin");
-    return { haftalar, hata: [...new Set(hata)] };
-  }
-  return null;
+  const P = Object.entries(sheets || {}).map(([ad, M]) => [ad, stokSayfaOku(M)]).filter(x => x[1]); if (!P.length) return null;
+  const haftalar = P.flatMap(x => x[1].haftalar).sort((a, b) => a.tarih.localeCompare(b.tarih)), hata = P.flatMap(([ad, o]) => o.hata.map(h => P.length > 1 ? `${ad} · ${h}` : h));
+  if (!haftalar.length) hata.push("Dolu hafta yok");
+  return { haftalar, hata: [...new Set(hata)] };
 }
 let seBekleyen = null;
 function stokExcelAc(o, ad) {
   seBekleyen = { ...o, ad };
   let m = document.getElementById("stokExcelModal");
   if (!m) { m = document.createElement("div"); m.id = "stokExcelModal"; m.className = "modal"; m.style.zIndex = "1200"; m.onclick = e => { if (e.target === m) m.classList.remove("open"); }; document.body.appendChild(m); }
-  const H = o.haftalar.filter(h => h.cmt), baz = STATE.baseStock.baseDate, son = H[H.length - 1], adlar = son ? Object.keys(son.deger).filter(a => H.some(h => h.deger[a])).sort((a, b) => son.deger[b] - son.deger[a]) : [];
+  const H = o.haftalar.filter(h => h.cmt), baz = STATE.baseStock.baseDate, son = H[H.length - 1], G = H.slice(-5), adlar = son ? Object.keys(son.deger).filter(a => G.some(h => h.deger[a])).sort((a, b) => son.deger[b] - son.deger[a]) : [];
   const kayit = stokHaftalari(), eski = h => kayit[h.tarih], degisen = H.filter(h => eski(h) && [...new Set([...Object.keys(eski(h)), ...Object.keys(h.deger)])].some(m => Math.abs((Number(eski(h)[m]) || 0) - (h.deger[m] || 0)) > 0.01)), ileri = H.filter(h => h.tarih > todayISO());
   const hata = [...o.hata, ...ileri.map(h => `${fmtDateTR(h.tarih)} kapanışı ileri tarihli`)];
   m.innerHTML = `<div class="modal-box" style="max-width:860px; width:96%; max-height:92vh; overflow-y:auto;">
     <b style="font-size:16px; color:var(--navy);">Haftalık Stok Sayımı</b><div style="font-size:12px; color:var(--muted); margin-bottom:10px;">${escHtml(ad)}</div>
     ${hata.length ? `<div style="font-size:12.5px; color:#991b1b; background:#fef2f2; border:1px solid #fca5a5; border-radius:6px; padding:8px 10px; margin-bottom:10px;"><b>Aktarılamaz:</b> ${hata.slice(0, 8).map(escHtml).join("<br>")}</div>` : `<div style="font-size:12.5px; color:#0d5c46; margin-bottom:10px;"><b>✓ Dosyadaki ANLIK STOK ve TOPLAM ile birebir tutuyor.</b></div>`}
     ${degisen.length ? `<div style="font-size:12.5px; color:#92400e; background:#fef3c7; border:1px solid #f5d280; border-radius:6px; padding:8px 10px; margin-bottom:10px;">Panelde kayıtlı sayımdan farklı: ${degisen.map(h => fmtDateTR(h.tarih)).join(", ")}. Aktarırsanız bu dosyadaki geçerli olur.</div>` : ""}
-    ${H.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Malzeme (ton)</th>${H.map(h => `<th class="num">${fmtDateTR(h.tarih).slice(0, 5)} kapanışı</th>`).join("")}</tr></thead><tbody>${adlar.map(a => `<tr><td><b>${escHtml(a)}</b></td>${H.map(h => `<td class="num">${h.deger[a] ? fmtTR(h.deger[a], h.deger[a] % 1 ? 1 : 0) : "-"}</td>`).join("")}</tr>`).join("")}<tr class="tot-row"><td>TOPLAM</td>${H.map(h => `<td class="num">${fmtTR(h.toplam, 0)}</td>`).join("")}</tr></tbody></table></div>
-    <div style="font-size:11.8px; color:var(--muted); margin-top:6px;">Cumartesi sayımı, cuma kapanışı olarak yazılır. Gelen ve yakılan sütunları panele alınmaz.</div>` : ""}
+    ${H.length ? `<div style="overflow-x:auto;"><table><thead><tr><th>Malzeme (ton)</th>${G.map(h => `<th class="num">${fmtDateTR(h.tarih).slice(0, 5)} kapanışı</th>`).join("")}</tr></thead><tbody>${adlar.map(a => `<tr><td><b>${escHtml(a)}</b></td>${G.map(h => `<td class="num">${h.deger[a] ? fmtTR(h.deger[a], h.deger[a] % 1 ? 1 : 0) : "-"}</td>`).join("")}</tr>`).join("")}<tr class="tot-row"><td>TOPLAM</td>${G.map(h => `<td class="num">${fmtTR(h.toplam, 0)}</td>`).join("")}</tr></tbody></table></div>
+    <div style="font-size:11.8px; color:var(--muted); margin-top:6px;">Cumartesi sayımı, cuma kapanışı olarak yazılır${H.length > 5 ? ` · son 5 hafta gösteriliyor, dosyada ${H.length} dolu hafta var` : ""}. Panelin hesabı değişmez; fark Genel Bakış'taki Stok Durumu tablosunda görünür.</div>` : ""}
     <div style="display:flex; gap:8px; margin-top:14px;"><button class="btn btn-primary" ${hata.length ? "disabled" : ""} onclick="stokExcelAktar()">Panele Aktar</button><button class="btn btn-sec" onclick="document.getElementById('stokExcelModal').classList.remove('open')">Vazgeç</button></div></div>`;
   m.classList.add("open");
 }
@@ -4058,16 +4078,24 @@ function stokExcelAktar() {
   const o = seBekleyen; if (!o || o.hata.length) return;
   const H = o.haftalar.filter(h => h.cmt && h.tarih <= todayISO()), baz = STATE.baseStock.baseDate; STATE.haftalikStok = STATE.haftalikStok || {};
   H.forEach(h => {
-    STATE.haftalikStok[h.tarih] = h.deger;
+    STATE.haftalikStok[h.tarih] = h.deger; if (h.tarih > baz) (STATE.stokDosya = STATE.stokDosya || {})[h.tarih] = h.det;
     if (h.tarih < baz) return;
     if (h.tarih === baz) { Object.entries(h.deger).forEach(([m, v]) => { const y = STOK_ARA.includes(m) || m in (STATE.baseStock.araItems || {}) ? (STATE.baseStock.araItems = STATE.baseStock.araItems || {}) : STATE.baseStock.items; if (v || m in y) y[m] = v; }); return; }
     const bilinen = new Set(stokDefteri(h.tarih).kalemler), S = Object.entries(h.deger).filter(([m, v]) => v || bilinen.has(m));
     if (!("Kesim Artığı Pinar" in h.deger) && bilinen.has("Kesim Artığı Pinar")) S.push(["Kesim Artığı Pinar", 0]); // Excel'de Pinar, Çam satırının içinde
-    STATE.stokHareket = (STATE.stokHareket || []).filter(x => !(x.tur === "SAYIM" && x.tarih === h.tarih)).concat(S.map(([m, v], i) => ({ id: `X${h.tarih.replace(/-/g, "")}s${i}`, tarih: h.tarih, tur: "SAYIM", malzeme: m, ton: v, not: "Stok Excel'i" })));
+// Panelin her gün hesapladığı malzemeler yalnız karşılaştırılır; ötekiler (odun, cips, hazır karışım) bu sayımla izlenir
+    const varolan = (STATE.stokHareket || []).filter(x => x.tur === "SAYIM" && x.tarih === h.tarih), kararlar = (STATE.stokKarar || {})[h.tarih] || {};
+    S.filter(([m]) => STOK_GUNLUK.has(m)).forEach(([m, v]) => {
+      const kr = kararlar[m], e = varolan.find(x => x.malzeme === m);
+      if (kr) { if (Math.abs(kr.o - v) > 0.01) { delete kararlar[m]; if (e) STATE.stokHareket = STATE.stokHareket.filter(x => x !== e); } } // dosyada rakam değişti: karar yeniden sorulur
+      else if (e && !(h.sayilmadi || []).includes(m)) e.ton = v;
+    });
+    STATE.stokHareket = (STATE.stokHareket || []).filter(x => !(x.tur === "SAYIM" && x.tarih === h.tarih && !STOK_GUNLUK.has(x.malzeme))).concat(S.filter(([m]) => !STOK_GUNLUK.has(m) && !(h.sayilmadi || []).includes(m)).map(([m, v], i) => ({ id: `X${h.tarih.replace(/-/g, "")}s${i}`, tarih: h.tarih, tur: "SAYIM", malzeme: m, ton: v, not: "Stok Excel'i" })));
   });
   saveState(); renderAll(); document.getElementById("stokExcelModal").classList.remove("open");
   if (document.getElementById("periodBuildModal")?.classList.contains("open")) renderPeriodBuildModal();
-  showToast(`Stok sayımı aktarıldı: ${H.map(h => fmtDateTR(h.tarih).slice(0, 5)).join(", ")}`);
+  if (H.length) { _hsHafta = H[H.length - 1].tarih; if (activeView === "genel") renderAll(); }
+  showToast(`Stok dosyası aktarıldı: ${H.slice(-5).map(h => fmtDateTR(h.tarih).slice(0, 5)).join(", ")}`);
 }
 // Bırakılan dosyalardan stok Excel'ini ayırır; kalanlar yedek/günlük Excel olarak işlenir
 async function stokExcelAyikla(files) {
@@ -4078,6 +4106,83 @@ async function stokExcelAyikla(files) {
 async function stokExcelYukle(fileList) {
   const F = Array.from(fileList || []); if (!F.length) return;
   if ((await stokExcelAyikla(F)).length) alert("Bu dosya haftalık stok sayımı biçiminde değil.\n\"Yakıt Stok Takip\", hafta tarihleri ve \"ANLIK STOK\" sütunu olan Excel'i bırakın.");
+}
+/* ========== HAFTALIK STOK KARŞILAŞTIRMASI ==========
+   Panel (kantar + Pir Saha, otomatik) ile Orhan Bey'in stok Excel'i (elle) aynı haftada, Cmt 00:00 – Cuma 24:00, yan yana.
+   Panelin rakamı, o cuma için kabul edilen sayımdan önceki kendi hesabıdır. "Orhan Abi doğru" seçilirse sayım deftere girer, yeni hafta onunla başlar. */
+let _hsHafta = "";
+const HS_TON = 5, HS_YUZDE = 0.02, hsSinir = (a, b) => Math.max(HS_TON, HS_YUZDE * Math.max(Math.abs(a), Math.abs(b)));
+const hsAd = m => m === STOK_ONKIRIK ? KIRILMIS_AD : m === "Talaş" ? "K. Talaşı" : m;
+// Cumartesi biten hafta (karşılaştırma günü), öteki günler süren hafta açılır
+function hsVarsayilan() { const c = getFriPeriodEnd(todayISO()), o = shiftDateISO(c, -7); return o === shiftDateISO(todayISO(), -1) && o > STATE.baseStock.baseDate ? o : c; }
+function haftaKarsi(cuma) {
+  const bas = shiftDateISO(cuma, -6), D = stokDefteri(cuma), dosya = (STATE.stokDosya || {})[cuma] || null, kr = (STATE.stokKarar || {})[cuma] || {}, rows = [], odun = [];
+  const T = (L, f) => ton3(L.reduce((a, x) => a + x[f], 0)), G = {}; D.gunluk.forEach(x => { if (x.tarih >= bas) (G[x.kalem] = G[x.kalem] || []).push(x); });
+  [...new Set([...D.kalemler.filter(m => STOK_GUNLUK.has(m)), ...Object.keys(dosya || {}).filter(m => STOK_GUNLUK.has(m))])].forEach(m => {
+    const g = G[m] || [], z = g[g.length - 1], o = dosya ? dosya[m] || null : null, p = z ? { b: g[0].acilis, g: T(g, "giris"), k: T(g, "cikis"), d: T(g.slice(0, -1), "fark"), s: ton3(z.acilis + z.giris - z.cikis) } : D.son < bas && cuma >= todayISO() ? { b: D.bakiye[m] || 0, g: 0, k: 0, d: 0, s: D.bakiye[m] || 0 } : null; // hafta yeni başladıysa son kapanışla açılır
+    if (![p && p.b, p && p.g, p && p.k, p && p.s, o && o.b, o && o.g, o && o.k, o && o.s].some(v => Math.abs(v || 0) > 0.04)) return;
+    const fark = p && o ? ton3(o.s - p.s) : null, buyuk = fark != null && Math.abs(fark) > hsSinir(o.s, p.s), sayildi = !!(z && z.sayildi && z.tarih === cuma), k = kr[m];
+    const P = p && o && !o.tek ? [["hafta başından", o.b - p.b], ["gelenden", o.g - p.g], ["karıştırılandan", p.k - o.k]] : [], en = P.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    rows.push({ m, p, o, fark, buyuk, bosHafta: !!(buyuk && o && !o.tek && !o.g && !o.k && (p.g || p.k)), neden: buyuk && en && Math.abs(en[1]) > 0.5 ? en[0] : "", durum: !o ? "yok" : !p ? "panelyok" : sayildi ? "orhan" : k && k.k === "panel" && Math.abs(k.o - o.s) < 0.01 ? "panel" : buyuk ? "bekliyor" : "uyumlu" });
+  });
+  const gel = {}; D.hareket.forEach(x => { if (x.tarih >= bas && x.tur === STOK_TUR.GIRIS && !STOK_GUNLUK.has(x.kalem)) gel[x.kalem] = (gel[x.kalem] || 0) + x.giris; });
+  if (dosya && !dosya["Kesim Artığı Pinar"] && gel["Kesim Artığı Pinar"]) { gel["Kesim Artığı Çam"] = (gel["Kesim Artığı Çam"] || 0) + gel["Kesim Artığı Pinar"]; delete gel["Kesim Artığı Pinar"]; } // Excel'de Pinar, Çam satırının içinde
+  [...new Set([...Object.keys(gel), ...Object.keys(dosya || {}).filter(m => !STOK_GUNLUK.has(m))])].forEach(m => {
+    const o = dosya ? dosya[m] || null : null, pg = ton3(gel[m]), og = o && !o.tek ? o.g : null; if (!pg && !(o && (o.s || o.g))) return;
+    const f = og == null ? null : ton3(og - pg); odun.push({ m, pg, og, s: o ? o.s : null, tek: !!(o && o.tek), f, buyuk: f != null && Math.abs(f) > hsSinir(og, pg) });
+  });
+  rows.sort((a, b) => (b.p ? b.p.s : b.o.s) - (a.p ? a.p.s : a.o.s)); odun.sort((a, b) => (b.s || 0) - (a.s || 0) || b.pg - a.pg);
+  const dun = shiftDateISO(todayISO(), -1), kG = new Set((STATE.kantarRaw || []).map(r => r.tarih)), sG = new Set((STATE.saha || []).map(r => r.tarih)), gunler = [];
+  for (let d = bas; d <= cuma && d <= dun; d = shiftDateISO(d, 1)) gunler.push(d);
+  return { cuma, bas, dosya, rows, odun, bekleyen: rows.filter(r => r.durum === "bekliyor").length, eksik: { kantar: gunler.filter(d => !kG.has(d) && !aracGelmedi(d)), saha: gunler.filter(d => !sG.has(d)) }, suruyor: cuma >= todayISO() };
+}
+function hsGit(n) { const c = shiftDateISO(_hsHafta || hsVarsayilan(), 7 * n); if (c <= STATE.baseStock.baseDate || c > getFriPeriodEnd(todayISO())) return; _hsHafta = c; renderAll(); }
+function hsKarar(cuma, m, k) {
+  const r = haftaKarsi(cuma).rows.find(x => x.m === m); if (!r || !r.p || !r.o) return;
+  STATE.stokHareket = (STATE.stokHareket || []).filter(h => !(h.tur === "SAYIM" && h.tarih === cuma && h.malzeme === m));
+  const K = STATE.stokKarar = STATE.stokKarar || {}; K[cuma] = K[cuma] || {};
+  if (k) K[cuma][m] = { k, o: r.o.s, p: r.p.s }; else delete K[cuma][m];
+  if (k === "orhan") STATE.stokHareket.push({ id: `M${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, tarih: cuma, tur: "SAYIM", malzeme: m, ton: r.o.s, not: "Haftalık karşılaştırma: Orhan Bey'in rakamı" });
+  saveState(); renderAll();
+  showToast(k === "orhan" ? `${hsAd(m)}: ${fmtTR(r.o.s, 0)} t kabul edildi.` : k === "panel" ? `${hsAd(m)}: panelin rakamı kaldı.` : `${hsAd(m)}: karar geri alındı.`);
+}
+// Görünüm Orhan Bey'in Excel'iyle aynı düzendedir: satırlar ve ilk altı sütun sabit; dosya içe aktarılınca sağa iki sütun eklenir
+function haftalikStokHtml() {
+  if (_hsHafta && (_hsHafta <= STATE.baseStock.baseDate || _hsHafta > getFriPeriodEnd(todayISO()))) _hsHafta = "";
+  const cuma = _hsHafta || hsVarsayilan(), H = haftaKarsi(cuma), D = stokDefteri(cuma), g5 = d => fmtDateTR(d).slice(0, 5), onceki = shiftDateISO(H.bas, -1);
+  const gunluk = H.rows.filter(r => r.p).concat([...STOK_HEP].filter(m => !H.rows.some(r => r.m === m)).map(m => ({ m, p: { b: 0, g: 0, k: 0, s: 0 }, o: H.dosya ? H.dosya[m] || null : null, fark: H.dosya && H.dosya[m] ? 0 : null }))).map(r => ({ malzeme: hsAd(r.m), deger: r.p.b, tar: onceki, gelen: r.p.g, kullanilan: r.p.k, anlik: r.p.s, orhan: r.o ? r.o.s : null, fark: r.fark, kirmizi: r.buyuk }));
+  const odun = [...STOK_GRUP, ...D.kalemler.filter(m => !STOK_GUNLUK.has(m) && !STOK_GRUP.includes(m) && m !== STOK_KIRILAN && m !== STOK_KARISIM)].map(m => {
+    const h = (STATE.stokHareket || []).filter(x => x.tur === "SAYIM" && x.malzeme === m && x.tarih > D.baz && x.tarih < H.bas).sort((a, b) => b.tarih.localeCompare(a.tarih))[0], tar = h ? h.tarih : D.baz, o = H.dosya ? H.dosya[m] : null;
+    return { malzeme: m, haftalik: true, tar, deger: ton3(h ? h.ton : D.bazDeger[m]), gelen: ton3(D.hareket.filter(x => x.kalem === m && x.tarih > tar && x.tur === STOK_TUR.GIRIS).reduce((a, x) => a + x.giris, 0)), orhan: o ? o.s : null };
+  }).filter(x => x.deger || x.gelen || x.orhan).sort((a, b) => b.deger - a.deger || b.gelen - a.gelen);
+  const bekle = H.rows.filter(r => r.durum === "bekliyor"), karar = H.rows.filter(r => ((STATE.stokKarar || {})[cuma] || {})[r.m] && r.durum !== "bekliyor"), gelF = H.odun.filter(x => x.buyuk);
+  const ek = [H.eksik.kantar.length && `kantar: ${H.eksik.kantar.map(g5).join(", ")}`, H.eksik.saha.length && `saha: ${H.eksik.saha.map(g5).join(", ")}`].filter(Boolean);
+  const dugme = (m, k, y) => `<button class="btn btn-sec btn-sm" data-m="${escHtml(m)}" onclick="hsKarar('${cuma}', this.dataset.m, '${k}')">${y}</button>`, T0 = v => fmtTR(v, 0);
+  const neden = r => r.bosHafta ? "dosyada bu haftanın geleni ve karıştırılanı yazılmamış" : r.neden === "hafta başından" ? `hafta başı farklı: panel ${T0(r.p.b)}, Orhan Abi ${T0(r.o.b)}` : r.neden === "gelenden" ? `gelen farklı: panel ${T0(r.p.g)}, Orhan Abi ${T0(r.o.g)}` : r.neden === "karıştırılandan" ? `karıştırılan farklı: panel ${T0(r.p.k)}, Orhan Abi ${T0(r.o.k)}` : "";
+  const sat = (sol, sag) => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 0; border-top:1px solid #e2e8f0; font-size:12.5px;"><span>${sol}</span><span style="display:flex; gap:6px; flex-wrap:wrap;">${sag}</span></div>`;
+  return `<div class="panel" id="haftalikStokPanel">
+      <div class="panel-head">
+        <div>
+          <h3 style="margin:0;">Stok Durumu <span class="pill pill-ok" style="font-size:10px; vertical-align:middle; margin-left:4px;">Haftalık · ${g5(H.bas)} – ${g5(cuma)}</span></h3>
+          <div style="font-size:11px; color:var(--muted); margin-top:2px;">Cumartesi 00:00 – Cuma 24:00 · Kantar giriş − Saha çıkış${H.suruyor && D.son >= H.bas ? ` · ${g5(D.son)} dahil` : ""}${H.dosya ? "" : " · Orhan Abi'nin Excel'i bekleniyor"}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-sec btn-sm" aria-label="Önceki hafta" onclick="hsGit(-1)">‹</button><button class="btn btn-sec btn-sm" aria-label="Sonraki hafta" onclick="hsGit(1)">›</button><button class="btn btn-primary btn-sm" onclick="document.getElementById('hsXlsInp').click()">📥 Excel'i İçe Aktar</button><button class="btn btn-sec btn-sm" onclick="openStockModal()">⚙ Sayım / Devir</button><input type="file" id="hsXlsInp" accept=".xlsx" style="display:none" onchange="stokExcelYukle(this.files); this.value='';"></div>
+      </div>
+      ${ek.length ? `<div style="font-size:12px; color:#92400e; background:#fef3c7; border:1px solid #f5d280; border-radius:6px; padding:7px 10px; margin-bottom:8px;">Panelde eksik gün var (${ek.join(" · ")}). Panelin rakamı eksik hesaplanmış olabilir.</div>` : ""}
+      <div class="table-wrap">${stokTabloHtml([...sortStockDesc(gunluk), ...odun], false, !!H.dosya)}</div>
+      <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">Bu hafta uzay çatıya çekilen kırılmış: <b>${fmtTR(D.gunluk.reduce((a, x) => a + (x.kalem === STOK_KIRILAN && x.tarih >= H.bas ? x.cikis : 0), 0), 0)} t</b>${H.dosya ? ` · ${HS_TON} tona ya da %${HS_YUZDE * 100}'ye kadar fark normal sayılır` : ""}</div>
+      ${bekle.length || karar.length || gelF.length ? `<div style="margin-top:10px;"><b style="font-size:13px; color:var(--navy);">Büyük farklar</b>${bekle.map(r => sat(`<b>${escHtml(hsAd(r.m))}</b> ${isaretli(r.fark, 0)} t${neden(r) ? ` · ${neden(r)}` : ""}`, dugme(r.m, "panel", `Panel doğru (${T0(r.p.s)})`) + dugme(r.m, "orhan", `Orhan Abi doğru (${T0(r.o.s)})`))).join("")}${karar.map(r => sat(`<b>${escHtml(hsAd(r.m))}</b> · ${r.durum === "orhan" ? `Orhan Abi'nin rakamı kabul edildi (${T0(r.o.s)} t)` : `panelin rakamı kabul edildi (${T0(r.p.s)} t)`}`, dugme(r.m, "", "Geri al"))).join("")}${gelF.map(x => sat(`<b>${escHtml(x.m)}</b> · gelen farklı: panel ${fmtTR(x.pg, 1)}, Orhan Abi ${fmtTR(x.og, 1)} t`, "")).join("")}${bekle.length ? `<div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Yeni hafta seçtiğiniz rakamla başlar.</div>` : ""}</div>` : ""}
+    </div>`;
+}
+// Yedek sayfası: dosyadaki haftalar ve verilen kararlar
+const HS_YEDEK = ["Cuma Kapanışı", "Malzeme", "Hafta Başı (t)", "Gelen (t)", "Karıştırılan (t)", "Hafta Sonu (t)", "Doğrudan Sayım", "Karar", "Karardaki Panel (t)"];
+const hsYedekRows = () => Object.entries(STATE.stokDosya || {}).sort((a, b) => a[0].localeCompare(b[0])).flatMap(([d, L]) => Object.entries(L).map(([m, o]) => { const k = ((STATE.stokKarar || {})[d] || {})[m]; return [d, m, o.b ?? "", o.g ?? "", o.k ?? "", o.s, o.tek ? "evet" : "", k ? k.k : "", k ? k.p : ""]; }));
+function hsYedekOku(M) {
+  const D = STATE.stokDosya = STATE.stokDosya || {}, K = STATE.stokKarar = STATE.stokKarar || {}, var_ = new Set(Object.keys(D)), n = v => v === "" || v == null ? 0 : Number(v) || 0;
+  (M || []).slice(1).forEach(r => { const d = parseDateToISO(r[0]), m = resmiAd(r[1]); if (!isoMu(d) || !m || var_.has(d)) return; // panelde olan hafta değişmez
+    (D[d] = D[d] || {})[m] = r[6] ? { s: n(r[5]), tek: 1 } : { b: n(r[2]), g: n(r[3]), k: n(r[4]), s: n(r[5]) };
+    (STATE.haftalikStok = STATE.haftalikStok || {})[d] = { ...(STATE.haftalikStok[d] || {}), [m]: n(r[5]) };
+    if (["panel", "orhan"].includes(r[7])) (K[d] = K[d] || {})[m] = { k: r[7], o: n(r[5]), p: n(r[8]) }; });
 }
 // Kayıtlı haftalar: Excel'den gelenler; yedekten dönüşte sayım hareketleri ve baz sayım
 function stokHaftalari() {
@@ -4381,7 +4486,7 @@ function raporGerek(T, kSet) {
   if (cmt) L.push(["Stok", v, stokGirildi(v)]);
   return L.map(([ad, g, ok]) => ({ ad, g, ok, yazi: `${ad} ${kisa(g)}` }));
 }
-const stokGirildi = cuma => (cuma === STATE.baseStock.baseDate && Object.values(STATE.baseStock.items || {}).some(v => Number(v))) || (STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === cuma);
+const stokGirildi = cuma => !!(STATE.stokDosya || {})[cuma] || (cuma === STATE.baseStock.baseDate && Object.values(STATE.baseStock.items || {}).some(v => Number(v))) || (STATE.stokHareket || []).some(h => h.tur === "SAYIM" && h.tarih === cuma);
 function buildWeeklyCalendarHtml(kAll) {
   const kSet = new Set(kAll.map(r => r.kantarTarih || r.tarih)), bugun = todayISO();
   if (!calAnchorDate || !window._calElle) calAnchorDate = shiftDateISO(bugun, -1); // bugünün raporunu içeren hafta
@@ -4947,23 +5052,12 @@ function uyariAc(k) {
 function uyariGit(id) { setView("giris"); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }
 
 function renderGenel(body, kAll) {
-  const stock = computeStockTable();
   body.innerHTML = `${buildWeeklyCalendarHtml(kAll)}
     ${ucGrafikHtml(kAll)}
 
     <div class="panel" id="uaKarsiPanel"></div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <div>
-          <h3 style="margin:0;">Stok Durumu <span class="pill pill-ok" style="font-size:10px; vertical-align:middle; margin-left:4px;">00–24 Takvim Günü</span></h3>
-          <div style="font-size:11px; color:var(--muted); margin-top:2px;">Kantar giriş (00–24) − Saha çıkış (00–24) · Sayım bazı: ${fmtDateTR(stock.baseDate)}${stock.lastDate ? ` · Son gün Δ: ${fmtDateTR(stock.lastDate).slice(0,5)}` : ''}</div>
-        </div>
-        <button class="btn btn-sec btn-sm" onclick="openStockModal()">⚙ Sayım / Devir</button>
-      </div>
-      <div class="table-wrap">${stokTabloHtml(stock.tRows)}</div>
-      <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">Son sayımdan beri uzay çatıya çekilen kırılmış: <b>${fmtTR(stock.defter.izKirilan, 0)} t</b></div>
-    </div>`;
+    ${haftalikStokHtml()}`;
 }
 
 function renderGiris(body, kAll) {
@@ -6506,7 +6600,8 @@ function exportFullReportExcel(yedek = false) {
     { name: "3_Saha_Ham", headers: ["Tarih", "Rapor Tar.", "Hafta", "Durum", "Stok Alanı", "Reçete Log", "00-08", "08-16", "16-00", "Toplam Parti", "Pirina (kg)", "Talaş (kg)", "Yeni Saha (kg)", "Kapalı Stok (kg)", "Zeytin Yaprağı (kg)", "Pamuk Tozu (kg)", "Kekik (kg)", "Mısır Sapı (kg)", "Mısır Balyası (kg)", "Toplam (kg)", "Not", "Gün Kurusu Pirina (kg)", "Odun Talaşı (kg)", "Diğer (ad=kg)", "Karışım No"], rows: sahaRows },
     { name: "4_Lab_Ham", headers: ["Tip", "Hafta", "Analiz Tar.", "Numune / Karıştırma Tar.", "Yakılan Tar.", "Saha Durum", "Fiş No", "Tedarikçi", "Malzeme / Alan", "Numuneyi Alan", "Toplam Nem (%)", "Orijinal Bazda Alt Isıl (kcal/kg)", "Not", "Numune No", "Deneme İçeriği"], rows: labRows },
     ...buildStokSheets(rd),
-    ...(yedek && (STATE.labGecmis || []).length ? [{ name: "8_Gecmis_Lab", headers: GECMIS_BASLIK, rows: STATE.labGecmis.map(x => [x.analizTar, x.tur, x.no, x.numuneTar, x.fisNo, x.tedarikci, x.malzeme, x.alan, x.nem, x.aid, x.not]) }] : [])
+    ...(yedek && (STATE.labGecmis || []).length ? [{ name: "8_Gecmis_Lab", headers: GECMIS_BASLIK, rows: STATE.labGecmis.map(x => [x.analizTar, x.tur, x.no, x.numuneTar, x.fisNo, x.tedarikci, x.malzeme, x.alan, x.nem, x.aid, x.not]) }] : []),
+    ...(yedek && hsYedekRows().length ? [{ name: "9_Haftalik_Stok", headers: HS_YEDEK, rows: hsYedekRows() }] : [])
   ]);
   const tag = rd.mode === "daily" ? rd.sel : (rd.mode === "weekly" ? getISOWeek(rd.sel) : rd.sel);
   const modeSlug = rd.mode === "daily" ? "Gunluk" : (rd.mode === "weekly" ? "Haftalik" : "Aylik");
@@ -6722,6 +6817,7 @@ async function importReportExcels(fileList, opts = {}) {
       const shLab = sheets["4_Lab_Ham"];
       if (!shKantar && !shSaha && !shLab) { alert(sheets["Rapor"] ? `${f.name} rapor çıktısıdır, geri yüklenmez. "Yedek Al" ile indirilen KinikBES_Yedek dosyasını seçin.` : `${f.name}: tanınan sayfa yok.`); continue; }
       loaded++;
+      if (sheets["9_Haftalik_Stok"]) hsYedekOku(sheets["9_Haftalik_Stok"]);
       if (sheets["8_Gecmis_Lab"] && !(STATE.labGecmis || []).length) STATE.labGecmis = gecmisOku(sheets["8_Gecmis_Lab"]);
       const gm = f.name.match(/Gunluk_Rapor_(\d{4}-\d{2}-\d{2})/); if (gm && !varKG.has(shiftDateISO(gm[1], -1)) && !varL.has(gm[1])) arsivGun.push(gm[1]);
       const labGun = new Set();
@@ -7747,7 +7843,7 @@ function resetPanelEmpty() {
   STATE.dismissedLabMismatch = {};
   STATE.calendarManual = {};
   STATE.recipeRegistry = [];
-  STATE.stokHareket = [];
+  STATE.stokHareket = []; STATE.stokDosya = {}; STATE.stokKarar = {};
   ensureRecipeRegistry();
   saveState(); renderAll();
   showToast("Panel sıfırlandı. Drive'daki Excel dosyalarından yükleme yapabilirsiniz.");
